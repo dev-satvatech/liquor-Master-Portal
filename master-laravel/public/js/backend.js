@@ -111,7 +111,7 @@ document.querySelectorAll('[data-rows]').forEach((section) => {
 });
 
 // Rows per page: apply a listed number at once, and ask for the number after "Custom"
-document.querySelectorAll('form[data-per-page]').forEach((form) => {
+const setUpPerPage = (form) => {
     const select = form.querySelector('select');
     const number = form.querySelector('input[type="number"]');
     const button = form.querySelector('button');
@@ -127,13 +127,14 @@ document.querySelectorAll('form[data-per-page]').forEach((form) => {
         else form.requestSubmit();
     });
     update();
-});
+};
 
 // Change the order of table rows with a drag handle or the arrow keys.
 // A row moves among the rows of its own data-group, together with the rows below it whose data-branch starts with its own.
-document.querySelectorAll('tbody[data-sortable]').forEach((body) => {
+const setUpSorting = (body) => {
     const message = body.closest('.card').querySelector('[data-list-message]');
     let saving = Promise.resolve();
+    let unsaved = 0;
     let failed = false;
     let hideMessage;
 
@@ -197,6 +198,8 @@ document.querySelectorAll('tbody[data-sortable]').forEach((body) => {
         const url = row.querySelector('[data-drag-handle]').dataset.url;
         const data = { after: after?.dataset.id ?? null, before: before?.dataset.id ?? null };
 
+        unsaved += 1;
+        body.toggleAttribute('data-saving', true);
         saving = saving.then(async () => {
             if (failed) return;
             try {
@@ -211,6 +214,9 @@ document.querySelectorAll('tbody[data-sortable]').forEach((body) => {
                 body.querySelectorAll('[data-drag-handle]').forEach((handle) => { handle.disabled = true; });
                 show('The new order was not saved. Reload the page to see the saved order, then try again.', true);
             }
+        }).finally(() => {
+            unsaved -= 1;
+            body.toggleAttribute('data-saving', unsaved > 0);
         });
     };
 
@@ -288,4 +294,13 @@ document.querySelectorAll('tbody[data-sortable]').forEach((body) => {
             moving.forEach((other) => other.classList.add('is-moving'));
         });
     });
-});
+};
+
+// Lists with live search replace their rows and send "list:updated", see live-list.js
+const setUpList = (root) => {
+    root.querySelectorAll('form[data-per-page]').forEach(setUpPerPage);
+    root.querySelectorAll('tbody[data-sortable]').forEach(setUpSorting);
+};
+
+setUpList(document);
+document.addEventListener('list:updated', (event) => setUpList(event.target));

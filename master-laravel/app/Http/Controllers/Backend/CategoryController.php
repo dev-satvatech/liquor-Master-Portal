@@ -2,28 +2,45 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Http\Controllers\Backend\Concerns\RespondsWithLists;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\CategoryRequest;
+use App\Http\Requests\Backend\Lists\CategoryListRequest;
 use App\Http\Requests\Backend\MoveRequest;
 use App\Models\Category;
 use App\Services\CategoryService;
 use App\Support\CategoryTree;
 use App\Support\PerPage;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class CategoryController extends Controller
 {
+    use RespondsWithLists;
+
     public function __construct(private CategoryService $categories) {}
 
-    public function index(Request $request): View
+    public function index(CategoryListRequest $request): View|JsonResponse
     {
         $tree = new CategoryTree;
 
-        return view('backend.categories.index', ['tree' => $tree, 'categories' => $this->page($request, $tree)]);
+        return $this->listResponse($request, 'backend.categories.index', 'backend.categories._results', [
+            'tree' => $tree,
+            'categories' => $this->page($request, $tree),
+        ]);
+    }
+
+    public function suggestions(CategoryListRequest $request): JsonResponse
+    {
+        return $this->suggestionsResponse(
+            $this->filtered($request)->with('department:department_id,department_name'),
+            'category_name',
+            $request->search(),
+            fn (Category $category): string => $category->department->department_name,
+        );
     }
 
     public function create(): View
@@ -78,20 +95,9 @@ class CategoryController extends Controller
      *
      * @return LengthAwarePaginator<int, Category>
      */
-    private function page(Request $request, CategoryTree $tree): LengthAwarePaginator
+    private function page(CategoryListRequest $request, CategoryTree $tree): LengthAwarePaginator
     {
-        $search = $request->string('q')->trim()->toString();
-        $status = $request->string('status')->toString();
-        $parent = $request->string('parent')->toString();
-
-        $matches = Category::query()
-            ->when($search !== '', fn ($query) => $query->whereAny(['category_name', 'category_slug'], 'like', "%{$search}%"))
-            ->when($request->filled('department'), fn ($query) => $query->where('department_id', $request->integer('department')))
-            ->when($parent === 'none', fn ($query) => $query->whereNull('parent_category_id'))
-            ->when($parent !== '' && $parent !== 'none', fn ($query) => $query->where('parent_category_id', (int) $parent))
-            ->when(in_array($status, ['active', 'inactive'], true), fn ($query) => $query->where('category_is_active', $status === 'active'))
-            ->pluck('category_id')
-            ->flip();
+        $matches = $this->filtered($request)->pluck('category_id')->flip();
 
         $ids = $tree->categories->keys()->filter(fn (int $id): bool => $matches->has($id))->values();
         $perPage = PerPage::from($request);
@@ -106,5 +112,25 @@ class CategoryController extends Controller
             $page,
             ['path' => $request->url()],
         ))->withQueryString();
+    }
+
+    /**
+     * @return Builder<Category>
+     */
+    private function filtered(CategoryListRequest $request): Builder
+    {
+        $search = $request->search();
+        $status = $request->string('status')->toString();
+        $parent = $request->string('parent')->toString();
+        $products = $request->string('products')->toString();
+
+        return Category::query()
+            ->when($search !== '', fn ($query) => $query->whereAny(['category_name', 'category_slug'], 'like', "%{$search}%"))
+            ->when($request->filled('department'), fn ($query) => $query->where('department_id', $request->integer('department')))
+            ->when($parent === 'none', fn ($query) => $query->whereNull('parent_category_id'))
+            ->when($parent !== '' && $parent !== 'none', fn ($query) => $query->where('parent_category_id', (int) $parent))
+            ->when($status !== '', fn ($query) => $query->where('category_is_active', $status === 'active'))
+            ->when($products === 'yes', fn ($query) => $query->whereHas('productFamilies'))
+            ->when($products === 'no', fn ($query) => $query->whereDoesntHave('productFamilies'));
     }
 }

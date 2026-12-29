@@ -3,39 +3,75 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Enums\ApiRequestResult;
+use App\Http\Controllers\Backend\Concerns\RespondsWithLists;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\Lists\ApiRequestLogListRequest;
 use App\Models\ApiClient;
 use App\Models\ApiRequestLog;
 use App\Support\PerPage;
 use App\Support\PortalDay;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
 class ApiRequestLogController extends Controller
 {
+    use RespondsWithLists;
+
+    /** Suggestions come from this many of the newest requests, so that a long log stays fast. */
+    private const SUGGESTION_ROWS = 5000;
+
     /**
      * The log can hold millions of rows, so the rows are not counted.
      */
-    public function __invoke(Request $request): View
+    public function index(ApiRequestLogListRequest $request): View|JsonResponse
     {
-        return view('backend.api-logs.index', [
+        return $this->listResponse($request, 'backend.api-logs.index', 'backend.api-logs._results', [
             'logs' => $this->filtered($request)
                 ->with('client:id,name')
                 ->latest()
                 ->latest('id')
                 ->simplePaginate(PerPage::from($request))
                 ->withQueryString(),
-            'clients' => ApiClient::orderBy('name')->orderBy('id')->pluck('name', 'id')->all(),
-        ]);
+        ], fn (): array => ['clients' => ApiClient::orderBy('name')->orderBy('id')->pluck('name', 'id')->all()]);
+    }
+
+    /**
+     * Addresses, key starts and IP addresses that contain the search text, most recent first.
+     */
+    public function suggestions(ApiRequestLogListRequest $request): JsonResponse
+    {
+        $search = $request->search();
+
+        if ($search === '') {
+            return $this->notStored(['suggestions' => []]);
+        }
+
+        $suggestions = $this->filtered($request)
+            ->where('id', '>', (int) ApiRequestLog::max('id') - self::SUGGESTION_ROWS)
+            ->latest('id')
+            ->limit(200)
+            ->get(['id', 'address', 'key_start', 'ip_address'])
+            ->flatMap(fn (ApiRequestLog $log): array => [
+                ['text' => $log->address, 'detail' => 'Address'],
+                ['text' => $log->key_start, 'detail' => 'Key'],
+                ['text' => $log->ip_address, 'detail' => 'IP address'],
+            ])
+            ->filter(fn (array $suggestion): bool => mb_stripos($suggestion['text'] ?? '', $search) !== false)
+            ->unique('text')
+            ->take(self::SUGGESTIONS)
+            ->values()
+            ->all();
+
+        return $this->notStored(['suggestions' => $suggestions]);
     }
 
     /**
      * @return Builder<ApiRequestLog>
      */
-    private function filtered(Request $request): Builder
+    private function filtered(ApiRequestLogListRequest $request): Builder
     {
-        $search = $request->string('q')->trim()->toString();
+        $search = $request->search();
         $website = $request->string('website')->toString();
         $result = $request->string('result')->toString();
         $from = PortalDay::start($request->string('from')->toString());

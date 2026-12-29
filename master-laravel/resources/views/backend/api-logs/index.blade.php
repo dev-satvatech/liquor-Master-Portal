@@ -6,20 +6,15 @@
     </x-backend::page-head>
 
     <section class="card card--table" aria-label="Request log">
-        <x-backend::filters :action="route('portal.api-logs.index')" placeholder="Address, key or IP">
+        <x-backend::filters :action="route('portal.api-logs.index')" :suggestions="route('portal.api-logs.suggestions')" placeholder="Address, key or IP">
             <x-backend::filter-select name="website" label="Website" :options="['' => 'All websites'] + $clients + ['deleted' => 'Deleted websites', 'unknown' => 'Unknown']" />
             <x-backend::filter-select name="result" label="Result" :options="['' => 'All results', 'errors' => 'All errors'] + ApiRequestResult::options()" />
             <x-backend::filter-date name="from" label="From" />
             <x-backend::filter-date name="to" label="To" />
         </x-backend::filters>
 
-        @if ($logs->isEmpty())
-            <x-backend::empty title="No requests found">
-                {{ request()->anyFilled(['q', 'website', 'result', 'from', 'to']) ? 'Change the search or filters.' : 'Requests appear here when a client website uses the API.' }}
-            </x-backend::empty>
-        @else
-            <x-backend::request-table :logs="$logs" />
-            <x-backend::pagination :paginator="$logs" per-page />
-        @endif
+        <x-backend::list-results>
+            @include('backend.api-logs._results')
+        </x-backend::list-results>
     </section>
 </x-backend::layouts.app>

@@ -134,7 +134,8 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 
-- Styles and scripts: `public/css/backend.css`, `public/js/backend.js`, `public/js/product-page.js` on the product page, `public/js/editor.js` for the text editor, and `public/js/settings.js` on the Settings page. Only the Settings page uses jQuery, from `public/js/vendor/`. The Coming Soon page uses `public/css/frontend.css`. Fonts are in `public/fonts/`.
+- Styles and scripts: `public/css/backend.css`, `public/js/backend.js`, `public/js/product-page.js` on the product page, `public/js/editor.js` for the text editor, `public/js/settings.js` on the Settings page, and `public/js/live-list.js` on lists with live search. The Settings page and these lists use jQuery, from `public/js/vendor/`. The Coming Soon page uses `public/css/frontend.css`. Fonts are in `public/fonts/`.
+- Live search: departments, categories, brands, product families, client websites, the request log, users and the sign-in log update without a page reload. For a new list, give `<x-backend::filters>` a `suggestions` address, put the rows in a `_results` view inside `<x-backend::list-results>`, and use the `RespondsWithLists` trait with a request class from `app/Http/Requests/Backend/Lists/`.
 - Reusable Blade components: `resources/views/backend/components/`, used as `<x-backend::name>`.
 - Images and brand logos are in the `media` table and in `storage/app/public`; include that folder in backups. Limits: `images` in `config/portal.php`. Set `MEDIA_DISK` in `.env` to use another public disk from `config/filesystems.php`. That applies to new images only.
 - Side menu and logo: `config/portal.php`. Set `PORTAL_LOGO` in `.env` to use another image from `public/`.

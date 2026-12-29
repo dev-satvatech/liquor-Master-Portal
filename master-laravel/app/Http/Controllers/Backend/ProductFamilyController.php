@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Enums\ProductStatus;
+use App\Http\Controllers\Backend\Concerns\RespondsWithLists;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\Lists\ProductFamilyListRequest;
 use App\Http\Requests\Backend\ProductFamilyRequest;
 use App\Models\Brand;
 use App\Models\Category;
@@ -16,15 +18,19 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 
 class ProductFamilyController extends Controller
 {
+    use RespondsWithLists;
+
     public function __construct(private ProductFamilyService $families) {}
 
-    public function index(Request $request): View
+    public function index(ProductFamilyListRequest $request): View|JsonResponse
     {
-        return view('backend.products.index', [
+        $tree = new CategoryTree;
+
+        return $this->listResponse($request, 'backend.products.index', 'backend.products._results', [
+            'tree' => $tree,
             'families' => $this->filtered($request)
                 ->with(['department', 'brand', 'mainImage'])
                 ->withCount(['items', 'images'])
@@ -32,8 +38,17 @@ class ProductFamilyController extends Controller
                 ->orderBy('product_family_id')
                 ->paginate(PerPage::from($request))
                 ->withQueryString(),
-            ...$this->choices(),
-        ]);
+        ], fn (): array => ['brands' => $this->brandOptions()]);
+    }
+
+    public function suggestions(ProductFamilyListRequest $request): JsonResponse
+    {
+        return $this->suggestionsResponse(
+            $this->filtered($request)->with('brand:brand_id,brand_name'),
+            'product_family_name',
+            $request->search(),
+            fn (ProductFamily $family): ?string => $family->brand?->brand_name,
+        );
     }
 
     public function create(): View
@@ -83,9 +98,9 @@ class ProductFamilyController extends Controller
     /**
      * @return Builder<ProductFamily>
      */
-    private function filtered(Request $request): Builder
+    private function filtered(ProductFamilyListRequest $request): Builder
     {
-        $search = $request->string('q')->trim()->toString();
+        $search = $request->search();
         $brand = $request->string('brand')->toString();
         $category = $request->string('category')->toString();
         $missing = $request->string('missing')->toString();
@@ -126,7 +141,15 @@ class ProductFamilyController extends Controller
     {
         return [
             'tree' => new CategoryTree,
-            'brands' => Brand::orderBy('brand_name')->orderBy('brand_id')->pluck('brand_name', 'brand_id')->all(),
+            'brands' => $this->brandOptions(),
         ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function brandOptions(): array
+    {
+        return Brand::orderBy('brand_name')->orderBy('brand_id')->pluck('brand_name', 'brand_id')->all();
     }
 }

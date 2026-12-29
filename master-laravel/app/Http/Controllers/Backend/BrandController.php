@@ -2,35 +2,40 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Http\Controllers\Backend\Concerns\RespondsWithLists;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\BrandRequest;
+use App\Http\Requests\Backend\Lists\BrandListRequest;
 use App\Models\Brand;
 use App\Services\BrandService;
 use App\Support\PerPage;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 
 class BrandController extends Controller
 {
+    use RespondsWithLists;
+
     public function __construct(private BrandService $brands) {}
 
-    public function index(Request $request): View
+    public function index(BrandListRequest $request): View|JsonResponse
     {
-        $search = $request->string('q')->trim()->toString();
-        $status = $request->string('status')->toString();
-
-        return view('backend.brands.index', [
-            'brands' => Brand::query()
+        return $this->listResponse($request, 'backend.brands.index', 'backend.brands._results', [
+            'brands' => $this->filtered($request)
                 ->with('logo')
                 ->withCount('productFamilies')
-                ->when($search !== '', fn ($query) => $query->whereAny(['brand_name', 'brand_slug'], 'like', "%{$search}%"))
-                ->when(in_array($status, ['active', 'inactive'], true), fn ($query) => $query->where('brand_is_active', $status === 'active'))
                 ->orderBy('brand_name')
                 ->orderBy('brand_id')
                 ->paginate(PerPage::from($request))
                 ->withQueryString(),
         ]);
+    }
+
+    public function suggestions(BrandListRequest $request): JsonResponse
+    {
+        return $this->suggestionsResponse($this->filtered($request), 'brand_name', $request->search(), fn (Brand $brand): ?string => $brand->brand_slug);
     }
 
     public function create(): View
@@ -65,5 +70,24 @@ class BrandController extends Controller
         }
 
         return redirect()->route('portal.brands.index')->with('status', "{$brand->brand_name} was deleted.");
+    }
+
+    /**
+     * @return Builder<Brand>
+     */
+    private function filtered(BrandListRequest $request): Builder
+    {
+        $search = $request->search();
+        $status = $request->string('status')->toString();
+        $products = $request->string('products')->toString();
+        $logo = $request->string('logo')->toString();
+
+        return Brand::query()
+            ->when($search !== '', fn ($query) => $query->whereAny(['brand_name', 'brand_slug'], 'like', "%{$search}%"))
+            ->when($status !== '', fn ($query) => $query->where('brand_is_active', $status === 'active'))
+            ->when($products === 'yes', fn ($query) => $query->whereHas('productFamilies'))
+            ->when($products === 'no', fn ($query) => $query->whereDoesntHave('productFamilies'))
+            ->when($logo === 'yes', fn ($query) => $query->whereHas('logo'))
+            ->when($logo === 'no', fn ($query) => $query->whereDoesntHave('logo'));
     }
 }
