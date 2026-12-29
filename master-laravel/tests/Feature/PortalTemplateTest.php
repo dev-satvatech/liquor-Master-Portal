@@ -42,12 +42,16 @@ class PortalTemplateTest extends TestCase
 
     public function test_menu_entry_becomes_a_link_when_its_route_exists(): void
     {
+        // An entry of its own, so the test does not depend on which modules are built.
+        config(['portal.navigation' => ['Test' => [['label' => 'Example', 'icon' => 'tag', 'route' => 'portal.example', 'active' => 'portal.example']]]]);
         $this->assertStringContainsString('Soon', Blade::render('<x-backend::sidebar />'));
 
-        Route::get('/portal/brands', fn () => '')->name('portal.brands.index');
+        Route::get('/portal/example', fn () => '')->name('portal.example');
         Route::getRoutes()->refreshNameLookups();
 
-        $this->assertStringContainsString('href="'.url('/portal/brands').'"', Blade::render('<x-backend::sidebar />'));
+        $html = Blade::render('<x-backend::sidebar />');
+        $this->assertStringContainsString('href="'.url('/portal/example').'"', $html);
+        $this->assertStringNotContainsString('Soon', $html);
     }
 
     public function test_previews_are_hidden_outside_the_local_environment(): void

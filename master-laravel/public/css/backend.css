@@ -245,6 +245,8 @@ h1, h2, p { margin: 0; }
 .cell-strong { font-weight: 600; }
 .cell-num { font-weight: 600; font-variant-numeric: tabular-nums; }
 .table a { color: var(--text); }
+.table a.cell-link { color: var(--accent); overflow-wrap: anywhere; }
+.table a.cell-link:hover { text-decoration: underline; }
 
 /* ---------- Needs attention ---------- */
 .todo { list-style: none; margin: 0; padding: 0; }
