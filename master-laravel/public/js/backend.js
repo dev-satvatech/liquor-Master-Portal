@@ -33,3 +33,17 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         if (!window.confirm(form.dataset.confirm)) event.preventDefault();
     });
 });
+
+// Offer only the groups that belong to the value of another select, such as parent categories in the chosen department
+document.querySelectorAll('select[data-groups-from]').forEach((select) => {
+    const source = document.getElementById(select.dataset.groupsFrom);
+    const update = () => {
+        select.querySelectorAll('optgroup').forEach((group) => {
+            group.disabled = group.hidden = group.dataset.group !== source.value;
+        });
+        if (select.selectedOptions[0]?.closest('optgroup')?.disabled) select.value = '';
+    };
+
+    source.addEventListener('change', update);
+    update();
+});
