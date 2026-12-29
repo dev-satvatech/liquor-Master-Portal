@@ -83,9 +83,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 5.1 | `[x]` | Install Spatie Laravel Permission | 2026-12-29 | `spatie/laravel-permission` 8.x; migration `2026_12_29_000100_create_permission_tables.php` |
-| 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. For departments, categories, brands and products, Admin has `catalog.manage` (add, edit, delete) and Staff has `catalog.view`. API client and settings permissions are proposed with their modules |
-| 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles, `users.manage`, `catalog.view` and `catalog.manage`, repeatable, and gives Admin and Staff their catalog access. Existing databases need `php artisan db:seed` again. Rest depends on 5.2 |
-| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families, product items, barcodes, images, search and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
+| 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. For departments, categories, brands and products, Admin has `catalog.manage` (add, edit, delete) and Staff has `catalog.view`. Admin also has `clients.manage` (client websites and API keys), but only a Super Admin can delete a client website; Staff has no access. Settings permissions are proposed with module 21 |
+| 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles, `users.manage`, `catalog.view`, `catalog.manage` and `clients.manage`, repeatable, and gives Admin and Staff their access. Existing databases need `php artisan db:seed` again. Rest depends on 5.2 |
+| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families, product items, barcodes, images, search, client websites and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
 
 ## 6. Database Architecture & Models
 
@@ -180,19 +180,19 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 14.1 | `[ ]` | Propose account fields, statuses and expiry rules | — | Needs owner approval |
-| 14.2 | `[ ]` | Migration and model | — | Depends on 14.1 |
-| 14.3 | `[ ]` | Portal list, create, edit, suspend | — | — |
-| 14.4 | `[ ]` | Create and rotate credentials | — | Store hashed; show the secret once |
-| 14.5 | `[ ]` | Feature tests | — | — |
+| 14.1 | `[x]` | Propose account fields, statuses and expiry rules | 2026-12-29 | Owner decided on 2026-12-29: the proposed fields and rules, with Super Admin and Admin managing websites and keys, and only a Super Admin deleting a website, also when its keys were used. See `KNOWLEDGE_BASE.md` section 5.10 |
+| 14.2 | `[x]` | Migration and model | 2026-12-29 | `2026_12_29_000600_create_api_clients_table.php`, `2026_12_29_000610_create_api_keys_table.php`; `ApiClient`, `ApiKey`. `ApiClient::state()` gives Active, Not started, Expired or Suspended; only Active may use the API (15.3) |
+| 14.3 | `[x]` | Portal list, create, edit, suspend | 2026-12-29 | `/portal/api-clients`, `ApiClientController`, `ApiClientRequest`, `ApiClientPolicy`, `resources/views/backend/api-clients/`. Permission `clients.manage` |
+| 14.4 | `[x]` | Create and rotate credentials | 2026-12-29 | `ApiKeyController`, `ApiKeyService`. Stored as a SHA-256 hash and shown once. At most two working keys. A cancelled key stays in the list |
+| 14.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/ApiClientManagementTest.php` |
 
 ## 15. API Authentication & Expiry Validation
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 15.1 | `[ ]` | Propose the full API contract | — | Authentication, URLs, versioning, JSON shape, limits; needs owner approval |
-| 15.2 | `[ ]` | Authentication middleware | — | Depends on 14.4 and 15.1 |
-| 15.3 | `[ ]` | Check status and expiry on every request | — | — |
+| 15.2 | `[ ]` | Authentication middleware | — | Depends on 15.1. Header `Authorization: Bearer <key>`. Look the key up with `ApiKey::hash()`, refuse a cancelled key, and fill `last_used_at` |
+| 15.3 | `[ ]` | Check status and expiry on every request | — | Use `ApiClient::state()` |
 | 15.4 | `[ ]` | Rate limiting per account | — | — |
 | 15.5 | `[ ]` | Tests for missing, invalid, inactive and expired accounts | — | — |
 
@@ -240,7 +240,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 20.1 | `[ ]` | Propose log columns and retention period | — | Needs owner approval |
+| 20.1 | `[ ]` | Propose log columns and retention period | — | Needs owner approval. Also decide if the log of a deleted client website is kept |
 | 20.2 | `[ ]` | Log every API request, including rejected ones | — | Never store secrets or authorization headers |
 | 20.3 | `[ ]` | Portal log viewer with filters | — | — |
 | 20.4 | `[ ]` | Scheduled cleanup | — | Depends on 20.1 |
@@ -375,3 +375,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 205 tests pass on a temporary MySQL 8.0 server; on SQLite 202 pass and the 3 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px with real files.
 - Added 13.7, an owner decision for the product API. 13.6 waits for hosting details.
 - Next: API client accounts (module 14). 14.1 needs owner approval.
+
+### 2026-12-29 — Client website accounts
+- Completed 14.1 to 14.5: client website list, add, edit, suspend and delete pages, and API keys.
+- All 218 tests pass on a temporary MySQL 8.0 server; on SQLite 215 pass and the 3 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px.
+- The keys cannot be used yet, because there are no API endpoints. Existing databases need `php artisan migrate` and `php artisan db:seed`.
+- Next: the API contract (15.1), which needs owner approval.

@@ -217,6 +217,22 @@ Unique rules (2026-12-29):
 
 Brands have no direct link to departments (owner decision, 2026-12-29). A brand is connected to a product family, and the product family is connected to a department. The department grouping of brands in section 7.3 is therefore reference only and is not stored.
 
+### 5.10 Client websites and API keys
+
+Not part of the supplied baseline. Approved by the owner on 2026-12-29.
+
+`api_clients`: `id`, `name`, `website_url`, `contact_name`, `contact_email`, `notes`, `status` (`active` or `suspended`), `starts_on`, `ends_on`, `created_at`, `updated_at`. The contact fields and notes are optional.
+
+`api_keys`: `id`, `api_client_id`, `key_start` (first characters, to recognize the key), `key_hash` (SHA-256, unique), `last_used_at`, `cancelled_at`, `created_at`, `updated_at`.
+
+Rules:
+- A website has access from the start of `starts_on` to the end of `ends_on`, in the portal timezone. These two are calendar dates, not UTC times.
+- "Expired" and "Not started" follow from the dates and are not stored. A later end date renews the website.
+- A suspended website has no access, whatever its dates are.
+- A website sends its key from its own server in the `Authorization: Bearer` header.
+- A key is shown once and only its hash is stored. A website has at most two working keys, so it can change keys without downtime. A cancelled key never works again.
+- Super Admin and Admin manage websites and keys. Only a Super Admin can delete a website, also when its keys were used. Its keys are deleted with it. Staff has no access.
+
 ## 6. Media model
 
 Use Spatie Media Library as the centralized media source of truth.
@@ -351,9 +367,9 @@ The source note says: `ProductSeeder.php — file attached.` However, the suppli
 ## 11. Outstanding design decisions
 
 These items are not defined by the supplied brief and need confirmation/design:
-1. API account/client-site table fields, credential lifecycle, expiry rules, and account status values.
+1. Resolved, see section 5.10: API account fields, API keys, expiry rules, and status values.
 2. API request-log schema and retention policy.
-3. API authentication method, endpoint naming, versioning, pagination, and response format.
+3. API endpoint naming, versioning, pagination, and response format.
 4. Exact meaning of “multiple” and “all” retrieval, including filters and maximum page size.
 5. Whether draft/inactive catalog data can ever be exposed to a client.
 6. Resolved, see section 5.9: unique constraints for UPC/raw barcode/GTIN, slugs, and metadata keys.
