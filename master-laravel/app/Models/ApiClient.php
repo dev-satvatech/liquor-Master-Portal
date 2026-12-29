@@ -106,7 +106,7 @@ class ApiClient extends Model
     }
 
     /**
-     * The newest times a key of this website was paused, resumed or deleted.
+     * The newest times a key of this website was viewed, paused, resumed or deleted.
      *
      * @return Collection<int, ApiKeyEvent>
      */

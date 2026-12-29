@@ -17,7 +17,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 
 /**
  * Labels and pausing are changed without a page reload, see public/js/api-keys.js.
@@ -66,10 +65,10 @@ class ApiKeyController extends Controller
 
     public function store(ApiKeyRequest $request, ApiClient $client): RedirectResponse
     {
-        $key = $this->keys->create($client, $request->validated('label'));
+        $this->keys->create($client, $request->validated('label'));
 
-        // Sessions are stored in the database, so the key is encrypted for the one request it is kept.
-        return redirect()->route('portal.api-clients.edit', $client)->with('new_api_key', Crypt::encryptString($key));
+        // The key itself is not in the answer. It is only sent by reveal().
+        return redirect()->route('portal.api-clients.edit', $client)->with('status', 'The key was created. Use Copy key in the list below, and put the key on the website\'s server.');
     }
 
     public function update(ApiKeyRequest $request, ApiClient $client, ApiKey $key): JsonResponse
@@ -77,6 +76,23 @@ class ApiKeyController extends Controller
         $key->update($request->validated());
 
         return $this->changed($client, $key, 'The label was saved.');
+    }
+
+    /**
+     * The full key, for Show key and Copy key. This is the only answer of the portal that contains it.
+     */
+    public function reveal(Request $request, ApiClient $client, ApiKey $key): JsonResponse
+    {
+        $fullKey = $this->keys->reveal($key, $request->user());
+
+        if ($fullKey === null) {
+            return $this->notStored(['message' => $key->key_encrypted === null
+                ? 'This key cannot be shown, because its full text is not stored. Create a new key to replace it.'
+                : 'This key cannot be shown, because APP_KEY of the portal has changed. The key still works. Create a new key to replace it.',
+            ])->setStatusCode(409);
+        }
+
+        return $this->notStored(['key' => $fullKey, 'history' => $this->history($client)]);
     }
 
     public function pause(Request $request, ApiClient $client, ApiKey $key): JsonResponse
@@ -118,6 +134,11 @@ class ApiKeyController extends Controller
         };
     }
 
+    private function history(ApiClient $client): string
+    {
+        return view('backend.api-keys._history', ['events' => $client->recentKeyEvents()])->render();
+    }
+
     /**
      * The parts of the page that show this key.
      */
@@ -133,7 +154,7 @@ class ApiKeyController extends Controller
                 'status' => view('backend.api-keys._status', $data)->render(),
                 'actions' => view('backend.api-keys._actions', $data)->render(),
             ],
-            'history' => view('backend.api-keys._history', ['events' => $client->recentKeyEvents()])->render(),
+            'history' => $this->history($client),
         ])->setStatusCode($status);
     }
 

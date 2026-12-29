@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Who paused, resumed or deleted an API key, and when. The label, key start, name and email are
+ * Who viewed, paused, resumed or deleted an API key, and when. The label, key start, name and email are
  * stored too, because they must stay as they were. Written by ApiKeyService.
  */
 #[Fillable(['api_client_id', 'api_key_id', 'key_label', 'key_start', 'user_id', 'user_name', 'user_email', 'action'])]

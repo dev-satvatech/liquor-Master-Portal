@@ -195,6 +195,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 14.7 | `[x]` | Pause and resume API keys | 2026-12-29 | Owner request. `ApiKeyService::change()`, `ApiKeyStatus`, without a page reload. Each change is stored in `api_key_events` (migration `2026_12_29_000810_create_api_key_events_table.php`) and shown on the website's page. Paused keys counted toward the two keys a website could have, until 14.8 |
 | 14.8 | `[x]` | Any number of API keys per website | 2026-12-29 | Owner request. The limit of two is removed from `ApiKeyService`. The website's page lists 25 keys per page |
 | 14.9 | `[x]` | Delete API keys | 2026-12-29 | Owner request. Only a Super Admin, by the earlier owner rule for deleting. `ApiKeyService::delete()`. The key history keeps who deleted it: migration `2026_12_29_000900_keep_events_of_deleted_api_keys.php`. Cancel key moved to `POST .../keys/{key}/cancel`; `DELETE` now deletes |
+| 14.10 | `[x]` | Show and copy full API keys | 2026-12-29 | Owner request; replaces showing a key once (14.4). Column `key_encrypted`, migration `2026_12_29_001000_add_key_encrypted_to_api_keys_table.php`. `ApiKey::fullKey()`, `ApiKeyService::reveal()`, route `api-clients.keys.reveal`. Each view or copy is in the key history. Keys from before this cannot be shown and keep working. Tests: `tests/Feature/Portal/ApiKeyManagementTest.php` |
 
 ## 15. API Authentication & Expiry Validation
 
@@ -485,3 +486,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 ### 2026-12-29 — Unlimited API keys and key deletion
 - Completed 14.8 and 14.9. Existing databases need `php artisan migrate`. No new permissions.
 - All 498 tests pass on a temporary MySQL 8.0 server; on SQLite 495 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px, and with real API requests.
+
+### 2026-12-29 — Show and copy API keys
+- Completed 14.10. Existing databases need `php artisan migrate`. No new permissions.
+- All 501 tests pass on a temporary MySQL 8.0 server; on SQLite 498 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px: the full key was only in the answer of the reveal request, not in the page source, attributes, console or logs.

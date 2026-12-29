@@ -10,7 +10,10 @@ use App\Models\ApiKey;
 use App\Models\ApiKeyEvent;
 use App\Models\User;
 use App\Services\ApiKeyService;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ApiKeyManagementTest extends TestCase
@@ -23,7 +26,7 @@ class ApiKeyManagementTest extends TestCase
         $url = $this->url($key);
         $requests = [
             ['get', '/portal/api-keys'], ['get', '/portal/api-keys/suggestions'],
-            ['put', $url], ['post', "{$url}/pause"], ['post', "{$url}/resume"],
+            ['put', $url], ['post', "{$url}/reveal"], ['post', "{$url}/pause"], ['post', "{$url}/resume"],
         ];
 
         foreach ($requests as [$method, $address]) {
@@ -51,9 +54,9 @@ class ApiKeyManagementTest extends TestCase
         }
         $this->assertDatabaseCount('api_keys', 0);
 
-        $this->post("{$url}/keys", ['label' => ' Mobile App '])->assertSessionHas('new_api_key');
+        $this->post("{$url}/keys", ['label' => ' Mobile App '])->assertSessionHas('status');
         $this->assertSame('Mobile App', ApiKey::sole()->label);
-        $this->get("{$url}/edit")->assertSee('Mobile App')->assertSee(ApiKey::sole()->key_start.'…');
+        $this->get("{$url}/edit")->assertSee('Mobile App')->assertSee(ApiKey::sole()->key_start.'••••••••');
     }
 
     public function test_a_label_can_be_changed_and_the_key_stays_the_same(): void
@@ -129,8 +132,96 @@ class ApiKeyManagementTest extends TestCase
 
         $this->putJson($url, ['label' => 'Changed'])->assertNotFound();
         $this->postJson("{$url}/pause")->assertNotFound();
+        $this->postJson("{$url}/reveal")->assertNotFound();
         $this->postJson("{$url}/resume")->assertNotFound();
         $this->assertSame(['Mobile App', null], [$key->fresh()->label, $key->fresh()->paused_at]);
+    }
+
+    public function test_the_full_key_is_only_in_the_answer_of_reveal(): void
+    {
+        $user = $this->signIn();
+        $client = ApiClient::factory()->create();
+        $full = app(ApiKeyService::class)->create($client, 'Mobile App');
+        $key = $client->keys()->sole();
+
+        foreach (["/portal/api-clients/{$client->id}/edit", '/portal/api-keys', "/portal/api-keys?q={$key->key_start}"] as $url) {
+            $this->get($url)->assertOk()->assertSee($key->key_start.'••••••••')->assertDontSee($full)->assertDontSee($key->key_encrypted);
+        }
+        foreach ([$this->putJson($this->url($key), ['label' => 'Mobile']), $this->postJson($this->url($key).'/pause')] as $response) {
+            $this->assertStringNotContainsString($full, $response->assertOk()->getContent());
+        }
+        $this->get($this->url($key).'/reveal')->assertStatus(405);
+
+        // A paused key can be viewed too.
+        $response = $this->postJson($this->url($key).'/reveal')->assertOk()->assertJsonPath('key', $full);
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->assertStringNotContainsString($full, $response->json('history'));
+        $this->assertDatabaseHas('api_key_events', ['api_key_id' => $key->id, 'user_email' => $user->email, 'action' => 'viewed']);
+    }
+
+    public function test_a_new_key_is_stored_encrypted_and_is_not_in_the_page_or_session(): void
+    {
+        $this->signIn();
+        $client = ApiClient::factory()->create();
+
+        $response = $this->followingRedirects()->post("/portal/api-clients/{$client->id}/keys", ['label' => 'Mobile App'])->assertOk()->assertSee('The key was created.');
+        $key = $client->keys()->sole();
+        $full = $key->fullKey();
+
+        $this->assertMatchesRegularExpression('/^lmp_[A-Za-z0-9]{48}$/', $full);
+        $this->assertSame([hash('sha256', $full), substr($full, 0, 10)], [$key->key_hash, $key->key_start]);
+        foreach ([$response->getContent(), json_encode(session()->all()), json_encode(DB::table('api_keys')->get()), json_encode($key)] as $text) {
+            $this->assertStringNotContainsString($full, $text);
+        }
+        $this->assertSame([], array_intersect(['key_hash', 'key_encrypted'], array_keys($key->toArray())));
+    }
+
+    public function test_a_key_that_is_not_stored_or_cannot_be_decrypted_gives_a_clear_answer(): void
+    {
+        $this->signIn();
+        $client = ApiClient::factory()->create();
+        $full = app(ApiKeyService::class)->create($client, 'Mobile App');
+        $key = $client->keys()->sole();
+        $url = $this->url($key).'/reveal';
+
+        // Encrypted with another APP_KEY. API requests only need the hash.
+        $key->update(['key_encrypted' => (new Encrypter(random_bytes(32), 'AES-256-CBC'))->encryptString($full)]);
+        $this->assertStringContainsString('APP_KEY', $this->postJson($url)->assertConflict()->json('message'));
+        $this->get("/portal/api-clients/{$client->id}/edit")->assertOk()->assertSee('Mobile App');
+        $this->withToken($full)->get('/api/v1/brands')->assertOk();
+
+        // The encrypted text of another key
+        $key->update(['key_encrypted' => Crypt::encryptString('lmp_other')]);
+        $this->postJson($url)->assertConflict();
+
+        // From before keys were stored
+        $key->update(['key_encrypted' => null]);
+        $this->assertStringContainsString('not stored', $this->postJson($url)->assertConflict()->json('message'));
+        $this->get("/portal/api-clients/{$client->id}/edit")->assertSee('Older key, cannot be shown')->assertDontSee('Show key');
+        $this->withToken($full)->get('/api/v1/brands')->assertOk();
+        $this->assertDatabaseCount('api_key_events', 0);
+    }
+
+    public function test_the_encrypted_copy_is_removed_when_a_key_is_cancelled(): void
+    {
+        $this->signIn();
+        $key = $this->key('Mobile App');
+        $this->post($this->url($key).'/cancel')->assertRedirect();
+
+        $this->assertNull($key->fresh()->key_encrypted);
+        $this->postJson($this->url($key).'/reveal')->assertConflict();
+    }
+
+    public function test_viewing_keys_has_its_own_limit(): void
+    {
+        $this->signIn();
+        $url = $this->url($this->key('Mobile App')).'/reveal';
+
+        foreach (range(1, 30) as $ignored) {
+            $this->postJson($url)->assertOk();
+        }
+        $this->postJson($url)->assertTooManyRequests();
+        $this->put('/portal/profile/password', [])->assertSessionHasErrors();
     }
 
     public function test_only_a_super_admin_deletes_a_key_and_the_history_keeps_it(): void

@@ -8,6 +8,7 @@ use App\Models\ApiClient;
 use App\Models\ApiKey;
 use App\Models\ApiKeyEvent;
 use App\Models\User;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -16,7 +17,7 @@ class ApiKeyService
     public const PREFIX = 'lmp_';
 
     /**
-     * Returns the key itself, which cannot be shown again later. A website can have any number of keys.
+     * Returns the key itself. A website can have any number of keys.
      */
     public function create(ApiClient $client, ?string $label = null): string
     {
@@ -25,6 +26,7 @@ class ApiKeyService
             'label' => $label,
             'key_start' => Str::substr($key, 0, Str::length(self::PREFIX) + 6),
             'key_hash' => ApiKey::hash($key),
+            'key_encrypted' => Crypt::encryptString($key),
         ]);
 
         return $key;
@@ -51,11 +53,25 @@ class ApiKeyService
     }
 
     /**
-     * A cancelled key stays in the list and can never work again.
+     * The full key, and a record of who asked for it. Null when it cannot be shown, see ApiKey::fullKey().
+     */
+    public function reveal(ApiKey $key, User $user): ?string
+    {
+        $fullKey = $key->fullKey();
+
+        if ($fullKey !== null) {
+            ApiKeyEvent::record($key, ApiKeyAction::Viewed, $user);
+        }
+
+        return $fullKey;
+    }
+
+    /**
+     * A cancelled key stays in the list and can never work again, so its encrypted copy is removed.
      */
     public function cancel(ApiKey $key): void
     {
-        ApiKey::whereKey($key->id)->whereNull('cancelled_at')->update(['cancelled_at' => now()]);
+        ApiKey::whereKey($key->id)->whereNull('cancelled_at')->update(['cancelled_at' => now(), 'key_encrypted' => null]);
     }
 
     /**

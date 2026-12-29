@@ -52,7 +52,7 @@ class RoleAccessTest extends TestCase
         'products.items.images.store', 'products.items.images.move', 'products.items.images.destroy',
         'products.items.barcodes.store', 'products.items.barcodes.edit', 'products.items.barcodes.update', 'products.items.barcodes.destroy',
         'api-clients.index', 'api-clients.suggestions', 'api-clients.create', 'api-clients.store', 'api-clients.edit', 'api-clients.update',
-        'api-clients.keys.store', 'api-clients.keys.update', 'api-clients.keys.pause', 'api-clients.keys.resume', 'api-clients.keys.cancel',
+        'api-clients.keys.store', 'api-clients.keys.update', 'api-clients.keys.reveal', 'api-clients.keys.pause', 'api-clients.keys.resume', 'api-clients.keys.cancel',
         'api-keys.index', 'api-keys.suggestions', 'api-logs.index', 'api-logs.suggestions',
         'settings.edit', 'settings.update', 'settings.timezone.update', 'settings.login-log-cleanup.update', 'settings.cache.clear',
     ];

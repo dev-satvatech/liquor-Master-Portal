@@ -156,6 +156,8 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
             // A key is only found under its own client website.
             Route::post('{client}/keys', [ApiKeyController::class, 'store'])->can('update', 'client')->name('keys.store');
             Route::put('{client}/keys/{key}', [ApiKeyController::class, 'update'])->can('update', 'client')->name('keys.update');
+            // "reveal" keeps this limit apart from other limits of the same user.
+            Route::post('{client}/keys/{key}/reveal', [ApiKeyController::class, 'reveal'])->middleware('throttle:30,1,reveal')->can('update', 'client')->name('keys.reveal');
             Route::post('{client}/keys/{key}/pause', [ApiKeyController::class, 'pause'])->can('update', 'client')->name('keys.pause');
             Route::post('{client}/keys/{key}/resume', [ApiKeyController::class, 'resume'])->can('update', 'client')->name('keys.resume');
             Route::post('{client}/keys/{key}/cancel', [ApiKeyController::class, 'cancel'])->can('update', 'client')->name('keys.cancel');

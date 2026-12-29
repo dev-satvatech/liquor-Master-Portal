@@ -27,24 +27,6 @@ document.querySelectorAll('[data-password-toggle]').forEach((button) => {
     });
 });
 
-// Copy the value of a field. The button stays hidden where the browser does not allow it, such as on a site without HTTPS.
-document.querySelectorAll('[data-copy]').forEach((button) => {
-    if (!navigator.clipboard) return;
-    const input = document.getElementById(button.dataset.copy);
-    const label = button.textContent;
-
-    button.hidden = false;
-    button.addEventListener('click', async () => {
-        try {
-            await navigator.clipboard.writeText(input.value);
-            button.textContent = 'Copied';
-            setTimeout(() => { button.textContent = label; }, 2000);
-        } catch {
-            input.select();
-        }
-    });
-});
-
 // Ask before a form that cannot be undone is sent, also a form that was added to the page later
 document.addEventListener('submit', (event) => {
     const question = event.target.dataset.confirm;

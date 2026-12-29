@@ -399,14 +399,15 @@ a.kpi__label:hover { color: var(--accent); }
 .list-message[hidden] { display: none; }
 .list-message.is-error { color: var(--danger); background: var(--danger-soft); border-color: #FECDCA; }
 
-.key-card { border-color: var(--accent-light); background: var(--accent-soft); }
-.key-card__row { display: flex; flex-wrap: wrap; gap: 10px; }
-.key-card__input { flex: 1 1 280px; width: auto; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
 
 .form.key-create { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--border); }
 .key-create .field { flex: 1 1 240px; max-width: 360px; }
 .key-create .btn { margin-top: 23px; }
-.key-label__edit { height: auto; padding: 0; margin-top: 4px; }
+.key-text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--subtle); overflow-wrap: anywhere; }
+.key-text.is-shown { min-width: 200px; max-width: 260px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--text); user-select: all; }
+.key-note { display: block; max-width: 220px; margin-top: 4px; font-size: 12px; color: var(--subtle); }
+.key-links { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
+.key-links .btn { height: auto; padding: 0; }
 .key-label__form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 220px; margin: 0; }
 .key-label__form .input { flex: 1 1 100%; }
 .key-label__form .field__error { flex-basis: 100%; }

@@ -3,18 +3,21 @@
 namespace App\Models;
 
 use App\Enums\ApiKeyStatus;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Crypt;
 
 /**
- * A key of a client website. Only its hash is stored. Keys are created, paused,
- * resumed, cancelled and deleted by ApiKeyService.
+ * A key of a client website. The hash checks API requests. The encrypted copy is only there to
+ * show the key in the portal, so API access keeps working when APP_KEY changes.
+ * Keys are created, paused, resumed, cancelled and deleted by ApiKeyService.
  */
-#[Fillable(['label', 'key_start', 'key_hash'])]
-#[Hidden(['key_hash'])]
+#[Fillable(['label', 'key_start', 'key_hash', 'key_encrypted'])]
+#[Hidden(['key_hash', 'key_encrypted'])]
 class ApiKey extends Model
 {
     /**
@@ -23,6 +26,24 @@ class ApiKey extends Model
     public static function hash(#[\SensitiveParameter] string $key): string
     {
         return hash('sha256', $key);
+    }
+
+    /**
+     * The full key. Null when it is not stored, or was encrypted with another APP_KEY.
+     */
+    public function fullKey(): ?string
+    {
+        if ($this->key_encrypted === null) {
+            return null;
+        }
+
+        try {
+            $key = Crypt::decryptString($this->key_encrypted);
+        } catch (DecryptException) {
+            return null;
+        }
+
+        return hash_equals($this->key_hash, self::hash($key)) ? $key : null;
     }
 
     public function status(): ApiKeyStatus

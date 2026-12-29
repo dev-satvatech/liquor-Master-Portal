@@ -1,4 +1,4 @@
-// API keys: change a label, and pause or resume a key, without a page reload. Uses jQuery.
+// API keys: change a label, show or copy the full key, and pause or resume a key, without a page reload. Uses jQuery.
 // The rows can be replaced by live-list.js, so the events are handled on the document.
 jQuery(($) => {
     const $toast = $('[data-toast]');
@@ -10,6 +10,7 @@ jQuery(($) => {
         403: 'You do not have permission to do this.',
         404: 'This key no longer exists. Reload the page.',
         419: SESSION_ENDED,
+        429: 'Too many keys were viewed. Wait a minute and try again.',
     };
     let hideToast;
 
@@ -60,6 +61,94 @@ jQuery(($) => {
     $(document).on('keydown', '[data-key-row] [name="label"]', (event) => {
         if (event.key === 'Escape') closeLabel(event.currentTarget);
     });
+
+    // ---------- Full key ----------
+    // It is asked for after a click, and is only on the page as text while it is shown. Never log it.
+
+    const SHOW_SECONDS = 60;
+
+    const hideKey = (text) => {
+        clearTimeout($(text).data('hide'));
+        $(text).removeClass('is-shown').text($(text).data('masked'));
+        const $show = $(text).closest('[data-key-row]').find('[data-key-show]');
+        $show.text('Show key').attr({ 'aria-pressed': 'false', 'aria-label': $show.attr('aria-label')?.replace('Hide', 'Show') });
+    };
+
+    const showKey = (text, key) => {
+        $(text).data('masked', $(text).text()).addClass('is-shown').text(key);
+        $(text).data('hide', setTimeout(() => hideKey(text), SHOW_SECONDS * 1000));
+        const $show = $(text).closest('[data-key-row]').find('[data-key-show]');
+        $show.text('Hide key').attr({ 'aria-pressed': 'true', 'aria-label': $show.attr('aria-label').replace('Show', 'Hide') });
+    };
+
+    const fetchKey = ($button) => new Promise((resolve, reject) => {
+        $button.prop('disabled', true);
+        $.ajax({
+            url: $button.data('url'),
+            method: 'POST',
+            dataType: 'json',
+            timeout: 30000,
+            headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+        }).always(() => $button.prop('disabled', false)).done((result) => {
+            $('[data-key-history]').html(result.history);
+            resolve(result.key);
+        }).fail((response) => {
+            const text = response.status === 409 ? response.responseJSON?.message : MESSAGES[response.status];
+            reject(new Error(text ?? 'Something went wrong. Try again.'));
+        });
+    });
+
+    // Browsers without the clipboard, such as on a site without HTTPS
+    const copyWithField = (key) => {
+        const $field = $('<textarea class="sr-only" readonly>').val(key).appendTo('body').trigger('select');
+        const copied = document.execCommand('copy');
+        $field.remove();
+        if (!copied) throw new Error();
+    };
+
+    const copy = async (request) => {
+        // Safari only allows a copy that starts during the click, so the clipboard waits for the key
+        if (navigator.clipboard?.write && window.ClipboardItem) {
+            const item = new ClipboardItem({ 'text/plain': request.then((key) => new Blob([key], { type: 'text/plain' })) });
+            await navigator.clipboard.write([item]);
+        } else {
+            copyWithField(await request);
+        }
+    };
+
+    $(document).on('click', '[data-key-show]', async (event) => {
+        const $button = $(event.currentTarget);
+        const text = $button.closest('[data-key-row]').find('[data-key-text]')[0];
+        if (text.classList.contains('is-shown')) {
+            hideKey(text);
+            return;
+        }
+        try {
+            showKey(text, await fetchKey($button));
+        } catch (error) {
+            showToast(error.message, true);
+        }
+        $button.trigger('focus');
+    });
+
+    $(document).on('click', '[data-key-copy]', async (event) => {
+        const $button = $(event.currentTarget);
+        const text = $button.closest('[data-key-row]').find('[data-key-text]')[0];
+        const request = text.classList.contains('is-shown') ? Promise.resolve(text.textContent) : fetchKey($button);
+        const copied = copy(request).then(() => true, () => false);
+
+        try {
+            await request;
+            if (await copied) showToast('The key was copied.');
+            else showToast('The browser did not allow copying. Use Show key, then select and copy it.', true);
+        } catch (error) {
+            showToast(error.message, true);
+        }
+        $button.trigger('focus');
+    });
+
+    // Not left on the page for the back button
+    $(window).on('pagehide', () => $('.is-shown[data-key-text]').each((index, text) => hideKey(text)));
 
     $(document).on('submit', '[data-key-form]', (event) => {
         event.preventDefault();

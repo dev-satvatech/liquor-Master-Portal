@@ -9,7 +9,6 @@ use App\Models\ApiKey;
 use App\Models\User;
 use App\Services\ApiKeyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -71,7 +70,7 @@ class ApiClientManagementTest extends TestCase
         $this->put($url, $this->data(['name' => 'Renamed', 'status' => 'suspended']))->assertRedirect('/portal/api-clients');
         $this->assertDatabaseHas('api_clients', $this->storedData(['name' => 'Renamed', 'status' => 'suspended']));
 
-        $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertRedirect("{$url}/edit")->assertSessionHas('new_api_key');
+        $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertRedirect("{$url}/edit")->assertSessionHas('status');
         $this->post("{$url}/keys/".ApiKey::sole()->id.'/cancel')->assertRedirect("{$url}/edit");
         $this->assertNotNull(ApiKey::sole()->cancelled_at);
 
@@ -154,34 +153,6 @@ class ApiClientManagementTest extends TestCase
         $this->assertSame(ApiClientState::Expired, $client->state());
     }
 
-    public function test_a_key_is_shown_once_and_only_its_hash_is_stored(): void
-    {
-        $this->actingAsSuperAdmin();
-        $url = '/portal/api-clients/'.ApiClient::factory()->create()->id;
-
-        $response = $this->followingRedirects()->post("{$url}/keys", ['label' => 'Mobile App'])->assertOk();
-        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(1, preg_match('/value="(lmp_[A-Za-z0-9]{48})"/', $response->getContent(), $match));
-
-        $key = ApiKey::sole();
-        $this->assertSame(hash('sha256', $match[1]), $key->key_hash);
-        $this->assertSame(substr($match[1], 0, 10), $key->key_start);
-        $this->assertStringNotContainsString($match[1], json_encode(DB::table('api_keys')->get()));
-        $this->assertArrayNotHasKey('key_hash', $key->toArray());
-
-        $this->get("{$url}/edit")->assertSee($key->key_start)->assertDontSee($match[1])->assertDontSee('Copy the new API key now');
-    }
-
-    public function test_the_key_is_not_readable_in_the_session(): void
-    {
-        $this->actingAsSuperAdmin();
-        $client = ApiClient::factory()->create();
-
-        $this->post("/portal/api-clients/{$client->id}/keys", ['label' => 'Mobile App']);
-
-        $this->assertStringNotContainsString('lmp_', json_encode(session()->all()));
-    }
-
     public function test_a_website_can_have_any_number_of_keys(): void
     {
         $this->actingAsSuperAdmin();
@@ -189,11 +160,10 @@ class ApiClientManagementTest extends TestCase
         $url = "/portal/api-clients/{$client->id}";
 
         foreach (range(1, 26) as $number) {
-            $this->post("{$url}/keys", ['label' => "Key {$number}"])->assertSessionHas('new_api_key')->assertSessionMissing('error');
+            $this->post("{$url}/keys", ['label' => "Key {$number}"])->assertSessionHas('status');
         }
         $this->assertSame(26, $client->activeKeys()->count());
 
-        $this->get("{$url}/edit"); // Uses up the flashed key
         $this->get("{$url}/edit")->assertSee('Create key')->assertSee('Key 26')->assertSee('Showing 1–25 of 26');
         $this->get("{$url}/edit?page=2")->assertSee('Showing 26–26 of 26');
 

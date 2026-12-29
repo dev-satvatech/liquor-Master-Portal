@@ -123,6 +123,8 @@ php artisan optimize
 
 `optimize:clear` must come first: with a configuration saved before the update, new settings are missing. Run other commands that an update asks for just before `optimize`. Then use Clear cache on the Settings page.
 
+Keep `APP_KEY` in `.env` the same, and in your backups. It encrypts the API keys that the portal can show. After a change, client websites keep working, but Show key and Copy key no longer work for the keys made before it. To avoid that, put the old value in `APP_PREVIOUS_KEYS` in `.env`. If the old value has leaked, replace the API keys instead.
+
 ## Admin portal pages
 
 | URL | Page | Access |
@@ -144,7 +146,7 @@ php artisan optimize
 | `/portal/products/{family}/items/{item}/images` | Images of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/search` | Search by name, UPC or GTIN | `catalog.view` (Staff, Admin) |
 | `/portal/api-clients` | Client websites and their API keys | `clients.manage` (Admin); only a Super Admin can delete a website or a key |
-| `/portal/api-keys` | API keys of all client websites: search by label, filter by status, edit labels, pause, resume, cancel and delete | `clients.manage` (Admin) |
+| `/portal/api-keys` | API keys of all client websites: search by label, filter by status, show and copy keys, edit labels, pause, resume, cancel and delete | `clients.manage` (Admin) |
 | `/portal/api-logs` | API request log with filters | `clients.manage` (Admin) |
 | `/portal/settings` | Timezone, cache management and automatic cleanup of the sign-in logs | `settings.manage` (Admin) |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
