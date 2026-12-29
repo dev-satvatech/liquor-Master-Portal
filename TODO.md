@@ -312,11 +312,11 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 25.1 | `[ ]` | Confirm hosting, domain and database | — | Needs owner details |
-| 25.2 | `[ ]` | Production environment checklist | — | Debug off, HTTPS with HSTS, `SESSION_SECURE_COOKIE=true`, trusted proxies when there is a load balancer (sign-in limits and logs use the visitor's IP address), PHP upload limits (README, local setup step 5) |
-| 25.3 | `[ ]` | Queue worker, scheduler and storage link | — | `php artisan storage:link` is needed for images |
-| 25.4 | `[ ]` | Backup and restore procedure | — | Database and media: `storage/app/public` and `storage/app/private` |
-| 25.5 | `[-]` | Deployment and rollback guide | — | Clear the catalog cache after every update, because kept responses can have the older format. Update steps are in the README, Updating a server. Rollback is still to do |
+| 25.1 | `[-]` | Confirm hosting, domain and database | — | The portal runs on the owner's server, and the owner runs commands there. `.env` and `composer.json` cannot be opened from outside. Still to confirm: the kind of hosting and database, and what `portal:check-server` shows there |
+| 25.2 | `[-]` | Production environment checklist | — | `php artisan portal:check-server` checks it: `app/Support/ServerCheck.php`, `app/Console/Commands/CheckServer.php`. HSTS with `HSTS_SECONDS`, off by default (`SecurityHeaders`), and `TRUSTED_PROXIES` (`config/trustedproxy.php`). Tests: `tests/Feature/ServerCheckTest.php`, `tests/Feature/SecurityHeadersTest.php`. Waiting for the owner to run it on the live server |
+| 25.3 | `[-]` | Queue worker, scheduler and storage link | — | No queue worker is needed: nothing uses the queue. The scheduler saves every minute that it ran (`scheduler_last_run` in `options`), and `portal:check-server` checks that and the storage link. Waiting for the owner to run it on the live server |
+| 25.4 | `[x]` | Backup and restore procedure | 2026-12-29 | `bin/backup.sh`: database, images and `.env`, 14 days. Steps in `DEPLOYMENT.md` at the repository root. Backup and restore were done on a temporary MySQL 8.0 after deleting data and images: everything was back. The owner still has to turn it on in the server's cron |
+| 25.5 | `[x]` | Deployment and rollback guide | 2026-12-29 | `DEPLOYMENT.md` at the repository root. The update steps moved there from the README |
 
 ## Session log
 
@@ -495,3 +495,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 ### 2026-12-29 — Limits for each API key
 - Completed 15.7. Existing databases need `php artisan migrate`. No new permissions.
 - All 516 tests pass on a temporary MySQL 8.0 server; on SQLite 512 pass and the 4 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px, and with 40 API requests at the same moment.
+
+### 2026-12-29 — Deployment preparation
+- Completed 25.4 and 25.5. 25.1 to 25.3 wait for the owner to run `php artisan portal:check-server` on the live server. No migrations and no new permissions.
+- All 531 tests pass on a temporary MySQL 8.0 server; on SQLite 527 pass and the 4 MySQL-only tests are skipped. Restore, maintenance mode and the server check were tried with a running copy on MySQL.

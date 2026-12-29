@@ -19,6 +19,11 @@ class SecurityHeaders
         $response = $next($request);
         $response->headers->set('X-Content-Type-Options', 'nosniff');
 
+        // Only for this address, not for other subdomains, which may not have HTTPS.
+        if ($request->isSecure() && config('portal.hsts_seconds') > 0) {
+            $response->headers->set('Strict-Transport-Security', 'max-age='.config('portal.hsts_seconds'));
+        }
+
         // The API sends JSON to servers. The rest is only for pages in a browser.
         if ($request->is('api', 'api/*')) {
             return $response;

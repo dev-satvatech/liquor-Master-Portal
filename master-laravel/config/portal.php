@@ -116,6 +116,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | HTTPS only (HSTS)
+    |--------------------------------------------------------------------------
+    |
+    | How long browsers must refuse to open this address without HTTPS, in
+    | seconds. 0 turns it off. Browsers remember it, so turn it on only when
+    | the certificate is known to work and to renew itself.
+    |
+    */
+
+    'hsts_seconds' => (int) env('HSTS_SECONDS', 0),
+
+    /*
+    |--------------------------------------------------------------------------
     | Side menu
     |--------------------------------------------------------------------------
     |
