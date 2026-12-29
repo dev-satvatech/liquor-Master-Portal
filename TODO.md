@@ -298,10 +298,10 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 24.1 | `[x]` | Automated tests on every pull request | 2026-12-29 | `.github/workflows/tests.yml`: tests on SQLite and MySQL, code style and `composer audit`. Also after each merge and every Monday. The first run passed on both databases |
 | 24.2 | `[x]` | Run tests on MySQL as well as SQLite | 2026-12-29 | All 495 tests pass on MySQL 8.0. On SQLite 492 pass and the 3 MySQL-only tests are skipped. GitHub runs both, see 24.1 |
 | 24.3 | `[x]` | Role authorization coverage | 2026-12-29 | `tests/Feature/Portal/RoleAccessTest.php` requests every portal route as a guest, Staff, Admin and Super Admin. A new route fails the test until it is in its list. No gaps found |
-| 24.4 | `[x]` | Upload, credential and log security review | 2026-12-29 | Found and fixed: the original photo, with its camera data and location, could be opened by changing the address of its smaller version. Originals are now on a private disk (`ImageService`, `MEDIA_ORIGINALS_DISK`); `portal:protect-originals` moves earlier ones. No problems found in sign-in, password reset, API keys, logs and upload checks. Open choices: 24.7 and 24.8 |
+| 24.4 | `[x]` | Upload, credential and log security review | 2026-12-29 | Found and fixed: the original photo, with its camera data and location, could be opened by changing the address of its smaller version. Originals are now on a private disk (`ImageService`, `MEDIA_ORIGINALS_DISK`); `portal:protect-originals` moves earlier ones. No problems found in sign-in, password reset, API keys, logs and upload checks. Followed by 24.7 and 24.8 |
 | 24.5 | `[x]` | Dependency audit | 2026-12-29 | `composer audit` finds no known problems. Repeated by GitHub, see 24.1 |
 | 24.6 | `[x]` | Security headers | 2026-12-29 | `app/Http/Middleware/SecurityHeaders.php`. No scripts, frames or forms of other websites. Tests: `tests/Feature/SecurityHeadersTest.php` |
-| 24.7 | `[ ]` | Decide on a limit for API requests with a wrong key | — | Waiting for the owner. They are refused and logged, but not limited, so someone could fill the request log. Keys are too long to guess |
+| 24.7 | `[x]` | Limit API requests with a wrong key | 2026-12-29 | Owner decided: 60 a minute for each IP address, and the ones above it are not logged. `AuthenticateApiClient`, `portal.api.wrong_key_requests_per_minute`. A correct key from the same address keeps working. Test: `tests/Feature/Api/ApiAccessTest.php` |
 | 24.8 | `[ ]` | Decide if the GitHub repository should be private | — | Waiting for the owner. It is public now. No passwords or keys were found in it or its history |
 
 ## 25. Deployment Preparation
@@ -473,6 +473,6 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 474 tests pass on a temporary MySQL 8.0 server; on SQLite 471 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px, and with real API requests using a key from before the update.
 
 ### 2026-12-29 — Testing and security checks
-- Completed 24.1 to 24.6. No migrations and no new permissions. After the update, run `php artisan portal:protect-originals` once.
-- All 495 tests pass on a temporary MySQL 8.0 server; on SQLite 492 pass and the 3 MySQL-only tests are skipped. Checked 20 portal pages in a browser on MySQL: no page is broken by the new headers.
-- Next: the owner's choices 24.7 and 24.8, then deployment preparation (25).
+- Completed 24.1 to 24.7. No migrations and no new permissions. After the update, run `php artisan portal:protect-originals` once.
+- All 496 tests pass on a temporary MySQL 8.0 server; on SQLite 493 pass and the 3 MySQL-only tests are skipped. Checked 20 portal pages in a browser on MySQL: no page is broken by the new headers.
+- Next: the owner's choice 24.8, then deployment preparation (25).

@@ -405,6 +405,7 @@ Approved by the owner on 2026-12-29. Client websites depend on it: fields may be
 - Header `Authorization: Bearer <key>`, sent from the website's own server. Keys are not accepted in the address. Web pages of other sites cannot call the API (no CORS headers).
 - Every request checks the key and the status and dates of the website (section 5.10).
 - 120 requests a minute for each website, shared by its keys. Refused requests with a correct key count too.
+- 60 requests a minute for each IP address with a missing, wrong or cancelled key (added on 2026-12-29). After that they get `too_many_requests`. Requests with a correct key from the same address are not affected.
 
 ### 12.2 Addresses
 All are `GET` and start with `/api/v1`.
@@ -454,6 +455,6 @@ Always `{"error": {"code", "message"}}`.
 
 ### 12.6 Request log
 - Table `api_request_logs`: `id`, `api_client_id`, `client_name`, `key_start`, `method`, `address`, `status`, `duration_ms`, `ip_address`, `created_at`.
-- Refused requests are logged too. A full key is never stored, also not when it was put in the address.
+- Refused requests are logged too, except the ones above the limit for wrong keys. A full key is never stored, also not when it was put in the address.
 - Kept for 90 days, also after the website is deleted. The website name stays in the log.
 - Shown in the portal at `/portal/api-logs` to users with `clients.manage`. Days in its filter are in the portal timezone.

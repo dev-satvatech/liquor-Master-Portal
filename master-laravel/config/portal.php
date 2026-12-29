@@ -63,6 +63,8 @@ return [
 
     'api' => [
         'requests_per_minute' => 120,
+        // For each IP address, with a missing, wrong or cancelled key.
+        'wrong_key_requests_per_minute' => 60,
         'per_page' => 50,
         'max_per_page' => 100,
         'max_batch' => 100,
