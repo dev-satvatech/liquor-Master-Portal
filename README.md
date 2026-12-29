@@ -100,7 +100,7 @@ Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions,
    php artisan serve
    ```
 
-   `db:seed` creates the roles. `portal:create-super-admin` asks for a name, email and password; there is no default account. Sign in at http://localhost:8000/portal. The health check is at `/up`.
+   `db:seed` creates the roles with their permissions and the initial departments, categories and brands. Running it again adds only what is missing and keeps your changes. `portal:create-super-admin` asks for a name, email and password; there is no default account. Sign in at http://localhost:8000/portal. The health check is at `/up`.
 5. Password reset emails are written to `storage/logs/laravel.log` until the `MAIL_*` values in `.env` point to a mail server. Reset links use `APP_URL`.
 
 Styles and scripts are plain files in `public/css` and `public/js`. Changes show after a page reload. If you installed an earlier version, you can delete the leftover `node_modules/` and `public/build/` folders.
@@ -115,6 +115,7 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/profile` | Own name and password | Signed-in users |
 | `/portal/users` | Users and roles | `users.manage` (Super Admin) |
 | `/portal/users/sign-ins` | Sign-in log | `users.manage` (Super Admin) |
+| `/portal/departments` | Departments | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 

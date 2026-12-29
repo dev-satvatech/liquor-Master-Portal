@@ -146,14 +146,16 @@ class UserManagementTest extends TestCase
         $this->assertDatabaseMissing('users', ['name' => 'Again']);
     }
 
-    public function test_seeding_twice_adds_no_users_and_gives_admin_and_staff_no_permissions(): void
+    public function test_seeding_twice_adds_no_users_and_gives_only_the_approved_permissions(): void
     {
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('roles', 3);
-        $this->assertDatabaseCount('role_has_permissions', 0);
+        $this->assertSame(['catalog.manage'], Role::findByName('Admin')->permissions->pluck('name')->all());
+        $this->assertSame(['catalog.view'], Role::findByName('Staff')->permissions->pluck('name')->all());
+        $this->assertDatabaseCount('role_has_permissions', 2);
     }
 
     /**

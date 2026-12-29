@@ -34,7 +34,8 @@ return [
     |
     | An entry becomes a link as soon as its named route exists. Until then it
     | is shown as "Soon". "active" is the route name pattern to highlight.
-    | "permission" hides the entry from users who do not have it.
+    | "permission" hides the entry from users who do not have it. With a list,
+    | one of them is enough.
     |
     */
 
@@ -44,7 +45,7 @@ return [
         ],
         'Catalog' => [
             ['label' => 'Products', 'icon' => 'bottle', 'route' => 'portal.products.index', 'active' => 'portal.products.*'],
-            ['label' => 'Departments', 'icon' => 'layers', 'route' => 'portal.departments.index', 'active' => 'portal.departments.*'],
+            ['label' => 'Departments', 'icon' => 'layers', 'route' => 'portal.departments.index', 'active' => 'portal.departments.*', 'permission' => [PortalPermission::ViewCatalog->value, PortalPermission::ManageCatalog->value]],
             ['label' => 'Categories', 'icon' => 'categories', 'route' => 'portal.categories.index', 'active' => 'portal.categories.*'],
             ['label' => 'Brands', 'icon' => 'tag', 'route' => 'portal.brands.index', 'active' => 'portal.brands.*'],
         ],
