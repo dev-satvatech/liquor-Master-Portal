@@ -46,6 +46,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | API for client websites
+    |--------------------------------------------------------------------------
+    |
+    | Part of the approved API contract, see KNOWLEDGE_BASE.md section 12.
+    | The request limit is per website, and its keys share it.
+    |
+    */
+
+    'api' => [
+        'requests_per_minute' => 120,
+        'per_page' => 50,
+        'max_per_page' => 100,
+        'max_batch' => 100,
+        'log_days' => 90,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Side menu
     |--------------------------------------------------------------------------
     |

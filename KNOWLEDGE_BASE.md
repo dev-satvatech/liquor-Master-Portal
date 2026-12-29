@@ -21,7 +21,7 @@
 
 The API serves multiple client websites. API accounts need validity/expiry checks. API requests must be logged.
 
-**Not specified yet:** endpoint URI naming, authentication protocol, client account schema/fields, request/response JSON shape, pagination defaults, rate limiting, API versioning, and exact request-log columns. These must be designed and documented before the API contract is considered final.
+The addresses, access rules, response format and limits were approved by the owner on 2026-12-29. See section 12.
 
 ## 3. Required code organization
 
@@ -368,12 +368,71 @@ The source note says: `ProductSeeder.php — file attached.` However, the suppli
 
 These items are not defined by the supplied brief and need confirmation/design:
 1. Resolved, see section 5.10: API account fields, API keys, expiry rules, and status values.
-2. API request-log schema and retention policy.
-3. API endpoint naming, versioning, pagination, and response format.
-4. Exact meaning of “multiple” and “all” retrieval, including filters and maximum page size.
-5. Whether draft/inactive catalog data can ever be exposed to a client.
+2. Resolved, see section 12.6: API request log and retention.
+3. Resolved, see section 12: API addresses, versioning, pages and response format.
+4. Resolved, see section 12.2: “multiple” and “all” retrieval, filters and page size.
+5. Resolved, see section 12.3: draft and inactive records are never sent.
 6. Resolved, see section 5.9: unique constraints for UPC/raw barcode/GTIN, slugs, and metadata keys.
 7. Resolved, see section 5.9: brand-to-department association.
 8. Resolved, see section 6: `brand_logo_img` is kept but not used.
 9. Exact records in the missing `ProductSeeder.php`.
 10. Detailed permissions for Super Admin, Admin, and Staff.
+
+## 12. API contract, version 1
+
+Approved by the owner on 2026-12-29. Client websites depend on it: fields may be added, but removing or renaming one needs `/api/v2`. The API is read-only.
+
+### 12.1 Access
+- Header `Authorization: Bearer <key>`, sent from the website's own server. Keys are not accepted in the address. Web pages of other sites cannot call the API (no CORS headers).
+- Every request checks the key and the status and dates of the website (section 5.10).
+- 120 requests a minute for each website, shared by its keys. Refused requests with a correct key count too.
+
+### 12.2 Addresses
+All are `GET` and start with `/api/v1`.
+
+| To get | Address |
+|---|---|
+| One product by UPC or GTIN | `/products/{code}` |
+| Several products | `/products?codes=...` or `/products?ids=...`, separated by commas, up to 100 |
+| All products | `/products`, optional filters `department`, `category` and `brand` with an id |
+| One brand, department or category | `/brands/{id}`, `/departments/{id}`, `/categories/{id}` |
+| Several | `/brands?ids=...`, `/departments?ids=...`, `/categories?ids=...`, up to 100 |
+| All | `/brands`, `/departments`, `/categories` |
+
+- `page` and `per_page` (50, up to 100) divide the "all" lists.
+- A product is one product item. Barcodes belong to the item, never to the family. An item can have several barcodes, and each belongs to one item.
+- A UPC-A, UPC-E, EAN or GTIN-14 finds the item in every form. A case barcode finds it too, and `matched` shows the kind `case`.
+- Store codes are not a UPC or GTIN. They find nothing and are not in the response.
+- A category filter includes its subcategories. The filters can be combined with each other, but not with `ids` or `codes`.
+
+### 12.3 What is sent
+- Only published items of a published family.
+- An inactive department or category is not sent, and neither are its subcategories and products.
+- An inactive brand is not sent. Its products are sent with `brand` null.
+- The `brand_license` field and the original image files are not sent. An original photo can contain the location where it was taken.
+
+### 12.4 Responses
+- One record: `{"data": {...}}`. A list: `{"data": [...], "meta": {"page", "per_page", "total", "last_page"}}`. With `ids` or `codes`, `meta` also has `not_found`.
+- Product: `id`, `title`, `gtin`, `barcodes` (`code`, `gtin`, `kind`), `matched` (`code`, `kind`; only when codes were used), `volume` and `single_volume` (`value`, `unit`), `pack_count`, `pack_note`, `container`, `abv`, `ibu`, `thc_mg`, `age_years`, `country`, `state`, `region`, `origin`, `varietal`, `style`, `brewery`, `subtype`, `details` (`name`, `value`), `images`, `family` (`id`, `name`, `slug`, `description`, `tasting_notes`, `images`), `department`, `category` and `brand` (`id`, `name`, `slug`; the brand also `logo`), `updated_at`.
+- `updated_at` is in UTC and is the last change of the item's or family's own fields. A change to only images, barcodes or extra details does not change it.
+- Brand: `id`, `name`, `slug`, `founded`, `website`, `short_description`, `description`, `logo`.
+- Department: `id`, `name`, `slug`, `key`, `short_description`, `description`, `sort_order`.
+- Category: `id`, `name`, `slug`, `key`, `path`, `department_id`, `parent_category_id`, `short_description`, `description`, `sort_order`.
+- Image or logo: `id`, `thumb_url`, `large_url`. Item and family images are separate, main image first.
+
+### 12.5 Errors
+Always `{"error": {"code", "message"}}`.
+
+| Status | Code |
+|---|---|
+| 401 | `invalid_key` |
+| 403 | `access_suspended`, `access_expired`, `access_not_started` |
+| 404 | `not_found` |
+| 422 | `invalid_request` |
+| 429 | `too_many_requests`, with a `Retry-After` header in seconds |
+| 500 | `server_error` |
+
+### 12.6 Request log
+- Table `api_request_logs`: `id`, `api_client_id`, `client_name`, `key_start`, `method`, `address`, `status`, `duration_ms`, `ip_address`, `created_at`.
+- Refused requests are logged too. A full key is never stored, also not when it was put in the address.
+- Kept for 90 days, also after the website is deleted. The website name stays in the log.

@@ -58,7 +58,7 @@ The supplied template source stays in `html template/Admin-panel/` at the reposi
 |---|---|---|---|
 | `routes/portal.php` | `/portal` | `portal.*` | `web` |
 | `routes/frontend.php` | none | `frontend.*` | `web` |
-| `routes/api.php` | `/api` | set with the API contract | `api` |
+| `routes/api.php` | `/api/v1` | `api.v1.*` | `api` (request log, key check, request limit) |
 
 ## Main requirements
 1. Catalog resources: departments, categories, brands, product families, product items, barcodes, and product item metadata.
@@ -135,6 +135,31 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 - Reusable Blade components: `resources/views/backend/components/`, used as `<x-backend::name>`.
 - Images and brand logos are in the `media` table and in `storage/app/public`; include that folder in backups. Limits: `images` in `config/portal.php`. Set `MEDIA_DISK` in `.env` to use another public disk from `config/filesystems.php`. That applies to new images only.
 - Side menu and logo: `config/portal.php`. Set `PORTAL_LOGO` in `.env` to use another image from `public/`.
+
+## API for client websites
+
+Read-only, under `/api/v1`. The full contract is in [`KNOWLEDGE_BASE.md`](KNOWLEDGE_BASE.md) section 12.
+
+1. Add the website in the portal under Client websites and create an API key.
+2. Send the key from the website's own server:
+
+   ```bash
+   curl -H "Authorization: Bearer lmp_..." http://localhost:8000/api/v1/products/012345678905
+   ```
+
+| Address | Returns |
+|---|---|
+| `/api/v1/products/{code}` | One product by UPC or GTIN |
+| `/api/v1/products` | All products, or several with `?codes=` or `?ids=`. Filters: `department`, `category`, `brand` |
+| `/api/v1/brands`, `/api/v1/departments`, `/api/v1/categories` | All records, or several with `?ids=` |
+| `/api/v1/brands/{id}`, `/api/v1/departments/{id}`, `/api/v1/categories/{id}` | One record |
+
+- Only published products are sent. Limits: `api` in `config/portal.php`.
+- Every request is logged in `api_request_logs`. The daily cleanup deletes logs older than 90 days. It needs the Laravel scheduler, so add this to the server's cron:
+
+  ```text
+  * * * * * cd /path/to/master-laravel && php artisan schedule:run >> /dev/null 2>&1
+  ```
 
 ## Development commands
 Run these from `master-laravel/`:
