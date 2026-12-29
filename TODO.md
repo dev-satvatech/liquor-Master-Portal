@@ -271,9 +271,10 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 23.1 | `[x]` | Department, category and brand seeders | 2026-12-29 | `DepartmentSeeder`, `CategorySeeder`, `BrandSeeder`: 5 departments, 25 categories, 25 brands from `KNOWLEDGE_BASE.md` section 7. Part of `php artisan db:seed` |
-| 23.2 | `[!]` | Integrate the supplied `ProductSeeder.php` | — | Blocked: it needs `PosItem`, the `SeedsDummyData` trait, and family columns `meta_title`, `meta_description`, `og_image`, none of which are in the schema baseline |
-| 23.3 | `[ ]` | Barcode and item meta demo data | — | Clearly labelled as test data |
-| 23.4 | `[-]` | Verify seeders can run repeatedly | — | Done for roles, departments, categories and brands: a second run adds nothing and keeps portal edits, except that a brand whose slug was changed, or a category moved to another department, is added again. Test: `tests/Feature/CatalogSeederTest.php`. Continue with 23.3 |
+| 23.2 | `[x]` | Integrate the supplied `ProductSeeder.php` | 2026-12-29 | `database/seeders/ProductSeeder.php`: 162 product families and 216 items, 6 products in each category and in Wine and THC. Fitted to the current tables, so store prices and stock, SEO fields and image paths are left out. Run `php artisan db:seed --class=ProductSeeder`; it is not part of `db:seed` and does nothing in production. Test: `tests/Feature/ProductSeederTest.php` |
+| 23.3 | `[x]` | Barcode and item meta demo data | 2026-12-29 | Part of `ProductSeeder`. Test barcodes start with `20`, a range never given to real products, and have the source `seeder`. Descriptions start with `[Test data]` |
+| 23.4 | `[x]` | Verify seeders can run repeatedly | 2026-12-29 | A second run adds nothing and keeps portal edits, except that a brand whose slug was changed, or a category moved to another department, is added again. Tests: `tests/Feature/CatalogSeederTest.php`, `tests/Feature/ProductSeederTest.php` |
+| 23.5 | `[ ]` | Sample product images | — | The supplied seeder names image files that were not supplied |
 
 ## 24. Testing & Security
 
@@ -386,4 +387,10 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - The owner approved the API contract. Completed modules 15 to 19, 20.1, 20.2, 20.4, 12.5 and 13.7.
 - All 284 tests pass on a temporary MySQL 8.0 server; on SQLite 281 pass and the 3 MySQL-only tests are skipped. Also checked with real requests to a running server on MySQL.
 - Existing databases need `php artisan migrate`. The server needs the Laravel scheduler for the log cleanup.
+- Next: the request log page in the portal (20.3).
+
+### 2026-12-29 — Sample products
+- Completed 23.2 to 23.4: a repeatable product seeder with product families, items, barcodes and extra details. Added 23.5 for sample images.
+- All 289 tests pass on a temporary MySQL 8.0 server; on SQLite 286 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL.
+- Sample products are published, so client websites receive them wherever they are added.
 - Next: the request log page in the portal (20.3).
