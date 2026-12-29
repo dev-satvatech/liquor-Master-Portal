@@ -6,7 +6,6 @@ use Database\Factories\DepartmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
@@ -52,14 +51,6 @@ class Department extends Model
     public function productFamilies(): HasMany
     {
         return $this->hasMany(ProductFamily::class, 'department_id', 'department_id');
-    }
-
-    /**
-     * @return BelongsToMany<Brand, $this>
-     */
-    public function brands(): BelongsToMany
-    {
-        return $this->belongsToMany(Brand::class, 'brand_department', 'department_id', 'brand_id');
     }
 
     /**

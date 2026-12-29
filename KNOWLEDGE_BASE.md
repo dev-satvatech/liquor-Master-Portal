@@ -213,7 +213,7 @@ Unique rules (2026-12-29):
 - `department_slug`, `brand_slug`, `product_family_slug` and `option_key` are unique. `category_path` is unique within a department.
 - Metadata keys may repeat on an item.
 
-Brands are linked to departments through `brand_department` (`brand_id`, `department_id`), so a brand can be in several departments and `brands` keeps its supplied columns. This link is waiting for owner confirmation.
+Brands have no direct link to departments (owner decision, 2026-12-29). A brand is connected to a product family, and the product family is connected to a department. The department grouping of brands in section 7.3 is therefore reference only and is not stored.
 
 ## 6. Media model
 
@@ -347,7 +347,7 @@ These items are not defined by the supplied brief and need confirmation/design:
 4. Exact meaning of “multiple” and “all” retrieval, including filters and maximum page size.
 5. Whether draft/inactive catalog data can ever be exposed to a client.
 6. Resolved, see section 5.9: unique constraints for UPC/raw barcode/GTIN, slugs, and metadata keys.
-7. Brand-to-department association, because the seed data groups brands by department but the supplied `brands` table has no department column. Proposed solution in section 5.9.
+7. Resolved, see section 5.9: brand-to-department association.
 8. Brand image migration strategy from `brand_logo_img` to Spatie Media Library.
 9. Exact records in the missing `ProductSeeder.php`.
 10. Detailed permissions for Super Admin, Admin, and Staff.

@@ -92,8 +92,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 6.1 | `[x]` | Confirm unique rules for slugs, UPC, GTIN and meta keys | 2026-12-29 | Owner decided on 2026-12-29: one product per UPC/GTIN. Slugs of departments, brands and families are unique; a category path is unique in its department. Meta keys may repeat, because `ProductSeeder.php` repeats `flavor`. Codes without a GTIN may repeat |
-| 6.2 | `[-]` | Decide the brand-to-department association | — | Built as a link table, `brand_department`, so a brand can be in several departments; waiting for owner confirmation |
-| 6.3 | `[x]` | Migrations for departments, categories, brands | 2026-12-29 | `database/migrations/2026_12_29_000400` to `000430`. Columns compared with `KNOWLEDGE_BASE.md` on MySQL 8.0. Records in use cannot be deleted |
+| 6.2 | `[x]` | Decide the brand-to-department association | 2026-12-29 | Owner decided: no direct link. A brand connects to a department through its product families |
+| 6.3 | `[x]` | Migrations for departments, categories, brands | 2026-12-29 | `database/migrations/2026_12_29_000400` to `000420`. Columns compared with `KNOWLEDGE_BASE.md` on MySQL 8.0. Records in use cannot be deleted |
 | 6.4 | `[x]` | Migrations for families, items, barcodes, item meta | 2026-12-29 | `2026_12_29_000440` to `000470`. Deleting an item deletes its barcodes and meta. MySQL refuses meta that is not valid JSON |
 | 6.5 | `[x]` | Migration for `options` | 2026-12-29 | `2026_12_29_000480_create_options_table.php` |
 | 6.6 | `[x]` | Models with custom keys, timestamps and relationships | 2026-12-29 | `app/Models/`: Department, Category, Brand, ProductFamily, ProductItem, ProductBarcode, ProductItemMeta, Option. `app/Enums/ProductStatus.php`: draft, published |
@@ -313,7 +313,6 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Next: module 6. Its first steps (6.1, 6.2) still need owner decisions.
 
 ### 2026-12-29 — Catalog database and models
-- Completed 6.1 and 6.3 to 6.7: 9 tables, 8 models, factories and tests.
-- 6.2 uses a brand-department link table that the owner still needs to confirm.
-- All 58 tests pass on a temporary MySQL 8.0 server; on SQLite 56 pass and the 2 MySQL-only tests are skipped.
+- Completed 6.1 to 6.7: 8 tables, 8 models, factories and tests.
+- All 57 tests pass on a temporary MySQL 8.0 server; on SQLite 55 pass and the 2 MySQL-only tests are skipped.
 - Next: department, category and brand seeders (23.1), then department management (module 7).

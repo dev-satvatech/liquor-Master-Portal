@@ -25,8 +25,8 @@ class CatalogSchemaTest extends TestCase
     use RefreshDatabase;
 
     private const TABLES = [
-        'departments', 'categories', 'brands', 'brand_department', 'product_families',
-        'product_items', 'product_barcodes', 'product_item_meta', 'options',
+        'departments', 'categories', 'brands', 'product_families', 'product_items',
+        'product_barcodes', 'product_item_meta', 'options',
     ];
 
     public function test_product_relationships_work_in_both_directions(): void
@@ -63,19 +63,6 @@ class CatalogSchemaTest extends TestCase
         $this->assertTrue($child->fresh()->parent->is($parent));
         $this->assertTrue($parent->children->contains($child));
         $this->assertSame($parent->category_path.'/'.$child->category_slug, $child->category_path);
-    }
-
-    public function test_a_brand_can_belong_to_several_departments(): void
-    {
-        $brand = Brand::factory()->create();
-        $departments = Department::factory()->count(2)->create();
-        $brand->departments()->sync($departments);
-
-        $this->assertCount(2, $brand->fresh()->departments);
-        $this->assertTrue($departments[0]->brands->contains($brand));
-
-        $this->expectException(UniqueConstraintViolationException::class);
-        $brand->departments()->attach($departments[0]);
     }
 
     public function test_new_records_have_the_documented_defaults(): void
