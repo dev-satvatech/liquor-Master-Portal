@@ -295,7 +295,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 24.1 | `[-]` | Automated tests on every pull request | — | `.github/workflows/tests.yml`: tests on SQLite and MySQL, code style and `composer audit`. Also after each merge and every Monday. Completed when the first run on GitHub passes |
+| 24.1 | `[x]` | Automated tests on every pull request | 2026-12-29 | `.github/workflows/tests.yml`: tests on SQLite and MySQL, code style and `composer audit`. Also after each merge and every Monday. The first run passed on both databases |
 | 24.2 | `[x]` | Run tests on MySQL as well as SQLite | 2026-12-29 | All 495 tests pass on MySQL 8.0. On SQLite 492 pass and the 3 MySQL-only tests are skipped. GitHub runs both, see 24.1 |
 | 24.3 | `[x]` | Role authorization coverage | 2026-12-29 | `tests/Feature/Portal/RoleAccessTest.php` requests every portal route as a guest, Staff, Admin and Super Admin. A new route fails the test until it is in its list. No gaps found |
 | 24.4 | `[x]` | Upload, credential and log security review | 2026-12-29 | Found and fixed: the original photo, with its camera data and location, could be opened by changing the address of its smaller version. Originals are now on a private disk (`ImageService`, `MEDIA_ORIGINALS_DISK`); `portal:protect-originals` moves earlier ones. No problems found in sign-in, password reset, API keys, logs and upload checks. Open choices: 24.7 and 24.8 |
@@ -473,6 +473,6 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 474 tests pass on a temporary MySQL 8.0 server; on SQLite 471 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px, and with real API requests using a key from before the update.
 
 ### 2026-12-29 — Testing and security checks
-- Completed 24.2 to 24.6. No migrations and no new permissions. After the update, run `php artisan portal:protect-originals` once.
+- Completed 24.1 to 24.6. No migrations and no new permissions. After the update, run `php artisan portal:protect-originals` once.
 - All 495 tests pass on a temporary MySQL 8.0 server; on SQLite 492 pass and the 3 MySQL-only tests are skipped. Checked 20 portal pages in a browser on MySQL: no page is broken by the new headers.
 - Next: the owner's choices 24.7 and 24.8, then deployment preparation (25).
