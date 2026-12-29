@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\ApiClientRequest;
 use App\Http\Requests\Backend\Lists\ApiClientListRequest;
 use App\Models\ApiClient;
+use App\Services\ApiLimits;
 use App\Support\PerPage;
 use App\Support\PortalTimezone;
 use Illuminate\Contracts\View\View;
@@ -15,7 +16,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Crypt;
 
 class ApiClientController extends Controller
 {
@@ -58,10 +58,7 @@ class ApiClientController extends Controller
             ->with('status', "{$client->name} was added. Create an API key for it below.");
     }
 
-    /**
-     * Also shows a key that was just created, once. See ApiKeyController::store().
-     */
-    public function edit(ApiClient $client): Response|RedirectResponse
+    public function edit(ApiClient $client, ApiLimits $limits): Response|RedirectResponse
     {
         $keys = $client->keys()->orderByRaw('cancelled_at is not null')->orderByDesc('id')->paginate(self::KEYS_PER_PAGE);
 
@@ -72,17 +69,15 @@ class ApiClientController extends Controller
             return redirect()->route('portal.api-clients.edit', [$client, 'page' => $keys->lastPage()]);
         }
 
-        $newKey = session('new_api_key');
-
         return response()
             ->view('backend.api-clients.edit', [
                 'client' => $client,
                 'keys' => $keys,
+                'defaultLimits' => $limits->defaults(),
                 'lastUsed' => $client->keys()->latest('last_used_at')->first()?->last_used_at,
                 'events' => $client->recentKeyEvents(),
-                'newKey' => $newKey ? Crypt::decryptString($newKey) : null,
             ])
-            // Keeps the key out of the browser cache and the back button.
+            // Keeps a key that is shown out of the browser cache and the back button.
             ->header('Cache-Control', 'no-store, private');
     }
 

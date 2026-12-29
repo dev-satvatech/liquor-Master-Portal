@@ -58,7 +58,7 @@ The supplied template source stays in `html template/Admin-panel/` at the reposi
 |---|---|---|---|
 | `routes/portal.php` | `/portal` | `portal.*` | `web` |
 | `routes/frontend.php` | none | `frontend.*` | `web` |
-| `routes/api.php` | `/api/v1` | `api.v1.*` | `api` (request log, key check, request limit) |
+| `routes/api.php` | `/api/v1` | `api.v1.*` | `api` (request log, key check, limits of the key) |
 
 ## Main requirements
 1. Catalog resources: departments, categories, brands, product families, product items, barcodes, and product item metadata.
@@ -123,6 +123,8 @@ php artisan optimize
 
 `optimize:clear` must come first: with a configuration saved before the update, new settings are missing. Run other commands that an update asks for just before `optimize`. Then use Clear cache on the Settings page.
 
+Keep `APP_KEY` in `.env` the same, and in your backups. It encrypts the API keys that the portal can show. After a change, client websites keep working, but Show key and Copy key no longer work for the keys made before it. To avoid that, put the old value in `APP_PREVIOUS_KEYS` in `.env`. If the old value has leaked, replace the API keys instead.
+
 ## Admin portal pages
 
 | URL | Page | Access |
@@ -144,7 +146,7 @@ php artisan optimize
 | `/portal/products/{family}/items/{item}/images` | Images of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/search` | Search by name, UPC or GTIN | `catalog.view` (Staff, Admin) |
 | `/portal/api-clients` | Client websites and their API keys | `clients.manage` (Admin); only a Super Admin can delete a website or a key |
-| `/portal/api-keys` | API keys of all client websites: search by label, filter by status, edit labels, pause, resume, cancel and delete | `clients.manage` (Admin) |
+| `/portal/api-keys` | API keys of all client websites: search by label, filter by status, show and copy keys, edit labels, pause, resume, cancel and delete | `clients.manage` (Admin) |
 | `/portal/api-logs` | API request log with filters | `clients.manage` (Admin) |
 | `/portal/settings` | Timezone, cache management and automatic cleanup of the sign-in logs | `settings.manage` (Admin) |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
@@ -176,7 +178,8 @@ Read-only, under `/api/v1`. The full contract is in [`KNOWLEDGE_BASE.md`](KNOWLE
 | `/api/v1/brands`, `/api/v1/departments`, `/api/v1/categories` | All records, or several with `?ids=` |
 | `/api/v1/brands/{id}`, `/api/v1/departments/{id}`, `/api/v1/categories/{id}` | One record |
 
-- Only published products are sent. Limits: `api` in `config/portal.php`.
+- Only published products are sent.
+- Limits: requests per minute, hour and day, request timeout and largest payload. The defaults are under Settings, API Rules & Limits; until they are saved, `api.limits` in `config/portal.php` counts. Under API keys, Edit limits gives one key its own limits. Every key is counted separately, also within one website. The counts are in `CACHE_STORE`, so `php artisan cache:clear` starts them again.
 - Every request, except those above the limit for wrong keys, is logged in `api_request_logs` and shown in the portal under Request log. The daily cleanup deletes logs older than 90 days. It needs the Laravel scheduler, so add this to the server's cron:
 
   ```text
@@ -193,7 +196,7 @@ It needs the same cron line as the API request logs above. The Settings page sho
 
 API responses can be kept ready, so client websites get them faster. It is off by default. Turn it on in the portal under Settings. Until that is saved, `PORTAL_CACHE_ENABLED` in `.env` counts.
 
-- Keys, access dates and the request limit are still checked on every request, and every request is logged.
+- Keys, access dates and the limits of the key are still checked on every request, and every request is logged.
 - A catalog change in the portal clears the cache. A response is kept for 86400 seconds (1 day) at most. Change that under Settings; until it is saved, `cache` in `config/portal.php` counts.
 - After a change directly in the database, a change of `APP_URL` or `MEDIA_DISK`, or an update of the application, use Clear cache on the Settings page.
 - Responses are kept in `CACHE_STORE`, by default the `cache` table. The scheduler (see the cron line above) deletes expired and cleared ones every hour.

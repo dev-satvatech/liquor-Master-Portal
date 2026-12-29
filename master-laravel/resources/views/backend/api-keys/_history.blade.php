@@ -1,7 +1,7 @@
-{{-- Who paused, resumed or deleted the keys of a website. Also sent on its own to public/js/api-keys.js. --}}
+{{-- Who viewed, paused, resumed or deleted the keys of a website. Also sent on its own to public/js/api-keys.js. --}}
 
 @if ($events->isEmpty())
-    <x-backend::empty title="No changes yet">Pausing, resuming or deleting a key is recorded here.</x-backend::empty>
+    <x-backend::empty title="No changes yet">Viewing, copying, pausing, resuming or deleting a key is recorded here.</x-backend::empty>
 @else
     <div class="table-wrap">
         <table class="table table--stack">

@@ -144,7 +144,7 @@ class CatalogCacheTest extends ApiTestCase
 
     public function test_the_request_limit_counts_cached_responses(): void
     {
-        config(['portal.api.requests_per_minute' => 2]);
+        config(['portal.api.limits.requests_per_minute' => 2]);
         $this->turnOn();
         $this->actingAsWebsite();
 

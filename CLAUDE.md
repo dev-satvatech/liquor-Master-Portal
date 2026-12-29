@@ -88,7 +88,7 @@ Create dummy seeders for departments, categories, brands, product families, prod
 
 ## Security and quality
 - Validate and authorize all portal actions.
-- Protect API credentials; store only hashed secrets where feasible and show a secret only once at creation/rotation.
+- Protect API credentials; check them by hash, keep the full key only encrypted, and send it only after an authorized administrator asks for it (owner request, 2026-12-29).
 - Enforce expiry/status server-side, not only in UI.
 - Log request metadata safely; never log raw API secrets or sensitive authorization headers.
 - Paginate admin lists and “multiple/all” API responses with documented limits.

@@ -224,18 +224,21 @@ Not part of the supplied baseline. Approved by the owner on 2026-12-29.
 
 `api_clients`: `id`, `name`, `website_url`, `contact_name`, `contact_email`, `notes`, `status` (`active` or `suspended`), `starts_on`, `ends_on`, `created_at`, `updated_at`. The contact fields and notes are optional.
 
-`api_keys`: `id`, `api_client_id`, `label` (what the key is for; null for keys from before labels), `key_start` (first characters, to recognize the key), `key_hash` (SHA-256, unique), `last_used_at`, `paused_at` (set while the key is paused), `cancelled_at`, `created_at`, `updated_at`.
+`api_keys`: `id`, `api_client_id`, `label` (what the key is for; null for keys from before labels), `key_start` (first characters, to recognize the key), `key_hash` (SHA-256, unique), `key_encrypted` (the full key, encrypted with `APP_KEY`; null for cancelled keys and keys from before 2026-12-29), `requests_per_minute`, `requests_per_hour`, `requests_per_day`, `timeout_seconds`, `max_payload_kb` (custom limits; null uses the default), `last_used_at`, `paused_at` (set while the key is paused), `cancelled_at`, `created_at`, `updated_at`.
 
-`api_key_events`: `id`, `api_client_id`, `api_key_id` (null after the key is deleted), `key_label`, `key_start`, `user_id`, `user_name`, `user_email`, `action` (`paused`, `resumed` or `deleted`), `created_at`. Who paused, resumed or deleted a key, and when. The label, name and email stay as they were. Deleted together with the website.
+`api_key_events`: `id`, `api_client_id`, `api_key_id` (null after the key is deleted), `key_label`, `key_start`, `user_id`, `user_name`, `user_email`, `action` (`viewed`, `paused`, `resumed` or `deleted`), `created_at`. Who viewed (showed or copied), paused, resumed or deleted a key, and when. The label, name and email stay as they were. Deleted together with the website.
 
 Rules:
 - A website has access from the start of `starts_on` to the end of `ends_on`, in the portal timezone. These two are calendar dates, not UTC times.
 - "Expired" and "Not started" follow from the dates and are not stored. A later end date renews the website.
 - A suspended website has no access, whatever its dates are.
 - A website sends its key from its own server in the `Authorization: Bearer` header.
-- A key is shown once and only its hash is stored. A website can have any number of keys (owner request, 2026-12-29; before, at most two). A cancelled key never works again and stays in the list. A deleted key stops working at once and disappears from the list, but stays in the key history and the request log.
+- Super Admin and Admin can show and copy a full key (owner request, 2026-12-29; before, a key was shown only once). It is masked by default. Only `POST /portal/api-clients/{client}/keys/{key}/reveal` sends the full key, at most 30 times a minute for each user, and every time is recorded in `api_key_events`. Never put a full key in a view, session, log or error message.
+- API requests are checked with `key_hash` only, so they do not depend on `APP_KEY`. The encrypted copy is only for showing the key. A key without a copy, or one encrypted with another `APP_KEY`, keeps working but cannot be shown. To replace it, create a new key, change the website to it and cancel the old one.
+- A website can have any number of keys (owner request, 2026-12-29; before, at most two). A cancelled key never works again and stays in the list. A deleted key stops working at once and disappears from the list, but stays in the key history and the request log.
 - A new key needs a label of up to 100 characters. Labels can be changed at any time and need not be unique.
 - A paused key is refused on every request until it is resumed. The key and its label stay the same. Pausing, resuming and deleting are recorded in `api_key_events`.
+- Every key has its own request counts (section 12.1). A key uses the default limits from Settings, except for the limits that were changed for that key. Super Admin and Admin change both.
 - Super Admin and Admin manage websites and keys. Only a Super Admin can delete a website or a key, also when keys were used. Its keys are deleted with it. Staff has no access.
 
 ## 6. Media model
@@ -363,7 +366,7 @@ The owner supplied `ProductSeeder.php` on 2026-12-29. It was written for another
 
 How it works (2026-12-29), `app/Services/Catalog/CatalogCache.php`:
 - Only successful catalog responses of the API are kept. They are the same for every website, so nothing about a website, key or user is in them. If a response ever depends on the website, the website must become part of the cache key.
-- The key, status and dates of the website and the request limit are checked before the cache is used, and accounts are never cached. An account change therefore needs no clearing.
+- The key, status and dates of the website and the limits of the key are checked before the cache is used, and accounts are never cached. An account change therefore needs no clearing.
 - Options: `cache_enabled` (`1` or `0`), `cache_seconds` (how long a response is kept at most, 1 to 31536000) and `cache_version` (random text). Without the first two, `portal.cache` in the config counts: off, and 86400 seconds.
 - Clearing and saving the settings start a new `cache_version`, so a new time counts for every response at once. Older responses are never used again. With the `database` store, `portal:prune-cache` deletes them every hour.
 - Every change to a department, category, brand, family, item, barcode, extra detail or image clears the cache after the database transaction, also when the cache is off. Code that changes these without model events, such as a bulk update or delete, must call `CatalogCache::catalogChanged()`.
@@ -404,7 +407,20 @@ Approved by the owner on 2026-12-29. Client websites depend on it: fields may be
 ### 12.1 Access
 - Header `Authorization: Bearer <key>`, sent from the website's own server. Keys are not accepted in the address. Web pages of other sites cannot call the API (no CORS headers).
 - Every request checks the key and the status and dates of the website (section 5.10).
-- 120 requests a minute for each website, shared by its keys. Refused requests with a correct key count too.
+- Limits are for each key, never shared, also not by keys of one website (owner request, 2026-12-29; before, 120 a minute for each website). `App\Http\Middleware\EnforceApiLimits`, `App\Enums\ApiLimit`:
+
+  | Limit | Default until saved in Settings | Option | Above it |
+  |---|---|---|---|
+  | Requests per minute | 120 | `api_requests_per_minute` | 429 |
+  | Requests per hour | 7200 | `api_requests_per_hour` | 429 |
+  | Requests per day | 172800 | `api_requests_per_day` | 429 |
+  | Request timeout | 30 seconds | `api_timeout_seconds` | 504 |
+  | Request payload | 1024 KB | `api_max_payload_kb` | 413 |
+
+- An interval starts with the first request in it, and the count starts again when it is over. Counters are in `CACHE_STORE` with the key id and the interval in their name. A request refused with 429 is not counted; other refused requests of a key with access are. Requests with a paused key are refused earlier and are not counted.
+- The limits are read on every request, so a change counts from the next request on.
+- Headers with every counted response: `X-RateLimit-Limit` and `X-RateLimit-Remaining` for the minute, and the same with `-Hour` and `-Day`. A 429 also has `Retry-After` (seconds) and `X-RateLimit-Reset` (Unix time).
+- Timeout: MySQL stops a query that takes longer, no new query starts after the time is over, and PHP stops slow code. A request can therefore run somewhat longer than the timeout. When PHP stops the code, which is rare, the request is not in the request log. A lower limit of the web server counts first.
 - 60 requests a minute for each IP address with a missing, wrong or cancelled key (added on 2026-12-29). After that they get `too_many_requests`. Requests with a correct key from the same address are not affected.
 
 ### 12.2 Addresses
@@ -449,9 +465,11 @@ Always `{"error": {"code", "message"}}`.
 | 401 | `invalid_key` |
 | 403 | `key_paused` (added on 2026-12-29), `access_suspended`, `access_expired`, `access_not_started` |
 | 404 | `not_found` |
+| 413 | `payload_too_large` (added on 2026-12-29) |
 | 422 | `invalid_request` |
 | 429 | `too_many_requests`, with a `Retry-After` header in seconds |
 | 500 | `server_error` |
+| 504 | `timeout` (added on 2026-12-29) |
 
 ### 12.6 Request log
 - Table `api_request_logs`: `id`, `api_client_id`, `client_name`, `key_start`, `method`, `address`, `status`, `duration_ms`, `ip_address`, `created_at`.

@@ -156,6 +156,9 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
             // A key is only found under its own client website.
             Route::post('{client}/keys', [ApiKeyController::class, 'store'])->can('update', 'client')->name('keys.store');
             Route::put('{client}/keys/{key}', [ApiKeyController::class, 'update'])->can('update', 'client')->name('keys.update');
+            Route::put('{client}/keys/{key}/limits', [ApiKeyController::class, 'updateLimits'])->can('update', 'client')->name('keys.limits');
+            // "reveal" keeps this limit apart from other limits of the same user.
+            Route::post('{client}/keys/{key}/reveal', [ApiKeyController::class, 'reveal'])->middleware('throttle:30,1,reveal')->can('update', 'client')->name('keys.reveal');
             Route::post('{client}/keys/{key}/pause', [ApiKeyController::class, 'pause'])->can('update', 'client')->name('keys.pause');
             Route::post('{client}/keys/{key}/resume', [ApiKeyController::class, 'resume'])->can('update', 'client')->name('keys.resume');
             Route::post('{client}/keys/{key}/cancel', [ApiKeyController::class, 'cancel'])->can('update', 'client')->name('keys.cancel');
@@ -173,6 +176,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
             Route::get('/', [SettingsController::class, 'edit'])->name('edit');
             Route::put('/', [SettingsController::class, 'update'])->name('update');
             Route::put('timezone', [SettingsController::class, 'updateTimezone'])->name('timezone.update');
+            Route::put('api-limits', [SettingsController::class, 'updateApiLimits'])->name('api-limits.update');
             Route::put('sign-in-cleanup', [SettingsController::class, 'updateLoginLogCleanup'])->name('login-log-cleanup.update');
             // Only for someone who may also see the logs.
             Route::delete('sign-in-logs', [SettingsController::class, 'flushLoginLogs'])->can('viewAny', User::class)->name('login-logs.flush');

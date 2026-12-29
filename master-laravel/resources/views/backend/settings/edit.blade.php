@@ -1,7 +1,9 @@
+@use('App\Enums\ApiLimit')
 @use('App\Enums\CleanupFrequency')
 @use('App\Http\Requests\Backend\LoginLogCleanupRequest')
 @use('App\Http\Requests\Backend\SettingsRequest')
 @use('App\Http\Requests\Backend\TimezoneRequest')
+@use('App\Models\ApiClient')
 @use('App\Models\User')
 @use('App\Support\PortalTimezone')
 
@@ -38,6 +40,27 @@
     </section>
 
     <p class="list-message" data-toast role="status" hidden></p>
+
+    <section class="card" aria-labelledby="api-limits-title">
+        <div>
+            <h2 class="card__title" id="api-limits-title">API Rules &amp; Limits</h2>
+            <p class="card__sub">Default limits for all API keys. Every key has its own count, also when keys belong to the same website. A change counts from the next request on. To give one key other limits, use Edit limits @can('viewAny', ApiClient::class)on the <a href="{{ route('portal.api-keys.index') }}">API keys</a> page.@else next to the key. @endcan</p>
+        </div>
+        <form class="form" method="post" action="{{ route('portal.settings.api-limits.update') }}" data-settings-form>
+            @csrf
+            @method('put')
+            <div class="form__grid">
+                @foreach (ApiLimit::cases() as $limit)
+                    <x-backend::input :name="$limit->value" :label="$limit->label()" type="number" min="1" :max="$limit->max()" step="1" inputmode="numeric" :value="$apiLimits[$limit->value]" :hint="match ($limit) {
+                        ApiLimit::Timeout => 'A request that takes longer is stopped. The web server can have a lower limit of its own.',
+                        ApiLimit::Payload => '1024 KB is 1 MB. A larger request is refused.',
+                        default => 'For each API key.',
+                    }" required />
+                @endforeach
+            </div>
+            <div class="form__actions"><x-backend::button>Save default limits</x-backend::button></div>
+        </form>
+    </section>
 
     <section class="card" aria-labelledby="cache-title">
         <div>

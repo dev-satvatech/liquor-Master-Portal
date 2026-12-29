@@ -10,6 +10,8 @@ enum ApiKeyAction: string
     case Paused = 'paused';
     case Resumed = 'resumed';
     case Deleted = 'deleted';
+    /** The full key was shown or copied. */
+    case Viewed = 'viewed';
 
     public function tone(): string
     {
@@ -17,6 +19,7 @@ enum ApiKeyAction: string
             self::Paused => 'warning',
             self::Resumed => 'success',
             self::Deleted => 'danger',
+            self::Viewed => 'info',
         };
     }
 }

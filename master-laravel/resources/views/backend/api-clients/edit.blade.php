@@ -10,21 +10,6 @@
         </x-slot:actions>
     </x-backend::page-head>
 
-    @if ($newKey)
-        <section class="card key-card" aria-labelledby="new-key-title">
-            <div>
-                <h2 class="card__title" id="new-key-title">Copy the new API key now</h2>
-                <p class="card__sub">It is shown only this once. If it gets lost, create a new key.</p>
-            </div>
-            <div class="key-card__row">
-                <label class="sr-only" for="new-api-key">New API key</label>
-                <input class="input key-card__input" id="new-api-key" type="text" value="{{ $newKey }}" readonly autocomplete="off" spellcheck="false">
-                <x-backend::button variant="secondary" type="button" data-copy="new-api-key" hidden>Copy key</x-backend::button>
-            </div>
-            <p class="card__sub">Keep the key on the website's server. Never put it in a web page or in JavaScript, where visitors can read it.</p>
-        </section>
-    @endif
-
     <section class="card">
         <form class="form" method="post" action="{{ route('portal.api-clients.update', $client) }}" novalidate>
             @method('put')
@@ -37,7 +22,7 @@
             <div>
                 <h2 class="card__title" id="keys-title">API keys</h2>
                 <p class="card__sub">
-                    A website can have several keys, such as one for each purpose. To replace a key without downtime, create a new key, change the website to it, then cancel the old one. Pause a key to stop it for a while.
+                    A website can have several keys, such as one for each purpose. To replace a key without downtime, create a new key, change the website to it, then cancel the old one. Pause a key to stop it for a while. An older key cannot be shown; replace it with a new one to view and copy it. Keep keys on the website's server, never in a web page or in JavaScript, where visitors can read them.
                 </p>
             </div>
         </div>
@@ -65,7 +50,7 @@
         <div class="card__head">
             <div>
                 <h2 class="card__title" id="key-history-title">Key history</h2>
-                <p class="card__sub">Who paused, resumed or deleted a key. The newest {{ ApiClient::RECENT_KEY_EVENTS }} changes.</p>
+                <p class="card__sub">Who viewed, paused, resumed or deleted a key. Copying a key counts as viewing it. The newest {{ ApiClient::RECENT_KEY_EVENTS }} changes.</p>
             </div>
         </div>
         <div data-key-history>

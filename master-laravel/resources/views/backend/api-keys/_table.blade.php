@@ -8,6 +8,7 @@
                 @if ($website)
                     <th scope="col">Website</th>
                 @endif
+                <th scope="col">Limits</th>
                 <th scope="col">Status</th>
                 <th scope="col">Created</th>
                 <th scope="col">Last used</th>
@@ -29,6 +30,7 @@
                             </span>
                         </td>
                     @endif
+                    <td data-label="Limits" data-key-cell="limits">@include('backend.api-keys._limits', $data)</td>
                     <td data-label="Status" data-key-cell="status">@include('backend.api-keys._status', $data)</td>
                     <td data-label="Created"><x-backend::datetime :value="$key->created_at" /></td>
                     <td data-label="Last used"><x-backend::datetime :value="$key->last_used_at" /></td>

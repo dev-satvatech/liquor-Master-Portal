@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | For client websites. The "api" middleware group (bootstrap/app.php) logs
-| the request, checks the key and applies the request limit. The addresses
+| the request, checks the key and applies the limits of the key. The addresses
 | and responses are an approved contract, see KNOWLEDGE_BASE.md section 12:
 | fields may be added, but removing or renaming one needs a version 2.
 |
