@@ -285,6 +285,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 23.3 | `[x]` | Barcode and item meta demo data | 2026-12-29 | Part of `ProductSeeder`. Test barcodes start with `20`, a range never given to real products, and have the source `seeder`. Descriptions start with `[Test data]` |
 | 23.4 | `[x]` | Verify seeders can run repeatedly | 2026-12-29 | A second run adds nothing and keeps portal edits, except that a brand whose slug was changed, or a category moved to another department, is added again. Tests: `tests/Feature/CatalogSeederTest.php`, `tests/Feature/ProductSeederTest.php` |
 | 23.5 | `[ ]` | Sample product images | — | The supplied seeder names image files that were not supplied |
+| 23.6 | `[x]` | Sample users and roles seeder | 2026-12-29 | Owner request. `database/seeders/UserRoleSeeder.php`: runs `RoleSeeder`, then adds one user for each role and an inactive one, with the permissions from 5.2. Repeatable. The password is random and shown once in the terminal. Run `php artisan db:seed --class=UserRoleSeeder`; it is not part of `db:seed` and does nothing in production. Test: `tests/Feature/UserRoleSeederTest.php` |
 
 ## 24. Testing & Security
 
@@ -451,6 +452,10 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 ### 2026-12-29 — Live search on all lists
 - Completed 3.10. No migrations and no new permissions.
 - All 426 tests pass on a temporary MySQL 8.0 server; on SQLite 423 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px, and with 500,000 log rows.
+
+### 2026-12-29 — Sample users and roles seeder
+- Completed 23.6: a repeatable seeder with a sample user for each role. No migrations and no new permissions.
+- All 431 tests pass on a temporary MySQL 8.0 server; on SQLite 428 pass and the 3 MySQL-only tests are skipped. Ran the seeder twice on MySQL: the second run changed nothing.
 
 ### 2026-12-29 — Cache time, sign-in log cleanup and menu
 - Completed 3.11, 4.8 to 4.10 and 21.7. No migrations and no new permissions.

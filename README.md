@@ -101,7 +101,7 @@ Requirements: PHP 8.3 or newer with the `pdo_mysql`, `pdo_sqlite`, `gd` (with We
    php artisan serve
    ```
 
-   `db:seed` creates the roles with their permissions and the initial departments, categories and brands. Running it again adds only what is missing and keeps your changes. For 162 sample products, also run `php artisan db:seed --class=ProductSeeder`; see Sample products below. `portal:create-super-admin` asks for a name, email and password; there is no default account. Sign in at http://localhost:8000/portal. The health check is at `/up`.
+   `db:seed` creates the roles with their permissions and the initial departments, categories and brands. Running it again adds only what is missing and keeps your changes. For 162 sample products, also run `php artisan db:seed --class=ProductSeeder`; see Sample products below. For sample users, see Sample users below. `portal:create-super-admin` asks for a name, email and password; there is no default account. Sign in at http://localhost:8000/portal. The health check is at `/up`.
    `storage:link` makes uploaded images reachable at `/storage`. Run it once on every server.
 5. For images larger than PHP's default of 2 MB, set `upload_max_filesize = 10M`, `post_max_size = 64M` and `memory_limit = 256M` in `php.ini`, then restart PHP. The upload pages show the limit that applies.
 6. Password reset emails are written to `storage/logs/laravel.log` until the `MAIL_*` values in `.env` point to a mail server. Reset links use `APP_URL`.
@@ -205,6 +205,20 @@ Do not run destructive commands such as `migrate:fresh`, `db:wipe`, or productio
 - Slugs start with `test-`, descriptions with `[Test data]`, and barcodes with `20`, a range that is never given to real products.
 - The products are published, so the API sends them to client websites.
 - It is not part of `db:seed`, and it does nothing when `APP_ENV=production`.
+
+## Sample users
+`php artisan db:seed --class=UserRoleSeeder` creates the roles with their permissions and adds one user for each role, plus an inactive one:
+
+| Email | Role | Can use |
+|---|---|---|
+| `superadmin@example.com` | Super Admin | Everything |
+| `admin@example.com` | Admin | Catalog, client websites, API keys, request log and settings; cannot delete client websites or manage users |
+| `staff@example.com` | Staff | Catalog, view only |
+| `inactive@example.com` | Staff | Nothing; sign-in is refused |
+
+- The new users share a random password. It is shown once in the terminal, so copy it then. To choose another one, use Users & roles in the portal.
+- Running it again adds only users whose email is missing and keeps your changes.
+- It is not part of `db:seed`, and it does nothing when `APP_ENV=production`. For a real account, use `php artisan portal:create-super-admin`.
 
 ## Documentation
 See:
