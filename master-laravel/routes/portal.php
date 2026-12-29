@@ -9,6 +9,7 @@ use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\DepartmentController;
 use App\Http\Controllers\Backend\LoginLogController;
 use App\Http\Controllers\Backend\PreviewController;
+use App\Http\Controllers\Backend\ProductFamilyController;
 use App\Http\Controllers\Backend\ProfileController;
 use App\Http\Controllers\Backend\UserController;
 use App\Http\Middleware\EnsureLocalEnvironment;
@@ -16,6 +17,7 @@ use App\Http\Middleware\EnsurePortalAccess;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Department;
+use App\Models\ProductFamily;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -76,6 +78,13 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::get('brands/{brand}/edit', [BrandController::class, 'edit'])->can('update', 'brand')->name('brands.edit');
         Route::put('brands/{brand}', [BrandController::class, 'update'])->can('update', 'brand')->name('brands.update');
         Route::delete('brands/{brand}', [BrandController::class, 'destroy'])->can('delete', 'brand')->name('brands.destroy');
+
+        Route::get('products', [ProductFamilyController::class, 'index'])->can('viewAny', ProductFamily::class)->name('products.index');
+        Route::get('products/create', [ProductFamilyController::class, 'create'])->can('create', ProductFamily::class)->name('products.create');
+        Route::post('products', [ProductFamilyController::class, 'store'])->can('create', ProductFamily::class)->name('products.store');
+        Route::get('products/{family}/edit', [ProductFamilyController::class, 'edit'])->can('update', 'family')->name('products.edit');
+        Route::put('products/{family}', [ProductFamilyController::class, 'update'])->can('update', 'family')->name('products.update');
+        Route::delete('products/{family}', [ProductFamilyController::class, 'destroy'])->can('delete', 'family')->name('products.destroy');
 
         Route::get('users/sign-ins', LoginLogController::class)->can('viewAny', User::class)->name('users.sign-ins');
         Route::get('users', [UserController::class, 'index'])->can('viewAny', User::class)->name('users.index');

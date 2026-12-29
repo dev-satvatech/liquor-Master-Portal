@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Http\Controllers\Backend;
+
+use App\Enums\ProductStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\ProductFamilyRequest;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\ProductFamily;
+use App\Services\ProductFamilyService;
+use App\Support\CategoryTree;
+use App\Support\PerPage;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class ProductFamilyController extends Controller
+{
+    public function __construct(private ProductFamilyService $families) {}
+
+    public function index(Request $request): View
+    {
+        return view('backend.products.index', [
+            'families' => $this->filtered($request)
+                ->with(['department', 'brand'])
+                ->withCount('items')
+                ->orderBy('product_family_name')
+                ->orderBy('product_family_id')
+                ->paginate(PerPage::from($request))
+                ->withQueryString(),
+            ...$this->choices(),
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('backend.products.create', $this->choices());
+    }
+
+    public function store(ProductFamilyRequest $request): RedirectResponse
+    {
+        $family = $this->families->save(new ProductFamily, $request->validated());
+
+        return redirect()->route('portal.products.index')->with('status', "{$family->product_family_name} was added.");
+    }
+
+    public function edit(ProductFamily $family): View
+    {
+        return view('backend.products.edit', ['family' => $family->loadCount('items'), ...$this->choices()]);
+    }
+
+    public function update(ProductFamilyRequest $request, ProductFamily $family): RedirectResponse
+    {
+        $this->families->save($family, $request->validated());
+
+        return redirect()->route('portal.products.index')->with('status', "{$family->product_family_name} was saved.");
+    }
+
+    public function destroy(ProductFamily $family): RedirectResponse
+    {
+        if (! $this->families->delete($family)) {
+            return redirect()->route('portal.products.edit', $family)
+                ->with('error', "{$family->product_family_name} was not deleted because it still has items.");
+        }
+
+        return redirect()->route('portal.products.index')->with('status', "{$family->product_family_name} was deleted.");
+    }
+
+    /**
+     * @return Builder<ProductFamily>
+     */
+    private function filtered(Request $request): Builder
+    {
+        $search = $request->string('q')->trim()->toString();
+        $brand = $request->string('brand')->toString();
+        $category = $request->string('category')->toString();
+        $status = ProductStatus::tryFrom($request->string('status')->toString());
+
+        return ProductFamily::query()
+            ->when($search !== '', fn ($query) => $query->whereAny(['product_family_name', 'product_family_slug'], 'like', "%{$search}%"))
+            ->when($request->filled('department'), fn ($query) => $query->where('department_id', $request->integer('department')))
+            ->when($category === 'none', fn ($query) => $query->whereNull('category_id'))
+            ->when($category !== '' && $category !== 'none', fn ($query) => $query->whereIn('category_id', $this->withSubcategories((int) $category)))
+            ->when($brand === 'none', fn ($query) => $query->whereNull('brand_id'))
+            ->when($brand !== '' && $brand !== 'none', fn ($query) => $query->where('brand_id', (int) $brand))
+            ->when($status !== null, fn ($query) => $query->where('product_family_status', $status));
+    }
+
+    /**
+     * @return Builder<Category>|list<int>
+     */
+    private function withSubcategories(int $categoryId): Builder|array
+    {
+        $category = Category::find($categoryId);
+
+        if ($category === null) {
+            return [];
+        }
+
+        return Category::query()->select('category_id')
+            ->where('department_id', $category->department_id)
+            ->where(fn ($query) => $query->whereKey($category->category_id)->orWhere('category_path', 'like', "{$category->category_path}/%"));
+    }
+
+    /**
+     * @return array{tree: CategoryTree, brands: array<int, string>}
+     */
+    private function choices(): array
+    {
+        return [
+            'tree' => new CategoryTree,
+            'brands' => Brand::orderBy('brand_name')->orderBy('brand_id')->pluck('brand_name', 'brand_id')->all(),
+        ];
+    }
+}

@@ -108,7 +108,7 @@ class UserManagementTest extends TestCase
 
     public function test_list_filters_and_sign_in_log(): void
     {
-        User::factory()->portal()->inactive()->create(['name' => 'Ina Active']);
+        User::factory()->portal()->inactive()->create(['name' => 'Ina Active', 'email' => 'ina@example.com']);
         User::factory()->portal(PortalRole::Admin)->create(['name' => 'Ada Min']);
         $this->actingAs($this->superAdmin);
 

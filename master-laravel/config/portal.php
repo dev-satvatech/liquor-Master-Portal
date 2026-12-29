@@ -44,7 +44,7 @@ return [
             ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'portal.dashboard', 'active' => 'portal.dashboard'],
         ],
         'Catalog' => [
-            ['label' => 'Products', 'icon' => 'bottle', 'route' => 'portal.products.index', 'active' => 'portal.products.*'],
+            ['label' => 'Products', 'icon' => 'bottle', 'route' => 'portal.products.index', 'active' => 'portal.products.*', 'permission' => [PortalPermission::ViewCatalog->value, PortalPermission::ManageCatalog->value]],
             ['label' => 'Departments', 'icon' => 'layers', 'route' => 'portal.departments.index', 'active' => 'portal.departments.*', 'permission' => [PortalPermission::ViewCatalog->value, PortalPermission::ManageCatalog->value]],
             ['label' => 'Categories', 'icon' => 'categories', 'route' => 'portal.categories.index', 'active' => 'portal.categories.*', 'permission' => [PortalPermission::ViewCatalog->value, PortalPermission::ManageCatalog->value]],
             ['label' => 'Brands', 'icon' => 'tag', 'route' => 'portal.brands.index', 'active' => 'portal.brands.*', 'permission' => [PortalPermission::ViewCatalog->value, PortalPermission::ManageCatalog->value]],

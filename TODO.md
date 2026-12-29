@@ -85,7 +85,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 5.1 | `[x]` | Install Spatie Laravel Permission | 2026-12-29 | `spatie/laravel-permission` 8.x; migration `2026_12_29_000100_create_permission_tables.php` |
 | 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. For departments, categories, brands and products, Admin has `catalog.manage` (add, edit, delete) and Staff has `catalog.view`. API client and settings permissions are proposed with their modules |
 | 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles, `users.manage`, `catalog.view` and `catalog.manage`, repeatable, and gives Admin and Staff their catalog access. Existing databases need `php artisan db:seed` again. Rest depends on 5.2 |
-| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
+| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
 
 ## 6. Database Architecture & Models
 
@@ -135,11 +135,12 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 10.1 | `[ ]` | List with department, category, brand and status filters | — | Depends on modules 7, 8, 9 |
-| 10.2 | `[ ]` | Create and edit | — | The category must be in the chosen department; the database does not check this |
-| 10.3 | `[ ]` | Draft and published status rules | — | `ProductStatus` has draft and published, as used by `ProductSeeder.php`; more can be added |
+| 10.1 | `[x]` | List with department, category, brand and status filters | 2026-12-29 | `/portal/products`, `ProductFamilyController`, `resources/views/backend/products/`. Search by name or slug, rows per page as in 7.6. A category also finds the families of its subcategories. Sorted by name: the schema has no sort order for families |
+| 10.2 | `[x]` | Create and edit | 2026-12-29 | `ProductFamilyRequest`, `ProductFamilyService`, `ProductFamilyPolicy`. The service refuses a category from another department; the database does not check this, so save families through the service. Category and brand are optional. An empty slug is made from the name |
+| 10.3 | `[x]` | Draft and published status rules | 2026-12-29 | `ProductStatus` has draft and published. A new family starts as a draft and can be published or made a draft again at any time, also without items. 16.5 must keep drafts out of the API |
 | 10.4 | `[ ]` | Multiple images per family | — | Depends on module 13 |
-| 10.5 | `[ ]` | Feature tests | — | — |
+| 10.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/ProductFamilyManagementTest.php` |
+| 10.6 | `[x]` | Safe delete rules | 2026-12-29 | `ProductFamilyService`. Refused when items exist; the database refuses it too |
 
 ## 11. Product Item Management
 
@@ -346,3 +347,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 101 tests pass on a temporary MySQL 8.0 server; on SQLite 99 pass and the 2 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px.
 - Added 16.7, an owner decision for the product API.
 - Next: product family management (module 10).
+
+### 2026-12-29 — Product family management
+- Completed 10.1 to 10.3, 10.5 and 10.6: product family list, add, edit and delete pages. Images (10.4) wait for module 13.
+- All 112 tests pass on a temporary MySQL 8.0 server; on SQLite 110 pass and the 2 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px.
+- Fixed a user list test that failed now and then because of a random email address.
+- Next: product item management (module 11).

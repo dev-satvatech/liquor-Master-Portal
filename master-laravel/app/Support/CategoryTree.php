@@ -61,6 +61,16 @@ class CategoryTree
     }
 
     /**
+     * Every category, by department.
+     *
+     * @return array<int, array{label: string, options: array<int, string>}>
+     */
+    public function categoryOptions(): array
+    {
+        return $this->options($this->categories);
+    }
+
+    /**
      * Possible parents by department, without the given category and everything below it.
      *
      * @return array<int, array{label: string, options: array<int, string>}>
