@@ -1,0 +1,285 @@
+# Liquor Master Portal — TODO
+
+Central development checklist for the whole project. Last updated: 2026-12-29.
+
+## Status key
+- `[ ]` Pending
+- `[x]` Completed
+- `[!]` Blocked
+- `[-]` In Progress
+
+## Maintenance rules (mandatory)
+1. Check this file before starting a development task.
+2. Mark the current task as In Progress.
+3. Mark a task Completed immediately after it is successfully finished.
+4. Record the completion date.
+5. Add relevant implementation notes and file paths.
+6. If a task cannot be completed, mark it Blocked and explain why.
+7. Add new requirements to the appropriate section.
+8. Never mark a task Completed just because code was written. Verify that it works.
+9. Keep this list synchronized with actual progress.
+10. Do not remove completed tasks; they are project history.
+
+At the end of every development session, update this list and give a brief progress summary.
+
+Application paths are relative to `master-laravel/` unless they start at the repository root.
+
+## 1. GitHub & Project Initialization
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 1.1 | `[x]` | Verify GitHub access and repository | 2026-12-29 | `dev-satvatech/liquor-Master-Portal`, private, default branch `main` |
+| 1.2 | `[x]` | Inspect files, branches, commits and template | 2026-12-29 | Before setup: 4 commits on `main`, only `html template/Admin-panel/` present |
+| 1.3 | `[x]` | Place `CLAUDE.md`, `KNOWLEDGE_BASE.md`, `README.md` in the root | 2026-12-29 | `CLAUDE.md` was not supplied as a file; created from the project instructions |
+| 1.4 | `[x]` | Create `TODO.md` | 2026-12-29 | `TODO.md` |
+| 1.5 | `[x]` | Commit the initialization work | 2026-12-29 | Branch `claude/project-thread-awwzx5`, message `Initial Laravel project setup` |
+| 1.6 | `[!]` | Push the initialization commit | — | Blocked: waiting for owner to confirm repository and branch |
+
+## 2. Laravel Setup
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 2.1 | `[x]` | Install Laravel in `master-laravel/` | 2026-12-29 | Laravel 13.49.0 on PHP 8.3.6, Composer 2.8.12 |
+| 2.2 | `[x]` | Configure application name and `.env` | 2026-12-29 | `master-laravel/.env.example`; `.env` is ignored by Git |
+| 2.3 | `[x]` | Verify boot, `about`, `route:list`, tests and code style | 2026-12-29 | `/` and `/up` return 200; 2 default tests pass; Pint passes |
+| 2.4 | `[x]` | Verify MySQL connection and default migrations | 2026-12-29 | Checked on a temporary MySQL 8.0.46 in the cloud workspace; all tables InnoDB |
+| 2.5 | `[ ]` | Connect the owner's own MySQL database | — | Needs credentials in the owner's local `.env` |
+| 2.6 | `[ ]` | Add `routes/portal.php`, `routes/frontend.php`, `routes/api.php` | — | Register in `bootstrap/app.php` |
+| 2.7 | `[ ]` | Create `Backend`/`Frontend` controller and view folders | — | See `README.md` for paths |
+| 2.8 | `[ ]` | Set MySQL engine to InnoDB and connection timezone to UTC explicitly | — | `config/database.php` |
+
+## 3. Admin Template Integration
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 3.1 | `[x]` | Inspect the supplied template | 2026-12-29 | 4 pages (login, dashboard, orders, order), one logo, `ADMIN-PANEL-HANDOFF.md` |
+| 3.2 | `[!]` | Agree how the template maps to this portal | — | Blocked: the template is designed for store orders, POS and delivery, not a master catalog. Handoff uses `resources/views/admin`; project rules require `resources/views/backend` |
+| 3.3 | `[!]` | Confirm which logo to use | — | Blocked: handoff names `franklins-logo.png`, which was deleted; only `satva-logo.png` exists |
+| 3.4 | `[ ]` | Move shared CSS into one stylesheet | — | Copy from the template; never edit the source |
+| 3.5 | `[ ]` | Build the shared layout (sidebar, top bar, page head) | — | `resources/views/backend/`; depends on 3.2 |
+| 3.6 | `[ ]` | Convert login and dashboard pages to Blade | — | Depends on 3.5 |
+| 3.7 | `[ ]` | Design reusable list, form, alert and pagination components | — | No catalog page designs were supplied |
+
+## 4. Authentication & User Management
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 4.1 | `[ ]` | Portal login and logout | — | No public sign-up. Depends on 3.6 |
+| 4.2 | `[ ]` | Login throttling and sign-in log | — | Handoff requires every sign-in to be logged |
+| 4.3 | `[ ]` | Forgot and reset password | — | Needs mail settings |
+| 4.4 | `[ ]` | User list, create, edit, deactivate | — | Depends on module 5 |
+| 4.5 | `[ ]` | Profile and password change | — | — |
+| 4.6 | `[ ]` | Create the first Super Admin securely | — | No default password in the repository |
+
+## 5. Roles & Permissions
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 5.1 | `[ ]` | Install Spatie Laravel Permission | — | Version 8 supports Laravel 13 and PHP 8.3 |
+| 5.2 | `[ ]` | Propose the permission matrix for approval | — | Super Admin, Admin, Staff; needs owner approval |
+| 5.3 | `[ ]` | Seed roles and permissions | — | Depends on 5.2 |
+| 5.4 | `[ ]` | Enforce permissions on portal routes and menus | — | Depends on 5.3 |
+
+## 6. Database Architecture & Models
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 6.1 | `[ ]` | Confirm unique rules for slugs, UPC, GTIN and meta keys | — | `KNOWLEDGE_BASE.md` section 11; needs owner decision |
+| 6.2 | `[ ]` | Decide the brand-to-department association | — | Seed data groups brands by department; `brands` has no such column |
+| 6.3 | `[ ]` | Migrations for departments, categories, brands | — | Depends on 6.1 and 6.2 |
+| 6.4 | `[ ]` | Migrations for families, items, barcodes, item meta | — | Depends on 6.3 |
+| 6.5 | `[ ]` | Migration for `options` | — | — |
+| 6.6 | `[ ]` | Models with custom keys, timestamps and relationships | — | `app/Models/` |
+| 6.7 | `[ ]` | Model factories and relationship tests | — | Depends on 6.6 |
+
+## 7. Department Management
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 7.1 | `[ ]` | List, search and pagination | — | Depends on modules 3, 5, 6 |
+| 7.2 | `[ ]` | Create, edit, activate and sort | — | — |
+| 7.3 | `[ ]` | Safe delete rules | — | Block when categories or families exist |
+| 7.4 | `[ ]` | Feature tests | — | — |
+
+## 8. Category Management
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 8.1 | `[ ]` | List with department and parent filters | — | Depends on module 7 |
+| 8.2 | `[ ]` | Create and edit with parent hierarchy | — | Prevent circular parents; maintain `category_path` |
+| 8.3 | `[ ]` | Activate, sort and safe delete | — | — |
+| 8.4 | `[ ]` | Feature tests | — | — |
+
+## 9. Brand Management
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 9.1 | `[ ]` | List, search and pagination | — | Depends on modules 3, 5, 6 |
+| 9.2 | `[ ]` | Create, edit and activate | — | — |
+| 9.3 | `[ ]` | Brand logo through media library | — | Depends on 13.4 |
+| 9.4 | `[ ]` | Feature tests | — | — |
+
+## 10. Product Family Management
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 10.1 | `[ ]` | List with department, category, brand and status filters | — | Depends on modules 7, 8, 9 |
+| 10.2 | `[ ]` | Create and edit | — | — |
+| 10.3 | `[ ]` | Draft and published status rules | — | Needs the list of allowed statuses |
+| 10.4 | `[ ]` | Multiple images per family | — | Depends on module 13 |
+| 10.5 | `[ ]` | Feature tests | — | — |
+
+## 11. Product Item Management
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 11.1 | `[ ]` | Item list within a family | — | Depends on module 10 |
+| 11.2 | `[ ]` | Create and edit with size, pack, origin and strength fields | — | — |
+| 11.3 | `[ ]` | Item meta management | — | `product_item_meta` with valid JSON |
+| 11.4 | `[ ]` | Multiple images per item | — | Depends on module 13 |
+| 11.5 | `[ ]` | Feature tests | — | — |
+
+## 12. Barcode / UPC Management
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 12.1 | `[ ]` | UPC/GTIN normalizer and check-digit validation | — | The supplied seeder expects `App\Services\Catalog\GtinNormalizer` |
+| 12.2 | `[ ]` | Add, edit and remove barcodes on an item | — | Depends on 6.1 and module 11 |
+| 12.3 | `[ ]` | Portal barcode search | — | — |
+| 12.4 | `[ ]` | Unit and feature tests | — | UPC-A, UPC-E, EAN-13, GTIN-14, invalid codes |
+
+## 13. Centralized Media Management
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 13.1 | `[ ]` | Install Spatie Laravel Media Library | — | Version 11.25 supports Laravel 13 |
+| 13.2 | `[ ]` | Define collections and conversions | — | Family, item, brand |
+| 13.3 | `[ ]` | Validate upload type and size | — | — |
+| 13.4 | `[ ]` | Decide the `brand_logo_img` migration approach | — | Needs owner decision |
+| 13.5 | `[ ]` | Upload, order and delete images in the portal | — | — |
+| 13.6 | `[ ]` | Choose storage disk and stable public URLs | — | Needs hosting details |
+
+## 14. API Client / Website Accounts
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 14.1 | `[ ]` | Propose account fields, statuses and expiry rules | — | Needs owner approval |
+| 14.2 | `[ ]` | Migration and model | — | Depends on 14.1 |
+| 14.3 | `[ ]` | Portal list, create, edit, suspend | — | — |
+| 14.4 | `[ ]` | Create and rotate credentials | — | Store hashed; show the secret once |
+| 14.5 | `[ ]` | Feature tests | — | — |
+
+## 15. API Authentication & Expiry Validation
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 15.1 | `[ ]` | Propose the full API contract | — | Authentication, URLs, versioning, JSON shape, limits; needs owner approval |
+| 15.2 | `[ ]` | Authentication middleware | — | Depends on 14.4 and 15.1 |
+| 15.3 | `[ ]` | Check status and expiry on every request | — | — |
+| 15.4 | `[ ]` | Rate limiting per account | — | — |
+| 15.5 | `[ ]` | Tests for missing, invalid, inactive and expired accounts | — | — |
+
+## 16. Product API
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 16.1 | `[ ]` | Single product, including UPC/GTIN lookup | — | Depends on modules 12 and 15 |
+| 16.2 | `[ ]` | Multiple products | — | Maximum batch size needs approval |
+| 16.3 | `[ ]` | All products, paginated | — | — |
+| 16.4 | `[ ]` | Response with family, item, department, category, brand and images | — | — |
+| 16.5 | `[ ]` | Hide draft and inactive records | — | — |
+| 16.6 | `[ ]` | Feature tests | — | — |
+
+## 17. Brand API
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 17.1 | `[ ]` | Single brand | — | Depends on module 15 |
+| 17.2 | `[ ]` | Multiple records | — | — |
+| 17.3 | `[ ]` | All records, paginated | — | — |
+| 17.4 | `[ ]` | Feature tests | — | Active records only |
+
+## 18. Department API
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 18.1 | `[ ]` | Single department | — | Depends on module 15 |
+| 18.2 | `[ ]` | Multiple records | — | — |
+| 18.3 | `[ ]` | All records, paginated | — | — |
+| 18.4 | `[ ]` | Feature tests | — | Active records only |
+
+## 19. Category API
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 19.1 | `[ ]` | Single category | — | Depends on module 15 |
+| 19.2 | `[ ]` | Multiple records | — | — |
+| 19.3 | `[ ]` | All records, paginated | — | — |
+| 19.4 | `[ ]` | Feature tests | — | Active records only |
+
+## 20. API Request Logging
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 20.1 | `[ ]` | Propose log columns and retention period | — | Needs owner approval |
+| 20.2 | `[ ]` | Log every API request, including rejected ones | — | Never store secrets or authorization headers |
+| 20.3 | `[ ]` | Portal log viewer with filters | — | — |
+| 20.4 | `[ ]` | Scheduled cleanup | — | Depends on 20.1 |
+| 20.5 | `[ ]` | Feature tests | — | — |
+
+## 21. Cache Management
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 21.1 | `[ ]` | Config default: disabled | — | — |
+| 21.2 | `[ ]` | Portal switch stored in `options` | — | Depends on 6.5 |
+| 21.3 | `[ ]` | Catalog cache with safe invalidation | — | Must never bypass account checks |
+| 21.4 | `[ ]` | Cache flush action | — | — |
+| 21.5 | `[ ]` | Tests for enable, disable, flush and stale data | — | — |
+
+## 22. Timezone Management
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 22.1 | `[x]` | Keep the application timezone in UTC | 2026-12-29 | Laravel default, `config/app.php`; `php artisan about` shows UTC |
+| 22.2 | `[ ]` | Config default for display: `America/Chicago` | — | — |
+| 22.3 | `[ ]` | Portal setting stored in `options` | — | Depends on 6.5 |
+| 22.4 | `[ ]` | Convert dates only for display | — | — |
+| 22.5 | `[ ]` | Tests including daylight saving changes | — | — |
+
+## 23. Seeders & Demo Data
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 23.1 | `[ ]` | Department, category and brand seeders | — | Exact data in `KNOWLEDGE_BASE.md` section 7; repeatable |
+| 23.2 | `[!]` | Integrate the supplied `ProductSeeder.php` | — | Blocked: it needs `PosItem`, `ProductStatus`, `GtinNormalizer`, the `SeedsDummyData` trait, and family columns `meta_title`, `meta_description`, `og_image`, none of which are in the schema baseline |
+| 23.3 | `[ ]` | Barcode and item meta demo data | — | Clearly labelled as test data |
+| 23.4 | `[ ]` | Verify seeders can run repeatedly | — | No duplicates |
+
+## 24. Testing & Security
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 24.1 | `[ ]` | Automated tests on every pull request | — | GitHub Actions |
+| 24.2 | `[ ]` | Run tests on MySQL as well as SQLite | — | JSON checks and foreign keys differ |
+| 24.3 | `[ ]` | Role authorization coverage | — | — |
+| 24.4 | `[ ]` | Upload, credential and log security review | — | — |
+| 24.5 | `[ ]` | Dependency audit | — | `composer audit` |
+
+## 25. Deployment Preparation
+
+| # | Status | Task | Completed | Notes, paths and dependencies |
+|---|---|---|---|---|
+| 25.1 | `[ ]` | Confirm hosting, domain and database | — | Needs owner details |
+| 25.2 | `[ ]` | Production environment checklist | — | Debug off, HTTPS, secure cookies |
+| 25.3 | `[ ]` | Queue worker, scheduler and storage link | — | — |
+| 25.4 | `[ ]` | Backup and restore procedure | — | Database and media |
+| 25.5 | `[ ]` | Deployment and rollback guide | — | — |
+
+## Session log
+
+### 2026-12-29 — Project initialization
+- Installed and verified Laravel 13.49.0 in `master-laravel/`.
+- Added the root documentation and this checklist.
+- No catalog, portal or API features were started.
+- Next: resolve the template questions (3.2, 3.3), then complete the remaining Laravel setup (2.6 to 2.8).

@@ -1,0 +1,347 @@
+# Liquor Master Portal — Knowledge Base
+
+## 1. Project overview
+
+**Repository:** `liquor-Master-Portal`
+
+**Purpose:** A centralized liquor master catalog service that provides product/catalog information to multiple client websites through an API. Product lookup is based on UPC/GTIN barcode information. The portal manages multiple client/site API accounts, their validity and expiry, and API request logs.
+
+**Current phase:** Backend/admin portal and API only. The frontend is not part of the current implementation scope.
+
+**Admin HTML template source:** `html template/Admin-panel` (relative to repository root, as stated in the supplied brief). Inspect the actual directory before copying or integrating assets.
+
+## 2. API capabilities required
+
+| Resource | Required retrieval modes | Product response relationships |
+|---|---|---|
+| Product | Single / Multiple / All | Product family, product item, department, category, brand, images |
+| Brand | Single / Multiple / All | Include associated brand image/media where available |
+| Department | Single / Multiple / All | — |
+| Category | Single / Multiple / All | — |
+
+The API serves multiple client websites. API accounts need validity/expiry checks. API requests must be logged.
+
+**Not specified yet:** endpoint URI naming, authentication protocol, client account schema/fields, request/response JSON shape, pagination defaults, rate limiting, API versioning, and exact request-log columns. These must be designed and documented before the API contract is considered final.
+
+## 3. Required code organization
+
+| File type / concern | Destination |
+|---|---|
+| Backend portal Blade templates | `resources/views/backend/` |
+| Backend portal controllers | `app/Http/Controllers/Backend/` |
+| Future frontend Blade templates | `resources/views/frontend/` |
+| Future frontend controllers | `app/Http/Controllers/Frontend/` |
+| Portal route definitions | `routes/portal.php` (recommended dedicated file) |
+| Frontend route definitions | `routes/frontend.php` (recommended dedicated file) |
+| API route definitions | `routes/api.php` or a dedicated API route file registered by the app |
+
+The route files must be registered with Laravel's routing bootstrap/provider mechanism appropriate to the installed Laravel version.
+
+Suggested supporting locations (implementation organization, not explicitly mandated):
+- `app/Models/` — Eloquent models.
+- `app/Http/Requests/Backend/` — portal validation.
+- `app/Http/Resources/Api/` — API response resources.
+- `app/Services/` — catalog lookup, account validation, logging, and cache services.
+- `database/migrations/` — schema.
+- `database/seeders/` — reference and demo data.
+- `tests/Feature/` — portal/API feature tests.
+
+## 4. Roles and packages
+
+Required roles:
+- `Super Admin`
+- `Admin`
+- `Staff`
+
+Required packages:
+- Spatie Laravel Media Library.
+- Spatie Laravel Permission.
+
+The source brief does not specify detailed permission assignments. Define permissions explicitly and avoid assuming all three roles have identical access.
+
+## 5. Database schema baseline
+
+The following table definitions are supplied as the baseline. The original note does not show primary-key, index, foreign-key, or unique-constraint declarations; add these deliberately after validating the relationships and lookup rules.
+
+All tables must use **InnoDB**, `utf8mb4`, and `utf8mb4_unicode_ci` where applicable.
+
+### 5.1 `brands`
+
+| Column | Type / rule |
+|---|---|
+| `brand_id` | `BIGINT UNSIGNED NOT NULL` |
+| `brand_name` | `VARCHAR(255) NOT NULL` |
+| `brand_slug` | `VARCHAR(255) NOT NULL` |
+| `brand_is_active` | `TINYINT(1) NOT NULL DEFAULT 1` |
+| `brand_since` | `SMALLINT UNSIGNED NULL`; year founded |
+| `brand_website` | `VARCHAR(255) NULL` |
+| `brand_short_description` | `VARCHAR(500) NULL` |
+| `brand_description` | `TEXT NULL` |
+| `brand_logo_img` | `VARCHAR(255) NULL` |
+| `brand_license` | `TEXT NULL` |
+| `brand_created_at` | `TIMESTAMP NULL` |
+| `brand_updated_at` | `TIMESTAMP NULL` |
+
+### 5.2 `categories`
+
+| Column | Type / rule |
+|---|---|
+| `category_id` | `BIGINT UNSIGNED NOT NULL` |
+| `department_id` | `BIGINT UNSIGNED NOT NULL` |
+| `parent_category_id` | `BIGINT UNSIGNED NULL` |
+| `category_name` | `VARCHAR(255) NOT NULL` |
+| `category_slug` | `VARCHAR(255) NOT NULL` |
+| `category_key` | `VARCHAR(255) NULL` |
+| `category_path` | `VARCHAR(255) NOT NULL` |
+| `category_sort_order` | `SMALLINT UNSIGNED NOT NULL DEFAULT 0` |
+| `category_is_active` | `TINYINT(1) NOT NULL DEFAULT 1` |
+| `category_short_description` | `VARCHAR(500) NULL` |
+| `category_description` | `TEXT NULL` |
+| `category_created_at` | `TIMESTAMP NULL` |
+| `category_updated_at` | `TIMESTAMP NULL` |
+
+### 5.3 `departments`
+
+| Column | Type / rule |
+|---|---|
+| `department_id` | `BIGINT UNSIGNED NOT NULL` |
+| `department_slug` | `VARCHAR(255) NOT NULL` |
+| `department_key` | `VARCHAR(255) NULL` |
+| `department_name` | `VARCHAR(255) NOT NULL` |
+| `department_short_description` | `VARCHAR(500) NULL` |
+| `department_description` | `TEXT NULL` |
+| `department_sort_order` | `SMALLINT UNSIGNED NOT NULL DEFAULT 0` |
+| `department_is_active` | `TINYINT(1) NOT NULL DEFAULT 1` |
+| `department_created_at` | `TIMESTAMP NULL` |
+| `department_updated_at` | `TIMESTAMP NULL` |
+
+### 5.4 `options`
+
+| Column | Type / rule |
+|---|---|
+| `option_id` | `BIGINT UNSIGNED NOT NULL` |
+| `option_key` | `VARCHAR(191) NOT NULL` |
+| `option_value` | `LONGTEXT NULL` |
+| `option_created_at` | `TIMESTAMP NULL` |
+| `option_updated_at` | `TIMESTAMP NULL` |
+
+Use this for portal-managed options such as cache enablement and configured timezone unless a dedicated settings approach is chosen and documented.
+
+### 5.5 `product_barcodes`
+
+| Column | Type / rule |
+|---|---|
+| `product_barcode_id` | `BIGINT UNSIGNED NOT NULL` |
+| `product_item_id` | `BIGINT UNSIGNED NOT NULL` |
+| `product_barcode_code_raw` | `VARCHAR(32) NOT NULL` |
+| `product_barcode_gtin14` | `VARCHAR(14) NULL` |
+| `product_barcode_kind` | `VARCHAR(20) NOT NULL DEFAULT 'unit'` |
+| `product_barcode_source` | `VARCHAR(30) NOT NULL DEFAULT 'bottlepos'` |
+| `product_barcode_created_at` | `TIMESTAMP NULL` |
+| `product_barcode_updated_at` | `TIMESTAMP NULL` |
+
+### 5.6 `product_families`
+
+| Column | Type / rule |
+|---|---|
+| `product_family_id` | `BIGINT UNSIGNED NOT NULL` |
+| `department_id` | `BIGINT UNSIGNED NOT NULL` |
+| `brand_id` | `BIGINT UNSIGNED NULL` |
+| `category_id` | `BIGINT UNSIGNED NULL` |
+| `product_family_name` | `VARCHAR(255) NOT NULL` |
+| `product_family_slug` | `VARCHAR(255) NOT NULL` |
+| `product_family_description` | `TEXT NULL` |
+| `product_family_tasting_notes` | `TEXT NULL` |
+| `product_family_status` | `VARCHAR(20) NOT NULL DEFAULT 'draft'` |
+| `product_family_created_at` | `TIMESTAMP NULL` |
+| `product_family_updated_at` | `TIMESTAMP NULL` |
+
+### 5.7 `product_items`
+
+| Column | Type / rule |
+|---|---|
+| `product_item_id` | `BIGINT UNSIGNED NOT NULL` |
+| `product_family_id` | `BIGINT UNSIGNED NOT NULL` |
+| `product_item_gtin` | `VARCHAR(14) NULL` |
+| `product_item_web_title` | `VARCHAR(255) NULL` |
+| `product_item_volume` | `DECIMAL(10,2) NULL` |
+| `product_item_volume_unit` | `VARCHAR(5) NULL` |
+| `product_item_single_volume` | `DECIMAL(10,2) NULL` |
+| `product_item_single_volume_unit` | `VARCHAR(5) NULL` |
+| `product_item_pack_count` | `SMALLINT UNSIGNED NOT NULL DEFAULT 1` |
+| `product_item_pack_note` | `VARCHAR(100) NULL` |
+| `product_item_container` | `VARCHAR(30) NULL` |
+| `product_item_abv` | `DECIMAL(5,2) NULL` |
+| `product_item_ibu` | `DECIMAL(5,1) NULL` |
+| `product_item_thc_mg` | `DECIMAL(7,2) NULL` |
+| `product_item_country` | `VARCHAR(100) NULL` |
+| `product_item_state` | `VARCHAR(100) NULL` |
+| `product_item_region` | `VARCHAR(100) NULL` |
+| `product_item_varietal` | `VARCHAR(100) NULL` |
+| `product_item_style` | `VARCHAR(100) NULL` |
+| `product_item_origin` | `VARCHAR(100) NULL` |
+| `product_item_brewery` | `VARCHAR(100) NULL` |
+| `product_item_subtype` | `VARCHAR(100) NULL` |
+| `product_item_age_years` | `SMALLINT UNSIGNED NULL` |
+| `product_item_status` | `VARCHAR(20) NOT NULL DEFAULT 'draft'` |
+| `product_item_sort_order` | `SMALLINT UNSIGNED NOT NULL DEFAULT 0` |
+| `product_item_created_at` | `TIMESTAMP NULL` |
+| `product_item_updated_at` | `TIMESTAMP NULL` |
+
+### 5.8 `product_item_meta`
+
+| Column | Type / rule |
+|---|---|
+| `product_item_meta_id` | `BIGINT UNSIGNED NOT NULL` |
+| `product_item_id` | `BIGINT UNSIGNED NOT NULL` |
+| `product_item_meta_key` | `VARCHAR(100) NOT NULL` |
+| `product_item_meta_value` | `LONGTEXT NULL`, `utf8mb4_bin`, JSON validity check |
+
+### 5.9 Relationship interpretation
+
+The supplied columns indicate these intended relationships:
+- A category belongs to a department.
+- A category may have a parent category (self-referencing hierarchy).
+- A product family belongs to a department and may belong to a brand and category.
+- A product item belongs to a product family.
+- A barcode belongs to a product item.
+- Product item metadata belongs to a product item.
+
+Confirm whether barcode raw values, GTIN-14 values, slugs, and metadata keys must be unique before adding unique constraints. Consider indexes for common UPC/GTIN lookups and API filters.
+
+## 6. Media model
+
+Use Spatie Media Library as the centralized media source of truth.
+- Multiple images can be attached to each product family.
+- Multiple images can be attached to each product item.
+- Brand logo media should also be managed consistently through the media library.
+- The legacy `brand_logo_img` column exists in the supplied schema. Decide whether it remains as a compatibility field, is populated from media, or is deprecated through a documented migration.
+- API product payloads must include the relevant product-family and product-item images, plus brand image where available.
+
+## 7. Initial dummy reference data
+
+### 7.1 Departments
+
+Use these initial departments and descriptions:
+
+| Slug | Name | Short description |
+|---|---|---|
+| `wine` | Wine | Red, white, rosé and sparkling wines for everyday drinking and special occasions. |
+| `spirits` | Spirits | Whiskey, vodka, tequila, rum, gin, brandy, liqueurs and more. |
+| `beer` | Beer | Domestic, imported and craft beer, from lagers and IPAs to ciders, hard seltzers and kegs. |
+| `thc` | THC | Hemp-derived THC beverages and seltzers. |
+| `extras` | Extras | Mixers, soda, juice, ice, cups and gift bags to round out your order. |
+
+### 7.2 Categories
+
+Use the following department/category/description seed data:
+
+**Beer**
+- IPA — Hop-forward India pale ales, from hazy and juicy to crisp and bitter.
+- Lager — Clean, crisp, easy-drinking lagers.
+- Ale — Ales of every colour, from pale and amber to brown.
+- Pilsner — Light, crisp pilsners with a clean finish.
+- Stout — Dark, roasty stouts and porters.
+- Wheat — Wheat beers, witbiers and hefeweizens.
+- Cider — Hard ciders made from apples and other fruit.
+- Hard Seltzer — Light, fruit-flavoured hard seltzers.
+- Kegs — Kegs for parties and events.
+
+**Extras**
+- Mixers — Tonic, ginger beer, cocktail mixers and more.
+- Soda & Water — Soft drinks, sparkling water and still water.
+- Juice — Juices for mixing and drinking.
+- Bitters & Syrups — Bitters, simple syrups and cocktail syrups.
+- Ice — Bagged ice to keep everything cold.
+- Cups & Glassware — Party cups and glassware.
+- Gift Bags — Bottle bags and gift bags.
+
+**Spirits**
+- Whiskey — Bourbon, Tennessee whiskey, Scotch, rye and more.
+- Vodka — Plain and flavoured vodkas.
+- Tequila — Blanco, reposado and añejo tequilas.
+- Mezcal — Smoky, agave-based mezcals.
+- Rum — White, gold, dark and spiced rums.
+- Gin — London dry and contemporary gins.
+- Brandy — Brandy and cognac.
+- Liqueur — Cream, fruit, herbal and coffee liqueurs.
+- Sake — Japanese rice wine.
+
+No category list was supplied for Wine or THC. Do not invent category records for them unless requested.
+
+### 7.3 Brands
+
+The supplied brand seed reference is grouped by department. Use the following exact values:
+
+**Beer**
+- `heineken`: Heineken; founded 1864; `https://www.heineken.com`; Dutch lager brand, founded by Gerard Adriaan Heineken in Amsterdam in 1864.
+- `budweiser`: Budweiser; founded 1876; `https://www.budweiser.com`; American lager introduced by Adolphus Busch in St. Louis, Missouri, in 1876.
+- `corona`: Corona; founded 1925; website not supplied; Mexican lager first brewed by Cervecería Modelo in Mexico City in 1925.
+- `guinness`: Guinness; founded 1759; `https://www.guinness.com`; Irish stout brand, founded by Arthur Guinness at St. James's Gate, Dublin, in 1759.
+- `stella-artois`: Stella Artois; founded 1926; `https://www.stellaartois.com`; Belgian pilsner from Leuven, first brewed as a Christmas beer in 1926.
+
+**Wine**
+- `barefoot`: Barefoot; founding year not supplied; `https://www.barefootwine.com`; California wine brand owned by E. & J. Gallo Winery.
+- `yellow-tail`: [yellow tail]; founded 2001; `https://www.yellowtailwine.com`; Australian wine brand from Casella Family Brands in Yenda, New South Wales, launched in 2001.
+- `josh-cellars`: Josh Cellars; founded 2007; `https://www.joshcellars.com`; California wine brand founded by Joseph Carr in 2007 and named after his father.
+- `beringer`: Beringer; founded 1876; `https://www.beringer.com`; Napa Valley winery founded by Jacob and Frederick Beringer in St. Helena, California, in 1876.
+- `robert-mondavi`: Robert Mondavi; founded 1966; website not supplied; Napa Valley winery founded by Robert Mondavi in Oakville, California, in 1966.
+
+**THC**
+- `cann`: Cann; founded 2019; `https://www.drinkcann.com`; Cannabis-infused social tonic brand, launched in 2019.
+- `wynk`: Wynk; founding year and website not supplied; Brand of hemp-derived THC beverages.
+- `cycling-frog`: Cycling Frog; founding year and website not supplied; Brand of hemp-derived THC beverages.
+- `brez`: Brez; founding year and website not supplied; Brand of hemp-derived cannabinoid beverages.
+- `uncle-arnies`: Uncle Arnie's; founding year and website not supplied; Brand of cannabis-infused beverages.
+
+**Extras**
+- `fever-tree`: Fever-Tree; founded 2005; `https://www.fever-tree.com`; British premium mixer brand founded by Charles Rolls and Tim Warrillow in 2005.
+- `schweppes`: Schweppes; founded 1783; website not supplied; Mixer and soft drink brand, founded by Johann Jacob Schweppe in Geneva in 1783.
+- `coca-cola`: Coca-Cola; founded 1886; `https://www.coca-cola.com`; Soft drink created by John Pemberton in Atlanta, Georgia, in 1886.
+- `red-bull`: Red Bull; founded 1987; `https://www.redbull.com`; Austrian energy drink brand, launched in 1987.
+- `san-pellegrino`: S.Pellegrino; founded 1899; `https://www.sanpellegrino.com`; Italian sparkling mineral water from San Pellegrino Terme, bottled since 1899.
+
+**Spirits**
+- `johnnie-walker`: Johnnie Walker; founded 1820; `https://www.johnniewalker.com`; Scotch whisky brand that traces its roots to John Walker's grocery in Kilmarnock, Scotland, in 1820.
+- `jack-daniels`: Jack Daniel's; founded 1866; `https://www.jackdaniels.com`; Tennessee whiskey distilled in Lynchburg, Tennessee, since 1866.
+- `absolut`: Absolut; founded 1979; `https://www.absolut.com`; Swedish vodka made in Åhus, launched in 1979.
+- `bacardi`: Bacardi; founded 1862; `https://www.bacardi.com`; Rum brand founded by Facundo Bacardí Massó in Santiago de Cuba in 1862.
+- `bombay-sapphire`: Bombay Sapphire; founded 1987; `https://www.bombaysapphire.com`; London dry gin launched in 1987 and distilled at Laverstoke Mill, England.
+
+The brand seed reference maps each brand to a department slug. The department association should be stored through the brand's intended schema/model relationship only if such a relationship is designed; the supplied `brands` table itself does not contain a `department_id` column. Do not silently add one without documenting the schema decision.
+
+## 8. Product seeder source status
+
+The source note says: `ProductSeeder.php — file attached.` However, the supplied upload contains only `single-info.txt`; no separate `ProductSeeder.php` was included in the available materials. Request the missing file before recreating or relying on its exact product records. Dummy product family/item/barcode seeders can be created separately using clearly marked demo data.
+
+## 9. Cache requirements
+
+- Cache implementation must be cache-ready.
+- Default cache state is disabled, controlled by configuration.
+- Portal settings must allow enabling/disabling cache.
+- Store the runtime setting in the database (the `options` table is the supplied candidate).
+- Provide a cache flush operation.
+- Define invalidation for product, family, brand, category, department, media, and API account changes.
+- Do not cache API output in a way that bypasses account validity/expiry or leaks data between client accounts.
+
+## 10. Timezone requirements
+
+- Store all database timestamps in UTC.
+- Portal timezone setting is stored in the database.
+- Default timezone is `America/Chicago`, provided through configuration.
+- Convert UTC timestamps to the configured timezone for portal display.
+- Do not change database storage timezone when an administrator changes the display timezone.
+
+## 11. Outstanding design decisions
+
+These items are not defined by the supplied brief and need confirmation/design:
+1. API account/client-site table fields, credential lifecycle, expiry rules, and account status values.
+2. API request-log schema and retention policy.
+3. API authentication method, endpoint naming, versioning, pagination, and response format.
+4. Exact meaning of “multiple” and “all” retrieval, including filters and maximum page size.
+5. Whether draft/inactive catalog data can ever be exposed to a client.
+6. Unique constraints for UPC/raw barcode/GTIN, slugs, and metadata keys.
+7. Brand-to-department association, because the seed data groups brands by department but the supplied `brands` table has no department column.
+8. Brand image migration strategy from `brand_logo_img` to Spatie Media Library.
+9. Exact records in the missing `ProductSeeder.php`.
+10. Detailed permissions for Super Admin, Admin, and Staff.
