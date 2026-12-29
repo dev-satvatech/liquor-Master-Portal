@@ -67,7 +67,7 @@ return [
             ['label' => 'Brands', 'icon' => 'tag', 'route' => 'portal.brands.index', 'active' => 'portal.brands.*', 'permission' => [PortalPermission::ViewCatalog->value, PortalPermission::ManageCatalog->value]],
         ],
         'API' => [
-            ['label' => 'Client websites', 'icon' => 'globe', 'route' => 'portal.api-clients.index', 'active' => 'portal.api-clients.*'],
+            ['label' => 'Client websites', 'icon' => 'globe', 'route' => 'portal.api-clients.index', 'active' => 'portal.api-clients.*', 'permission' => PortalPermission::ManageClients->value],
             ['label' => 'Request log', 'icon' => 'activity', 'route' => 'portal.api-logs.index', 'active' => 'portal.api-logs.*'],
         ],
         'System' => [

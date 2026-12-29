@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Backend\ApiClientController;
+use App\Http\Controllers\Backend\ApiKeyController;
 use App\Http\Controllers\Backend\Auth\ForgotPasswordController;
 use App\Http\Controllers\Backend\Auth\LoginController;
 use App\Http\Controllers\Backend\Auth\ResetPasswordController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\Backend\SearchController;
 use App\Http\Controllers\Backend\UserController;
 use App\Http\Middleware\EnsureLocalEnvironment;
 use App\Http\Middleware\EnsurePortalAccess;
+use App\Models\ApiClient;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Department;
@@ -128,6 +131,19 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
                 Route::put('{barcode}', [ProductBarcodeController::class, 'update'])->can('update', 'barcode')->name('update');
                 Route::delete('{barcode}', [ProductBarcodeController::class, 'destroy'])->can('delete', 'barcode')->name('destroy');
             });
+        });
+
+        Route::prefix('api-clients')->name('api-clients.')->scopeBindings()->group(function (): void {
+            Route::get('/', [ApiClientController::class, 'index'])->can('viewAny', ApiClient::class)->name('index');
+            Route::get('create', [ApiClientController::class, 'create'])->can('create', ApiClient::class)->name('create');
+            Route::post('/', [ApiClientController::class, 'store'])->can('create', ApiClient::class)->name('store');
+            Route::get('{client}/edit', [ApiClientController::class, 'edit'])->can('update', 'client')->name('edit');
+            Route::put('{client}', [ApiClientController::class, 'update'])->can('update', 'client')->name('update');
+            Route::delete('{client}', [ApiClientController::class, 'destroy'])->can('delete', 'client')->name('destroy');
+
+            // A key is only found under its own client website.
+            Route::post('{client}/keys', [ApiKeyController::class, 'store'])->can('update', 'client')->name('keys.store');
+            Route::delete('{client}/keys/{key}', [ApiKeyController::class, 'destroy'])->can('update', 'client')->name('keys.destroy');
         });
 
         Route::get('users/sign-ins', LoginLogController::class)->can('viewAny', User::class)->name('users.sign-ins');

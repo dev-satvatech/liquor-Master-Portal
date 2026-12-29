@@ -127,6 +127,7 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/products/{family}/items/{item}/barcodes` | Barcodes of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/products/{family}/items/{item}/images` | Images of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/search` | Search by name, UPC or GTIN | `catalog.view` (Staff, Admin) |
+| `/portal/api-clients` | Client websites and their API keys | `clients.manage` (Admin); only a Super Admin can delete a website |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 

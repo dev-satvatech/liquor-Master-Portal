@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * A key of a client website. Only its hash is stored. Keys are created and
+ * cancelled by ApiKeyService.
+ */
+#[Fillable(['key_start', 'key_hash'])]
+#[Hidden(['key_hash'])]
+class ApiKey extends Model
+{
+    /**
+     * Keys are long and random, so a fast hash is safe and can be looked up directly.
+     */
+    public static function hash(#[\SensitiveParameter] string $key): string
+    {
+        return hash('sha256', $key);
+    }
+
+    /**
+     * @return BelongsTo<ApiClient, $this>
+     */
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(ApiClient::class, 'api_client_id');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['last_used_at' => 'datetime', 'cancelled_at' => 'datetime'];
+    }
+}

@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ApiClientState;
+use App\Enums\ApiClientStatus;
+use Database\Factories\ApiClientFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * A client website that may use the API. starts_on and ends_on are calendar days
+ * in the portal timezone, and both days are included.
+ */
+#[Fillable(['name', 'website_url', 'contact_name', 'contact_email', 'notes', 'status', 'starts_on', 'ends_on'])]
+class ApiClient extends Model
+{
+    /** @use HasFactory<ApiClientFactory> */
+    use HasFactory;
+
+    /**
+     * Today in the portal timezone, as Y-m-d.
+     */
+    public static function today(): string
+    {
+        return now(config('portal.timezone'))->toDateString();
+    }
+
+    public function state(): ApiClientState
+    {
+        $today = self::today();
+
+        return match (true) {
+            $this->status !== ApiClientStatus::Active => ApiClientState::Suspended,
+            $this->ends_on->toDateString() < $today => ApiClientState::Expired,
+            $this->starts_on->toDateString() > $today => ApiClientState::Scheduled,
+            default => ApiClientState::Active,
+        };
+    }
+
+    /**
+     * Must give the same answer as state().
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeInState(Builder $query, ApiClientState $state): void
+    {
+        $today = self::today();
+
+        if ($state === ApiClientState::Suspended) {
+            $query->where('status', ApiClientStatus::Suspended);
+
+            return;
+        }
+
+        $query->where('status', ApiClientStatus::Active);
+
+        match ($state) {
+            ApiClientState::Expired => $query->whereDate('ends_on', '<', $today),
+            ApiClientState::Scheduled => $query->whereDate('starts_on', '>', $today)->whereDate('ends_on', '>=', $today),
+            default => $query->whereDate('starts_on', '<=', $today)->whereDate('ends_on', '>=', $today),
+        };
+    }
+
+    /**
+     * @return HasMany<ApiKey, $this>
+     */
+    public function keys(): HasMany
+    {
+        return $this->hasMany(ApiKey::class);
+    }
+
+    /**
+     * Keys that were not cancelled.
+     *
+     * @return HasMany<ApiKey, $this>
+     */
+    public function workingKeys(): HasMany
+    {
+        return $this->keys()->whereNull('cancelled_at');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => ApiClientStatus::class,
+            'starts_on' => 'date',
+            'ends_on' => 'date',
+        ];
+    }
+}

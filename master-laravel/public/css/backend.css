@@ -344,6 +344,10 @@ h1, h2, p { margin: 0; }
 .list-message[hidden] { display: none; }
 .list-message.is-error { color: var(--danger); background: var(--danger-soft); border-color: #FECDCA; }
 
+.key-card { border-color: var(--accent-light); background: var(--accent-soft); }
+.key-card__row { display: flex; flex-wrap: wrap; gap: 10px; }
+.key-card__input { flex: 1 1 280px; width: auto; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+
 .thumb {
   display: flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; overflow: hidden;
   border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--faint);
