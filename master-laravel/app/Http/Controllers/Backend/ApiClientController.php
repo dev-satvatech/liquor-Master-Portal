@@ -19,13 +19,15 @@ class ApiClientController extends Controller
     public function index(Request $request): View
     {
         $search = $request->string('q')->trim()->toString();
-        $state = ApiClientState::tryFrom($request->string('status')->toString());
+        $status = $request->string('status')->toString();
+        $state = ApiClientState::tryFrom($status);
 
         return view('backend.api-clients.index', [
             'clients' => ApiClient::query()
                 ->withCount('workingKeys')
                 ->when($search !== '', fn ($query) => $query->whereAny(['name', 'website_url', 'contact_name', 'contact_email'], 'like', "%{$search}%"))
                 ->when($state, fn ($query) => $query->inState($state))
+                ->when($status === ApiClient::ENDING_SOON, fn ($query) => $query->endingSoon())
                 ->orderBy('name')
                 ->orderBy('id')
                 ->paginate(PerPage::from($request))

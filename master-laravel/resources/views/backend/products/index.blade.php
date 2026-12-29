@@ -17,11 +17,12 @@
             <x-backend::filter-select name="category" label="Category" :options="['' => 'All categories', 'none' => 'No category'] + $tree->categoryOptions()" />
             <x-backend::filter-select name="brand" label="Brand" :options="['' => 'All brands', 'none' => 'No brand'] + $brands" />
             <x-backend::filter-select name="status" label="Status" :options="['' => 'All statuses'] + ProductStatus::options()" />
+            <x-backend::filter-select name="missing" label="Missing" :options="['' => 'Complete and incomplete', 'image' => 'No images', 'barcode' => 'Item without barcode']" />
         </x-backend::filters>
 
         @if ($families->isEmpty())
             <x-backend::empty title="No product families found">
-                {{ request()->anyFilled(['q', 'department', 'category', 'brand', 'status']) ? 'Change the search or filters.' : 'Product families appear here after they are added.' }}
+                {{ request()->anyFilled(['q', 'department', 'category', 'brand', 'status', 'missing']) ? 'Change the search or filters.' : 'Product families appear here after they are added.' }}
             </x-backend::empty>
         @else
             <div class="table-wrap">

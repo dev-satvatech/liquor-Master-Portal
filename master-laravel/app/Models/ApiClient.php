@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ApiClientState;
 use App\Enums\ApiClientStatus;
 use App\Support\PortalTimezone;
+use Carbon\CarbonImmutable;
 use Database\Factories\ApiClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,6 +22,11 @@ class ApiClient extends Model
 {
     /** @use HasFactory<ApiClientFactory> */
     use HasFactory;
+
+    /** Filter value for websites that endingSoon() finds. Not a state: they still have access. */
+    public const ENDING_SOON = 'ending_soon';
+
+    public const ENDING_SOON_DAYS = 30;
 
     /**
      * Today in the portal timezone, as Y-m-d.
@@ -64,6 +70,17 @@ class ApiClient extends Model
             ApiClientState::Scheduled => $query->whereDate('starts_on', '>', $today)->whereDate('ends_on', '>=', $today),
             default => $query->whereDate('starts_on', '<=', $today)->whereDate('ends_on', '>=', $today),
         };
+    }
+
+    /**
+     * Websites with access today whose last day is at most ENDING_SOON_DAYS days away.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeEndingSoon(Builder $query): void
+    {
+        $query->inState(ApiClientState::Active)
+            ->whereDate('ends_on', '<=', CarbonImmutable::parse(self::today())->addDays(self::ENDING_SOON_DAYS)->toDateString());
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Models\Concerns\HasImages;
 use App\Support\RichText;
 use Database\Factories\ProductFamilyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -77,6 +78,24 @@ class ProductFamily extends Model implements HasMedia
     public function items(): HasMany
     {
         return $this->hasMany(ProductItem::class, 'product_family_id', 'product_family_id');
+    }
+
+    /**
+     * Product families without an image of their own. Images of their items do not count.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeWithoutImages(Builder $query): void
+    {
+        $query->whereDoesntHave('images');
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeWithItemWithoutBarcode(Builder $query): void
+    {
+        $query->whereHas('items', fn (Builder $items) => $items->whereDoesntHave('barcodes'));
     }
 
     /**
