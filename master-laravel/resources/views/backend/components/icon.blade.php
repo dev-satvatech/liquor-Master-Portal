@@ -21,6 +21,7 @@
         @case('eye-off')<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M1 1l22 22"/>@break
         @case('check')<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>@break
         @case('warning')<path d="M12 3L2 20h20z"/><path d="M12 10v4"/><path d="M12 17h.01"/>@break
+        @case('grip')<path d="M9 5h.01"/><path d="M15 5h.01"/><path d="M9 12h.01"/><path d="M15 12h.01"/><path d="M9 19h.01"/><path d="M15 19h.01"/>@break
         @case('info')<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>@break
     @endswitch
 </svg>

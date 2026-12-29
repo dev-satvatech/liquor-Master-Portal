@@ -4,18 +4,19 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\CategoryRequest;
+use App\Http\Requests\Backend\MoveRequest;
 use App\Models\Category;
 use App\Services\CategoryService;
 use App\Support\CategoryTree;
+use App\Support\PerPage;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class CategoryController extends Controller
 {
-    private const PER_PAGE = 25;
-
     public function __construct(private CategoryService $categories) {}
 
     public function index(Request $request): View
@@ -52,6 +53,16 @@ class CategoryController extends Controller
         return redirect()->route('portal.categories.index')->with('status', "{$category->category_name} was saved.");
     }
 
+    /**
+     * Called by the drag handle in the list.
+     */
+    public function move(MoveRequest $request, Category $category): JsonResponse
+    {
+        $orders = $this->categories->move($category, $request->afterId(), $request->beforeId());
+
+        return response()->json(['message' => "{$category->category_name} was moved.", 'orders' => $orders]);
+    }
+
     public function destroy(Category $category): RedirectResponse
     {
         if (! $this->categories->delete($category)) {
@@ -83,14 +94,15 @@ class CategoryController extends Controller
             ->flip();
 
         $ids = $tree->categories->keys()->filter(fn (int $id): bool => $matches->has($id))->values();
+        $perPage = PerPage::from($request);
         $page = LengthAwarePaginator::resolveCurrentPage();
-        $pageIds = $ids->forPage($page, self::PER_PAGE);
+        $pageIds = $ids->forPage($page, $perPage);
         $rows = Category::with('department')->withCount(['children', 'productFamilies'])->findMany($pageIds)->keyBy('category_id');
 
         return (new LengthAwarePaginator(
             $pageIds->map(fn (int $id): ?Category => $rows->get($id))->filter()->values(),
             $ids->count(),
-            self::PER_PAGE,
+            $perPage,
             $page,
             ['path' => $request->url()],
         ))->withQueryString();

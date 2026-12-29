@@ -107,6 +107,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 7.2 | `[x]` | Create, edit, activate and sort | 2026-12-29 | `DepartmentRequest`, `DepartmentService`, `DepartmentPolicy`. An empty slug is made from the name (`app/Support/CatalogSlug.php`). `department_key` is the first slug and never changes. |
 | 7.3 | `[x]` | Safe delete rules | 2026-12-29 | Refused when categories or product families exist; the database refuses it too |
 | 7.4 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/DepartmentManagementTest.php` |
+| 7.5 | `[x]` | Drag-and-drop order | 2026-12-29 | `PUT /portal/departments/{department}/position`, `MoveRequest`, `app/Support/SortOrder.php`, `public/js/backend.js` (no library). Works with mouse, touch and arrow keys. A move numbers the list again in steps of 10. Rows move within the page shown. Tests: `tests/Feature/Portal/ListOrderTest.php` |
+| 7.6 | `[x]` | Rows per page: 10, 25, 50, 100 or a custom number | 2026-12-29 | `app/Support/PerPage.php`, `<x-backend::per-page>`. Custom from 1 to 500. The choice is kept until sign-out and shared by both lists. Use `<x-backend::pagination per-page>` for new lists |
 
 ## 8. Category Management
 
@@ -116,6 +118,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 8.2 | `[x]` | Create and edit with parent hierarchy | 2026-12-29 | `CategoryRequest`, `CategoryService`, `CategoryPolicy`. Refuses circular parents and parents from another department. A new slug or parent updates `category_path` of every subcategory. `category_key` is the first path and never changes. The department cannot change while subcategories or product families use the category |
 | 8.3 | `[x]` | Activate, sort and safe delete | 2026-12-29 | An empty sort order places the category last. Delete is refused when subcategories or product families exist; the database refuses it too |
 | 8.4 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/CategoryManagementTest.php` |
+| 8.5 | `[x]` | Drag-and-drop order | 2026-12-29 | `PUT /portal/categories/{category}/position`. Same code as 7.5. A category moves with its subcategories, under the same parent only; the parent is changed on the edit page |
+| 8.6 | `[x]` | Rows per page: 10, 25, 50, 100 or a custom number | 2026-12-29 | Same code as 7.6 |
 
 ## 9. Brand Management
 
@@ -329,3 +333,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 85 tests pass on a temporary MySQL 8.0 server; on SQLite 83 pass and the 2 MySQL-only tests are skipped. Pages checked in a browser at 1440px and 390px.
 - Added 19.5, an owner decision for the category API.
 - Next: brand management (module 9). The logo part (9.3) needs the decision in 13.4.
+
+### 2026-12-29 — Reordering and rows per page
+- Completed 7.5, 7.6, 8.5 and 8.6 for the department and category lists.
+- All 91 tests pass on a temporary MySQL 8.0 server; on SQLite 89 pass and the 2 MySQL-only tests are skipped. Checked in a browser with mouse, touch and keyboard.
+- Next: brand management (module 9).

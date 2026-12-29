@@ -310,6 +310,37 @@ h1, h2, p { margin: 0; }
 
 .pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; font-size: 14px; color: var(--muted); }
 .pager__buttons { display: flex; gap: 8px; }
+.per-page { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 0 auto; }
+.per-page .select select, .per-page__number {
+  height: 36px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  font: inherit; font-size: 14px; color: var(--text-2); background: var(--surface);
+}
+.per-page__number { width: 84px; padding: 0 10px; }
+.per-page select:focus, .per-page__number:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.per-page [hidden] { display: none; }
+
+.table .col-drag { width: 1%; padding-right: 0; }
+.drag-handle {
+  display: flex; align-items: center; justify-content: center; width: 32px; height: 36px; padding: 0;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--subtle);
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.drag-handle .icon { width: 20px; height: 20px; stroke-width: 3; }
+.drag-handle:hover { background: var(--surface-3); color: var(--text); }
+.drag-handle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.drag-handle:disabled { opacity: .4; cursor: not-allowed; }
+.is-dragging, .is-dragging .drag-handle { cursor: grabbing; }
+.is-dragging { user-select: none; -webkit-user-select: none; }
+.table tbody tr.is-moving, .table tbody tr.is-moving:hover { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.table tbody[data-sortable] tr { scroll-margin: 140px 0 20px; }
+.list-message {
+  position: fixed; z-index: 50; left: 50%; bottom: 24px; transform: translateX(-50%);
+  width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 18px;
+  border: 1px solid #ABEFC6; border-radius: var(--radius); box-shadow: 0 8px 24px rgba(16, 24, 40, .14);
+  font-size: 14px; color: var(--success); background: var(--success-soft);
+}
+.list-message[hidden] { display: none; }
+.list-message.is-error { color: var(--danger); background: var(--danger-soft); border-color: #FECDCA; }
 
 /* ==========================================================
    Forms and alerts
@@ -473,6 +504,9 @@ textarea.input { height: auto; min-height: 112px; padding: 11px 14px; line-heigh
     content: attr(data-label); display: block; margin-bottom: 2px;
     font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--subtle);
   }
+  .per-page { margin: 0; }
+  .table--stack td.col-drag { position: absolute; top: 8px; right: 8px; width: auto; z-index: 1; }
+  .table--stack .drag-handle { width: 44px; height: 44px; }
   .table--stack .col-check { position: absolute; top: 16px; right: 16px; width: auto; }
   .table--stack .col-num .cell-stack { align-items: flex-start; }
   .table--stack .col-action { grid-column: 1 / -1; }

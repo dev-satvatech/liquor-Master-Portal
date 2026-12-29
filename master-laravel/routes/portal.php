@@ -57,6 +57,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::post('departments', [DepartmentController::class, 'store'])->can('create', Department::class)->name('departments.store');
         Route::get('departments/{department}/edit', [DepartmentController::class, 'edit'])->can('update', 'department')->name('departments.edit');
         Route::put('departments/{department}', [DepartmentController::class, 'update'])->can('update', 'department')->name('departments.update');
+        Route::put('departments/{department}/position', [DepartmentController::class, 'move'])->can('update', 'department')->name('departments.move');
         Route::delete('departments/{department}', [DepartmentController::class, 'destroy'])->can('delete', 'department')->name('departments.destroy');
 
         Route::get('categories', [CategoryController::class, 'index'])->can('viewAny', Category::class)->name('categories.index');
@@ -64,6 +65,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::post('categories', [CategoryController::class, 'store'])->can('create', Category::class)->name('categories.store');
         Route::get('categories/{category}/edit', [CategoryController::class, 'edit'])->can('update', 'category')->name('categories.edit');
         Route::put('categories/{category}', [CategoryController::class, 'update'])->can('update', 'category')->name('categories.update');
+        Route::put('categories/{category}/position', [CategoryController::class, 'move'])->can('update', 'category')->name('categories.move');
         Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->can('delete', 'category')->name('categories.destroy');
 
         Route::get('users/sign-ins', LoginLogController::class)->can('viewAny', User::class)->name('users.sign-ins');

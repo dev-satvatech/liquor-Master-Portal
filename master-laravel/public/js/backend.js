@@ -47,3 +47,183 @@ document.querySelectorAll('select[data-groups-from]').forEach((select) => {
     source.addEventListener('change', update);
     update();
 });
+
+// Rows per page: apply a listed number at once, and ask for the number after "Custom"
+document.querySelectorAll('form[data-per-page]').forEach((form) => {
+    const select = form.querySelector('select');
+    const number = form.querySelector('input[type="number"]');
+    const button = form.querySelector('button');
+    const update = () => {
+        const custom = select.value === 'custom';
+        number.hidden = button.hidden = !custom;
+        number.disabled = !custom;
+        return custom;
+    };
+
+    select.addEventListener('change', () => {
+        if (update()) number.select();
+        else form.requestSubmit();
+    });
+    update();
+});
+
+// Change the order of table rows with a drag handle or the arrow keys.
+// A row moves among the rows of its own data-group, together with the rows below it whose data-branch starts with its own.
+document.querySelectorAll('tbody[data-sortable]').forEach((body) => {
+    const message = body.closest('.card').querySelector('[data-list-message]');
+    let saving = Promise.resolve();
+    let failed = false;
+    let hideMessage;
+
+    const block = (row) => {
+        const rows = [row];
+        let next = row.nextElementSibling;
+        while (next?.dataset.branch.startsWith(row.dataset.branch)) {
+            rows.push(next);
+            next = next.nextElementSibling;
+        }
+        return rows;
+    };
+    const siblings = (row) => [...body.rows].filter((other) => other.dataset.group === row.dataset.group);
+    const neighbours = (row) => {
+        const all = siblings(row);
+        const index = all.indexOf(row);
+        return { after: all[index - 1] ?? null, before: all[index + 1] ?? null };
+    };
+
+    // Moves the other rows around the block, so the handle keeps the focus and the pointer
+    const place = (row, target, after) => {
+        const moving = block(row);
+        const end = moving[moving.length - 1];
+        const targetRows = block(target);
+        const last = targetRows[targetRows.length - 1];
+
+        if (row.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) {
+            const stop = after ? last.nextElementSibling : target;
+            while (end.nextElementSibling !== stop) body.insertBefore(end.nextElementSibling, row);
+        } else {
+            const stop = after ? last : target.previousElementSibling;
+            while (row.previousElementSibling !== stop) body.insertBefore(row.previousElementSibling, end.nextElementSibling);
+        }
+    };
+
+    const show = (text, isError = false) => {
+        message.hidden = false;
+        message.classList.toggle('is-error', isError);
+        message.textContent = text;
+        clearTimeout(hideMessage);
+        if (!isError) hideMessage = setTimeout(() => { message.hidden = true; }, 3000);
+    };
+
+    const send = async (url, data) => {
+        const response = await fetch(url, {
+            method: 'PUT',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            },
+            body: JSON.stringify(data),
+        });
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
+    };
+
+    // Moves are saved one after another, in the order they were made
+    const save = (row) => {
+        const { after, before } = neighbours(row);
+        const url = row.querySelector('[data-drag-handle]').dataset.url;
+        const data = { after: after?.dataset.id ?? null, before: before?.dataset.id ?? null };
+
+        saving = saving.then(async () => {
+            if (failed) return;
+            try {
+                const result = await send(url, data);
+                [...body.rows].forEach((other) => {
+                    const order = result.orders[other.dataset.id];
+                    if (order !== undefined) other.querySelector('[data-sort-order]').textContent = order;
+                });
+                show(result.message);
+            } catch {
+                failed = true;
+                body.querySelectorAll('[data-drag-handle]').forEach((handle) => { handle.disabled = true; });
+                show('The new order was not saved. Reload the page to see the saved order, then try again.', true);
+            }
+        });
+    };
+
+    body.querySelectorAll('[data-drag-handle]').forEach((handle) => {
+        const row = handle.closest('tr');
+
+        handle.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            if (body.classList.contains('is-dragging')) return;
+            const { after, before } = neighbours(row);
+            const target = event.key === 'ArrowUp' ? after : before;
+            if (!target) return;
+            place(row, target, target === before);
+            row.scrollIntoView({ block: 'nearest' });
+            save(row);
+        });
+
+        handle.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0 || !event.isPrimary || failed) return;
+            const start = neighbours(row);
+            const moving = block(row);
+            let y = event.clientY;
+            let frame;
+
+            const update = () => {
+                const others = siblings(row).filter((other) => other !== row);
+                const next = others.find((other) => {
+                    const rows = block(other);
+                    return y < (rows[0].getBoundingClientRect().top + rows[rows.length - 1].getBoundingClientRect().bottom) / 2;
+                });
+                if (next) place(row, next, false);
+                else if (others.length) place(row, others[others.length - 1], true);
+            };
+            // Scroll while the pointer is near the top bar or the bottom of the window
+            const scroll = () => {
+                const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+                const step = y < top + 40 ? -10 : y > window.innerHeight - 60 ? 10 : 0;
+                if (step) {
+                    window.scrollBy(0, step);
+                    update();
+                }
+                frame = requestAnimationFrame(scroll);
+            };
+            const move = (moveEvent) => {
+                if (moveEvent.pointerId !== event.pointerId) return;
+                y = moveEvent.clientY;
+                frame ??= requestAnimationFrame(scroll);
+                update();
+            };
+            const finish = (cancelled) => {
+                cancelAnimationFrame(frame);
+                listeners.abort();
+                body.classList.remove('is-dragging');
+                moving.forEach((other) => other.classList.remove('is-moving'));
+                if (cancelled) {
+                    if (start.before) place(row, start.before, false);
+                    else if (start.after) place(row, start.after, true);
+                    return;
+                }
+                const now = neighbours(row);
+                if (now.after !== start.after || now.before !== start.before) save(row);
+            };
+
+            const listeners = new AbortController();
+            const options = { signal: listeners.signal };
+            handle.setPointerCapture(event.pointerId);
+            handle.addEventListener('pointermove', move, options);
+            handle.addEventListener('pointerup', () => finish(false), options);
+            handle.addEventListener('pointercancel', () => finish(true), options);
+            document.addEventListener('keydown', (keyEvent) => {
+                if (keyEvent.key === 'Escape') finish(true);
+            }, options);
+            body.classList.add('is-dragging');
+            moving.forEach((other) => other.classList.add('is-moving'));
+        });
+    });
+});

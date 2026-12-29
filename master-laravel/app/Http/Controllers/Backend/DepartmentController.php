@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\DepartmentRequest;
+use App\Http\Requests\Backend\MoveRequest;
 use App\Models\Department;
 use App\Services\DepartmentService;
+use App\Support\PerPage;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -27,7 +30,7 @@ class DepartmentController extends Controller
                 ->orderBy('department_sort_order')
                 ->orderBy('department_name')
                 ->orderBy('department_id')
-                ->paginate(25)
+                ->paginate(PerPage::from($request))
                 ->withQueryString(),
         ]);
     }
@@ -56,6 +59,16 @@ class DepartmentController extends Controller
         $department->update($request->validated());
 
         return redirect()->route('portal.departments.index')->with('status', "{$department->department_name} was saved.");
+    }
+
+    /**
+     * Called by the drag handle in the list.
+     */
+    public function move(MoveRequest $request, Department $department): JsonResponse
+    {
+        $orders = $this->departments->move($department, $request->afterId(), $request->beforeId());
+
+        return response()->json(['message' => "{$department->department_name} was moved.", 'orders' => $orders]);
     }
 
     public function destroy(Department $department): RedirectResponse
