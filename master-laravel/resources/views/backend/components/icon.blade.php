@@ -17,6 +17,15 @@
         @case('arrow-right')<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>@break
         @case('chevron-left')<path d="M15 6l-6 6 6 6"/>@break
         @case('chevron-down')<path d="M6 9l6 6 6-6"/>@break
+        @case('text-bold')<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7z"/><path d="M7 12h7a3.5 3.5 0 0 1 0 7H7z"/>@break
+        @case('text-italic')<path d="M11 5h6"/><path d="M7 19h6"/><path d="M14 5l-4 14"/>@break
+        @case('text-underline')<path d="M7 5v5a5 5 0 0 0 10 0V5"/><path d="M5 20h14"/>@break
+        @case('text-strikethrough')<path d="M5 12h14"/><path d="M16 6.5A4 4 0 0 0 12.5 5h-1A3.5 3.5 0 0 0 9 11"/><path d="M15 13a3.5 3.5 0 0 1-2.5 6h-1A4 4 0 0 1 8 17.5"/>@break
+        @case('text-bullets')<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4.5 6h.01"/><path d="M4.5 12h.01"/><path d="M4.5 18h.01"/>@break
+        @case('text-numbers')<path d="M11 6h9"/><path d="M11 12h9"/><path d="M11 18h9"/><path d="M4 4.500L5.5 4v5"/><path d="M4 15.500a1.5 1.5 0 1 1 2.5 1.100L4 19.500h3"/>@break
+        @case('text-quote')<path d="M10 7H5v6h5V7zM10 13c0 2.5-1.5 4-4 4"/><path d="M19 7h-5v6h5V7zM19 13c0 2.5-1.5 4-4 4"/>@break
+        @case('text-link')<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.300l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.700l1-1"/>@break
+        @case('text-clear')<path d="M6 5h12"/><path d="M12 5l-3 14"/><path d="M15 15l5 5"/><path d="M20 15l-5 5"/>@break
         @case('plus')<path d="M12 5v14"/><path d="M5 12h14"/>@break
         @case('lock')<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>@break
         @case('eye')<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>@break

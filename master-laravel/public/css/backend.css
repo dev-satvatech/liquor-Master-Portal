@@ -476,6 +476,33 @@ textarea.input { height: auto; min-height: 112px; padding: 11px 14px; line-heigh
 .switch:has(:disabled) { background: var(--surface-2); cursor: not-allowed; }
 .switch:has(:disabled) .switch__track { opacity: .5; }
 
+.editor { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); }
+.editor:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.editor:has([data-text][aria-invalid="true"]) { border-color: var(--danger); }
+.editor__bar { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px; border-bottom: 1px solid var(--border-strong); border-radius: 7px 7px 0 0; background: var(--surface-2); }
+.editor__group { display: flex; }
+.editor__tool {
+  display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.editor__tool small { font-size: 10px; }
+.editor__tool:hover { background: var(--surface-3); color: var(--text); }
+.editor__tool[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-hover); }
+.editor__tool:focus-visible { outline: 2px solid var(--accent); }
+.editor__link { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; border-bottom: 1px solid var(--border-strong); }
+.editor__link .input { flex: 1 1 220px; width: auto; height: 36px; }
+.editor__text { min-height: 160px; max-height: 480px; overflow-y: auto; padding: 14px 16px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; outline: none; }
+.editor__text > :first-child { margin-top: 0; }
+.editor__text > :last-child { margin-bottom: 0; }
+.editor__text h2, .editor__text h3 { margin: 16px 0 8px; font-weight: 600; line-height: 1.3; }
+.editor__text h2 { font-size: 20px; }
+.editor__text h3 { font-size: 17px; }
+.editor__text p, .editor__text ul, .editor__text ol { margin: 0 0 10px; }
+.editor__text ul, .editor__text ol { padding-left: 24px; }
+.editor__text blockquote { margin: 0 0 10px; padding-left: 14px; border-left: 3px solid var(--border-strong); color: var(--muted); }
+.editor__text a { text-decoration: underline; }
+.editor__text[aria-readonly="true"] { background: var(--surface-2); color: var(--subtle); border-radius: 7px; }
+
 .gallery-box { display: flex; flex-direction: column; gap: 10px; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .gallery__item { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); }

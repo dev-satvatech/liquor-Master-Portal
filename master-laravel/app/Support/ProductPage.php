@@ -41,7 +41,7 @@ class ProductPage
     {
         self::load($family);
 
-        return self::answer("{$family->product_family_name} was saved.", $family, $fields, [
+        $answer = self::answer("{$family->product_family_name} was saved.", $family, $fields, [
             'head' => self::render('head', $family),
             'about' => self::render('about', $family),
             // The name of a size can contain the name of the product.
@@ -49,6 +49,9 @@ class ProductPage
                 self::key($item).'-summary' => self::render('size-summary', $family, $item),
             ])->all(),
         ]);
+        $answer['values']['product_family_description_html'] = $family->descriptionHtml();
+
+        return $answer;
     }
 
     /**

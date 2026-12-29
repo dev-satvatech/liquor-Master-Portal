@@ -96,6 +96,7 @@ class ProductApiTest extends ApiTestCase
                 'name' => 'Demo Lager',
                 'slug' => $this->family->product_family_slug,
                 'description' => null,
+                'description_html' => null,
                 'tasting_notes' => 'Crisp',
                 'images' => [$image($familyImage)],
             ],
@@ -105,6 +106,17 @@ class ProductApiTest extends ApiTestCase
             'updated_at' => '2026-12-02T10:00:00Z',
         ]]);
         $this->assertStringNotContainsString($first->file_name, $response->getContent());
+    }
+
+    public function test_the_description_is_sent_as_plain_text_and_as_html(): void
+    {
+        $this->family->update(['product_family_description' => "Rye & malt\n\nCrisp"]);
+        $this->get('/api/v1/products/'.self::UPC)
+            ->assertJsonPath('data.family.description', "Rye & malt\n\nCrisp")
+            ->assertJsonPath('data.family.description_html', '<p>Rye &amp; malt</p><p>Crisp</p>');
+
+        $this->family->update(['product_family_description_html' => '<p><strong>Rye</strong><script>x</script></p>']);
+        $this->get('/api/v1/products/'.self::UPC)->assertJsonPath('data.family.description_html', '<p><strong>Rye</strong></p>');
     }
 
     #[TestWith(['012345678905', 'unit'])]

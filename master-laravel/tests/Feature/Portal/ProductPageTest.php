@@ -110,6 +110,48 @@ class ProductPageTest extends TestCase
         $this->assertDatabaseHas('product_families', ['product_family_name' => 'New <b>name</b>', 'product_family_status' => 'published']);
     }
 
+    public function test_a_formatted_description_is_cleaned_and_also_kept_as_plain_text(): void
+    {
+        $this->actingAsAdmin();
+        $html = '<h1>Taste</h1><p onclick="x()"><b>Crisp</b> &amp; <span style="color:red">dry</span></p><ul><li>Lime</li></ul><script>alert(1)</script><a href="javascript:alert(1)">bad</a>';
+        $clean = '<h2>Taste</h2><p><strong>Crisp</strong> &amp; dry</p><ul><li>Lime</li></ul>bad';
+
+        $this->putJson($this->url(), $this->familyData(['product_family_description_html' => $html]))->assertOk()
+            ->assertJsonPath('values.product_family_description_html', $clean);
+        $this->assertDatabaseHas('product_families', [
+            'product_family_description_html' => $clean,
+            'product_family_description' => "Taste\n\nCrisp & dry\n- Lime\n\nbad",
+        ]);
+        $this->get($this->url())->assertSee($clean, false)->assertDontSee('alert(1)', false);
+
+        // Plain text, as sent without JavaScript, removes the formatting. An empty editor empties both.
+        $this->putJson($this->url(), $this->familyData(['product_family_description' => 'Plain']))->assertOk();
+        $this->assertDatabaseHas('product_families', ['product_family_description' => 'Plain', 'product_family_description_html' => null]);
+        $this->putJson($this->url(), $this->familyData(['product_family_description_html' => '<p><br></p>']))->assertOk();
+        $this->assertDatabaseHas('product_families', ['product_family_description' => null, 'product_family_description_html' => null]);
+    }
+
+    public function test_an_unchanged_plain_description_is_not_rewritten(): void
+    {
+        $this->actingAsAdmin();
+        $text = "Rye & \"Co's\" <5%>\r\nsecond line\r\n\r\n\r\nnew paragraph";
+        $this->family->update(['product_family_description' => $text]);
+
+        $this->putJson($this->url(), $this->familyData(['product_family_description_html' => $this->family->descriptionHtml()]))->assertOk();
+
+        $this->assertDatabaseHas('product_families', ['product_family_description' => $text, 'product_family_description_html' => null]);
+    }
+
+    public function test_a_formatted_description_has_the_same_length_limit(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->putJson($this->url(), $this->familyData(['product_family_description_html' => '<p>'.str_repeat('é', 10000).'</p>']))->assertOk();
+        $this->putJson($this->url(), $this->familyData(['product_family_description_html' => '<p>'.str_repeat('a', 10001).'</p>']))
+            ->assertUnprocessable()->assertJsonValidationErrors('product_family_description_html');
+        $this->putJson($this->url(), $this->familyData(['product_family_description_html' => ['x']]))->assertJsonValidationErrors('product_family_description_html');
+    }
+
     public function test_errors_are_returned_by_field_and_nothing_is_saved(): void
     {
         $this->actingAsAdmin();

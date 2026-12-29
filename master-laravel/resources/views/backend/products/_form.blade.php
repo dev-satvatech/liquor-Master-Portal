@@ -9,7 +9,7 @@
     <x-backend::select name="brand_id" label="Brand" :value="$family?->brand_id" :options="$brands" placeholder="No brand" />
     <x-backend::select name="product_family_status" label="Status" :value="($family?->product_family_status ?? ProductStatus::Draft)->value" :options="ProductStatus::options()" hint="Drafts are not sent to client websites." required />
 </div>
-<x-backend::textarea name="product_family_description" label="Description" :value="$family?->product_family_description" maxlength="10000" />
+<x-backend::editor name="product_family_description" label="Description" maxlength="10000" />
 <x-backend::textarea name="product_family_tasting_notes" label="Tasting notes" :value="$family?->product_family_tasting_notes" maxlength="10000" />
 <div class="form__actions">
     <x-backend::button variant="secondary" :href="route('portal.products.index')">Cancel</x-backend::button>

@@ -57,6 +57,7 @@ class ProductResource extends JsonResource
                 'name' => $family->product_family_name,
                 'slug' => $family->product_family_slug,
                 'description' => $family->product_family_description,
+                'description_html' => $family->descriptionHtml() ?: null,
                 'tasting_notes' => $family->product_family_tasting_notes,
                 'images' => ImageResource::collection($family->images),
             ],

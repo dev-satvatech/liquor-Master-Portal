@@ -8,6 +8,8 @@ use App\Models\Category;
 use App\Models\Department;
 use App\Models\ProductFamily;
 use App\Support\CatalogSlug;
+use App\Support\RichText;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -32,6 +34,7 @@ class ProductFamilyRequest extends FormRequest
                 Rule::unique(ProductFamily::class)->ignore($this->route('family')),
             ],
             'product_family_description' => ['nullable', 'string', 'max:10000'],
+            'product_family_description_html' => ['bail', 'nullable', 'string', $this->fitsDescription(...)],
             'product_family_tasting_notes' => ['nullable', 'string', 'max:10000'],
             'product_family_status' => ['required', Rule::enum(ProductStatus::class)],
         ];
@@ -60,9 +63,17 @@ class ProductFamilyRequest extends FormRequest
             'product_family_name' => 'name',
             'product_family_slug' => 'slug',
             'product_family_description' => 'description',
+            'product_family_description_html' => 'description',
             'product_family_tasting_notes' => 'tasting notes',
             'product_family_status' => 'status',
         ];
+    }
+
+    private function fitsDescription(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (strlen($value) > RichText::MAX_BYTES || mb_strlen(RichText::toText(RichText::clean($value))) > 10000) {
+            $fail('The description is too long. The limit is 10,000 characters.');
+        }
     }
 
     /**
