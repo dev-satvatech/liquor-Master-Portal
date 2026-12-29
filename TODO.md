@@ -85,7 +85,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 5.1 | `[x]` | Install Spatie Laravel Permission | 2026-12-29 | `spatie/laravel-permission` 8.x; migration `2026_12_29_000100_create_permission_tables.php` |
 | 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. For departments, categories, brands and products, Admin has `catalog.manage` (add, edit, delete) and Staff has `catalog.view`. API client and settings permissions are proposed with their modules |
 | 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles, `users.manage`, `catalog.view` and `catalog.manage`, repeatable, and gives Admin and Staff their catalog access. Existing databases need `php artisan db:seed` again. Rest depends on 5.2 |
-| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
+| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families, product items and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
 
 ## 6. Database Architecture & Models
 
@@ -146,18 +146,20 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 11.1 | `[ ]` | Item list within a family | — | Depends on module 10 |
-| 11.2 | `[ ]` | Create and edit with size, pack, origin and strength fields | — | — |
-| 11.3 | `[ ]` | Item meta management | — | `product_item_meta` with valid JSON |
+| 11.1 | `[x]` | Item list within a family | 2026-12-29 | `/portal/products/{family}/items`, `ProductItemController`, `resources/views/backend/products/items/`. Opened from the item count in the product family list. Drag-and-drop order as in 7.5, rows per page as in 7.6 |
+| 11.2 | `[x]` | Create and edit with size, pack, origin and strength fields | 2026-12-29 | `ProductItemRequest`, `ProductItemService`, `ProductItemPolicy`. Volumes are in ml, l or oz, the units named in `ProductSeeder.php`. The total volume of a pack is calculated when left empty, and refused when it does not match the pack. An empty web title is shown as the family name and size (`ProductItem::title()`); use the same method in 16.4. `product_item_gtin` is not on the form, see 12.2 |
+| 11.3 | `[x]` | Item meta management | 2026-12-29 | "Extra details" on the item form, up to 50 per item. Text, list or JSON (`app/Enums/MetaValueType.php`). Names are saved like `serving_suggestion` and may repeat |
 | 11.4 | `[ ]` | Multiple images per item | — | Depends on module 13 |
-| 11.5 | `[ ]` | Feature tests | — | — |
+| 11.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/ProductItemManagementTest.php` |
+| 11.6 | `[x]` | Delete rules | 2026-12-29 | Deleting an item also deletes its barcodes and extra details; the page says so first |
+| 11.7 | `[ ]` | Read-only item page for Staff | — | Staff see the list columns only; origin, type and extra details are on the edit page, which needs `catalog.manage` |
 
 ## 12. Barcode / UPC Management
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 12.1 | `[ ]` | UPC/GTIN normalizer and check-digit validation | — | The supplied seeder expects `App\Services\Catalog\GtinNormalizer` |
-| 12.2 | `[ ]` | Add, edit and remove barcodes on an item | — | Depends on module 11. Also refuse a barcode that is another item's `product_item_gtin`; the database checks each table separately |
+| 12.2 | `[ ]` | Add, edit and remove barcodes on an item | — | Depends on module 11. Also refuse a barcode that is another item's `product_item_gtin`; the database checks each table separately. `product_item_gtin` must be entered here, through the normalizer of 12.1 |
 | 12.3 | `[ ]` | Portal barcode search | — | — |
 | 12.4 | `[ ]` | Unit and feature tests | — | UPC-A, UPC-E, EAN-13, GTIN-14, invalid codes |
 
@@ -353,3 +355,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 112 tests pass on a temporary MySQL 8.0 server; on SQLite 110 pass and the 2 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px.
 - Fixed a user list test that failed now and then because of a random email address.
 - Next: product item management (module 11).
+
+### 2026-12-29 — Product item management
+- Completed 11.1 to 11.3, 11.5 and 11.6: item list, add, edit and delete pages with extra details. Images (11.4) wait for module 13.
+- All 132 tests pass on a temporary MySQL 8.0 server; on SQLite 130 pass and the 2 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px.
+- Added 11.7, a read-only item page for Staff.
+- Next: barcode and UPC management (module 12).

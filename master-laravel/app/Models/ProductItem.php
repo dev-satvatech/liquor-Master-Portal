@@ -96,6 +96,37 @@ class ProductItem extends Model
     }
 
     /**
+     * Such as "750 ml" or "6 × 12 oz". The pack note is used when there is no volume.
+     */
+    public function sizeLabel(): ?string
+    {
+        $total = $this->volumeLabel($this->product_item_volume, $this->product_item_volume_unit);
+
+        if ($this->product_item_pack_count > 1) {
+            $single = $this->volumeLabel($this->product_item_single_volume, $this->product_item_single_volume_unit);
+
+            return $single !== null
+                ? "{$this->product_item_pack_count} × {$single}"
+                : implode(', ', array_filter(["{$this->product_item_pack_count}-pack", $total]));
+        }
+
+        return $total ?? $this->product_item_pack_note;
+    }
+
+    /**
+     * The web title, or the family name and size when there is none.
+     */
+    public function title(): string
+    {
+        return $this->product_item_web_title ?? implode(', ', array_filter([$this->family->product_family_name, $this->sizeLabel()]));
+    }
+
+    private function volumeLabel(?string $volume, ?string $unit): ?string
+    {
+        return $volume === null ? null : trim(preg_replace('/\.?0+\z/', '', $volume)." {$unit}");
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
