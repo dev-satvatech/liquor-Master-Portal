@@ -116,6 +116,7 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/users` | Users and roles | `users.manage` (Super Admin) |
 | `/portal/users/sign-ins` | Sign-in log | `users.manage` (Super Admin) |
 | `/portal/departments` | Departments | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
+| `/portal/categories` | Categories | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 

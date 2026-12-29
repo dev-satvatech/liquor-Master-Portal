@@ -85,7 +85,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 5.1 | `[x]` | Install Spatie Laravel Permission | 2026-12-29 | `spatie/laravel-permission` 8.x; migration `2026_12_29_000100_create_permission_tables.php` |
 | 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. For departments, categories, brands and products, Admin has `catalog.manage` (add, edit, delete) and Staff has `catalog.view`. API client and settings permissions are proposed with their modules |
 | 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles, `users.manage`, `catalog.view` and `catalog.manage`, repeatable, and gives Admin and Staff their catalog access. Existing databases need `php artisan db:seed` again. Rest depends on 5.2 |
-| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
+| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
 
 ## 6. Database Architecture & Models
 
@@ -112,10 +112,10 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 8.1 | `[ ]` | List with department and parent filters | — | Depends on module 7 |
-| 8.2 | `[ ]` | Create and edit with parent hierarchy | — | Prevent circular parents and parents from another department; maintain `category_path` (slugs from the top category down, without the department) |
-| 8.3 | `[ ]` | Activate, sort and safe delete | — | — |
-| 8.4 | `[ ]` | Feature tests | — | — |
+| 8.1 | `[x]` | List with department and parent filters | 2026-12-29 | `/portal/categories`, `CategoryController`, `resources/views/backend/categories/`. Subcategories are listed after their parent (`app/Support/CategoryTree.php`). Also search and status filter, 25 per page |
+| 8.2 | `[x]` | Create and edit with parent hierarchy | 2026-12-29 | `CategoryRequest`, `CategoryService`, `CategoryPolicy`. Refuses circular parents and parents from another department. A new slug or parent updates `category_path` of every subcategory. `category_key` is the first path and never changes. The department cannot change while subcategories or product families use the category |
+| 8.3 | `[x]` | Activate, sort and safe delete | 2026-12-29 | An empty sort order places the category last. Delete is refused when subcategories or product families exist; the database refuses it too |
+| 8.4 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/CategoryManagementTest.php` |
 
 ## 9. Brand Management
 
@@ -223,6 +223,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 19.2 | `[ ]` | Multiple records | — | — |
 | 19.3 | `[ ]` | All records, paginated | — | — |
 | 19.4 | `[ ]` | Feature tests | — | Active records only |
+| 19.5 | `[ ]` | Decide if active subcategories of an inactive category or department are sent | — | Needs owner decision; the portal does not change subcategories when their parent is made inactive |
 
 ## 20. API Request Logging
 
@@ -261,7 +262,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 23.1 | `[x]` | Department, category and brand seeders | 2026-12-29 | `DepartmentSeeder`, `CategorySeeder`, `BrandSeeder`: 5 departments, 25 categories, 25 brands from `KNOWLEDGE_BASE.md` section 7. Part of `php artisan db:seed` |
 | 23.2 | `[!]` | Integrate the supplied `ProductSeeder.php` | — | Blocked: it needs `PosItem`, `GtinNormalizer`, the `SeedsDummyData` trait, and family columns `meta_title`, `meta_description`, `og_image`, none of which are in the schema baseline |
 | 23.3 | `[ ]` | Barcode and item meta demo data | — | Clearly labelled as test data |
-| 23.4 | `[-]` | Verify seeders can run repeatedly | — | Done for roles, departments, categories and brands: a second run adds nothing and keeps portal edits, except that a brand whose slug was changed is added again. Test: `tests/Feature/CatalogSeederTest.php`. Continue with 23.3 |
+| 23.4 | `[-]` | Verify seeders can run repeatedly | — | Done for roles, departments, categories and brands: a second run adds nothing and keeps portal edits, except that a brand whose slug was changed, or a category moved to another department, is added again. Test: `tests/Feature/CatalogSeederTest.php`. Continue with 23.3 |
 
 ## 24. Testing & Security
 
@@ -322,3 +323,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 69 tests pass on a temporary MySQL 8.0 server; on SQLite 67 pass and the 2 MySQL-only tests are skipped. Pages checked in a browser at 1440px and 390px.
 - Owner decided catalog access: Admin edits, Staff views (5.2).
 - Next: category management (module 8).
+
+### 2026-12-29 — Category management
+- Completed 8.1 to 8.4: category list, add, edit and delete pages with subcategories.
+- All 85 tests pass on a temporary MySQL 8.0 server; on SQLite 83 pass and the 2 MySQL-only tests are skipped. Pages checked in a browser at 1440px and 390px.
+- Added 19.5, an owner decision for the category API.
+- Next: brand management (module 9). The logo part (9.3) needs the decision in 13.4.

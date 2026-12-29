@@ -12,8 +12,6 @@
         @if ($placeholder !== null)
             <option value="">{{ $placeholder }}</option>
         @endif
-        @foreach ($options as $optionValue => $optionLabel)
-            <option value="{{ $optionValue }}" @selected((string) old($key, $value) === (string) $optionValue)>{{ $optionLabel }}</option>
-        @endforeach
+        <x-backend::options :options="$options" :selected="old($key, $value)" />
     </select>
 </x-backend::field>
