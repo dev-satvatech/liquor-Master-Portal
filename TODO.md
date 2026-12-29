@@ -80,7 +80,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 5.1 | `[x]` | Install Spatie Laravel Permission | 2026-12-29 | `spatie/laravel-permission` 8.x; migration `2026_12_29_000100_create_permission_tables.php` |
-| 5.2 | `[-]` | Propose the permission matrix for approval | — | User management (`users.manage`) is Super Admin only until the owner decides whether Admins get it. Catalog, API client and settings permissions are proposed with their modules |
+| 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. Catalog, API client and settings permissions are proposed with their modules |
 | 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles and `users.manage`, repeatable. Admin and Staff have no permissions yet. Rest depends on 5.2 |
 | 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
 
@@ -302,4 +302,4 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed 4.1 to 4.6, 5.1 and 22.2: sign-in, password reset, profile, user management, sign-in log, the three roles and the first Super Admin command.
 - Modules 5.2 to 5.4 are in progress; Admin and Staff can only open the dashboard and their own profile for now.
 - 34 tests pass on SQLite and on a temporary MySQL 8.0 server.
-- Next: owner decision on 5.2, then module 6. Its first steps (6.1, 6.2) need owner decisions.
+- Next: module 6. Its first steps (6.1, 6.2) need owner decisions.
