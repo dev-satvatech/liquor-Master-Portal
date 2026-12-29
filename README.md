@@ -128,8 +128,8 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/products/{family}/items/{item}/barcodes` | Barcodes of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/products/{family}/items/{item}/images` | Images of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/search` | Search by name, UPC or GTIN | `catalog.view` (Staff, Admin) |
-| `/portal/api-clients` | Client websites and their API keys | `clients.manage` (Admin); only a Super Admin can delete a website |
-| `/portal/api-keys` | API keys of all client websites: search by label, filter by status, edit labels, pause and resume | `clients.manage` (Admin) |
+| `/portal/api-clients` | Client websites and their API keys | `clients.manage` (Admin); only a Super Admin can delete a website or a key |
+| `/portal/api-keys` | API keys of all client websites: search by label, filter by status, edit labels, pause, resume, cancel and delete | `clients.manage` (Admin) |
 | `/portal/api-logs` | API request log with filters | `clients.manage` (Admin) |
 | `/portal/settings` | Timezone, cache management and automatic cleanup of the sign-in logs | `settings.manage` (Admin) |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
@@ -218,7 +218,7 @@ Do not run destructive commands such as `migrate:fresh`, `db:wipe`, or productio
 | Email | Role | Can use |
 |---|---|---|
 | `superadmin@example.com` | Super Admin | Everything |
-| `admin@example.com` | Admin | Catalog, client websites, API keys, request log and settings; cannot delete client websites or manage users |
+| `admin@example.com` | Admin | Catalog, client websites, API keys, request log and settings; cannot delete client websites or API keys, or manage users |
 | `staff@example.com` | Staff | Catalog, view only |
 | `inactive@example.com` | Staff | Nothing; sign-in is refused |
 

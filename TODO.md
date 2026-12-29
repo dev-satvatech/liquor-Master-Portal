@@ -189,10 +189,12 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 14.1 | `[x]` | Propose account fields, statuses and expiry rules | 2026-12-29 | Owner decided on 2026-12-29: the proposed fields and rules, with Super Admin and Admin managing websites and keys, and only a Super Admin deleting a website, also when its keys were used. See `KNOWLEDGE_BASE.md` section 5.10 |
 | 14.2 | `[x]` | Migration and model | 2026-12-29 | `2026_12_29_000600_create_api_clients_table.php`, `2026_12_29_000610_create_api_keys_table.php`; `ApiClient`, `ApiKey`. `ApiClient::state()` gives Active, Not started, Expired or Suspended; only Active may use the API (15.3) |
 | 14.3 | `[x]` | Portal list, create, edit, suspend | 2026-12-29 | `/portal/api-clients`, `ApiClientController`, `ApiClientRequest`, `ApiClientPolicy`, `resources/views/backend/api-clients/`. Permission `clients.manage` |
-| 14.4 | `[x]` | Create and rotate credentials | 2026-12-29 | `ApiKeyController`, `ApiKeyService`. Stored as a SHA-256 hash and shown once. At most two working keys. A cancelled key stays in the list |
+| 14.4 | `[x]` | Create and rotate credentials | 2026-12-29 | `ApiKeyController`, `ApiKeyService`. Stored as a SHA-256 hash and shown once. At most two working keys until 14.8. A cancelled key stays in the list |
 | 14.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/ApiClientManagementTest.php` |
 | 14.6 | `[x]` | Labels for API keys | 2026-12-29 | Owner request. Migration `2026_12_29_000800_add_label_and_paused_at_to_api_keys_table.php`, `ApiKeyRequest`. Required for a new key; earlier keys show No label and keep working. `/portal/api-keys` lists the keys of all websites with live search by label, key start or website. `ApiKeyController`, `resources/views/backend/api-keys/`, `public/js/api-keys.js`. Tests: `tests/Feature/Portal/ApiKeyManagementTest.php` |
-| 14.7 | `[x]` | Pause and resume API keys | 2026-12-29 | Owner request. `ApiKeyService::change()`, `ApiKeyStatus`, without a page reload. Each change is stored in `api_key_events` (migration `2026_12_29_000810_create_api_key_events_table.php`) and shown on the website's page. Paused keys count toward the two keys a website can have |
+| 14.7 | `[x]` | Pause and resume API keys | 2026-12-29 | Owner request. `ApiKeyService::change()`, `ApiKeyStatus`, without a page reload. Each change is stored in `api_key_events` (migration `2026_12_29_000810_create_api_key_events_table.php`) and shown on the website's page. Paused keys counted toward the two keys a website could have, until 14.8 |
+| 14.8 | `[x]` | Any number of API keys per website | 2026-12-29 | Owner request. The limit of two is removed from `ApiKeyService`. The website's page lists 25 keys per page |
+| 14.9 | `[x]` | Delete API keys | 2026-12-29 | Owner request. Only a Super Admin, by the earlier owner rule for deleting. `ApiKeyService::delete()`. The key history keeps who deleted it: migration `2026_12_29_000900_keep_events_of_deleted_api_keys.php`. Cancel key moved to `POST .../keys/{key}/cancel`; `DELETE` now deletes |
 
 ## 15. API Authentication & Expiry Validation
 
@@ -476,3 +478,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed 24.1 to 24.7. No migrations and no new permissions. After the update, run `php artisan portal:protect-originals` once.
 - All 496 tests pass on a temporary MySQL 8.0 server; on SQLite 493 pass and the 3 MySQL-only tests are skipped. Checked 20 portal pages in a browser on MySQL: no page is broken by the new headers.
 - Next: the owner's choice 24.8, then deployment preparation (25).
+
+### 2026-12-29 — Unlimited API keys and key deletion
+- Completed 14.8 and 14.9. Existing databases need `php artisan migrate`. No new permissions.
+- All 498 tests pass on a temporary MySQL 8.0 server; on SQLite 495 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px, and with real API requests.

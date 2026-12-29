@@ -21,6 +21,8 @@ class ApiClientController extends Controller
 {
     use RespondsWithLists;
 
+    private const KEYS_PER_PAGE = 25;
+
     public function index(ApiClientListRequest $request): View|JsonResponse
     {
         return $this->listResponse($request, 'backend.api-clients.index', 'backend.api-clients._results', [
@@ -59,14 +61,24 @@ class ApiClientController extends Controller
     /**
      * Also shows a key that was just created, once. See ApiKeyController::store().
      */
-    public function edit(ApiClient $client): Response
+    public function edit(ApiClient $client): Response|RedirectResponse
     {
+        $keys = $client->keys()->orderByRaw('cancelled_at is not null')->orderByDesc('id')->paginate(self::KEYS_PER_PAGE);
+
+        // The last key of the last page was deleted.
+        if ($keys->isEmpty() && $keys->currentPage() > 1) {
+            session()->reflash();
+
+            return redirect()->route('portal.api-clients.edit', [$client, 'page' => $keys->lastPage()]);
+        }
+
         $newKey = session('new_api_key');
 
         return response()
             ->view('backend.api-clients.edit', [
                 'client' => $client,
-                'keys' => $client->keys()->orderByRaw('cancelled_at is not null')->orderByDesc('id')->get(),
+                'keys' => $keys,
+                'lastUsed' => $client->keys()->latest('last_used_at')->first()?->last_used_at,
                 'events' => $client->recentKeyEvents(),
                 'newKey' => $newKey ? Crypt::decryptString($newKey) : null,
             ])

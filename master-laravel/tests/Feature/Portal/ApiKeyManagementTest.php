@@ -104,7 +104,7 @@ class ApiKeyManagementTest extends TestCase
         $this->assertSame('2026-12-29 10:00:00', $events[1]->created_at->toDateTimeString());
 
         $user->update(['name' => 'Renamed']);
-        $this->get("/portal/api-clients/{$key->api_client_id}/edit")->assertSeeInOrder(['Pause and resume history', 'Resumed', $events[1]->user_name, 'Paused']);
+        $this->get("/portal/api-clients/{$key->api_client_id}/edit")->assertSeeInOrder(['Key history', 'Resumed', $events[1]->user_name, 'Paused']);
     }
 
     public function test_a_cancelled_key_cannot_be_paused_or_resumed(): void
@@ -115,7 +115,7 @@ class ApiKeyManagementTest extends TestCase
 
         foreach (['pause', 'resume'] as $action) {
             $response = $this->postJson($this->url($key)."/{$action}")->assertConflict()->assertJsonPath('status', 'cancelled');
-            $this->assertStringNotContainsString('<form', $response->json('cells.actions'));
+            $this->assertStringNotContainsString('data-key-form', $response->json('cells.actions'));
         }
         $this->assertNull($key->fresh()->paused_at);
         $this->assertDatabaseCount('api_key_events', 0);
@@ -133,19 +133,45 @@ class ApiKeyManagementTest extends TestCase
         $this->assertSame(['Mobile App', null], [$key->fresh()->label, $key->fresh()->paused_at]);
     }
 
-    public function test_a_paused_key_counts_toward_the_limit_and_can_be_cancelled(): void
+    public function test_only_a_super_admin_deletes_a_key_and_the_history_keeps_it(): void
     {
+        $key = $this->key('Mobile App');
+        $other = $this->key('Other');
+        $edit = "/portal/api-clients/{$key->api_client_id}/edit";
+
         $this->signIn();
-        $key = $this->key('Old');
-        $url = "/portal/api-clients/{$key->api_client_id}/keys";
-        $this->post($url, ['label' => 'New'])->assertSessionHas('new_api_key');
         $this->postJson($this->url($key).'/pause')->assertOk();
+        $this->get($edit)->assertSee('Cancel key')->assertDontSee('Delete key');
+        $this->delete($this->url($key))->assertForbidden();
+        $this->assertModelExists($key);
 
-        $this->post($url, ['label' => 'Third'])->assertSessionHas('error')->assertSessionMissing('new_api_key');
+        $user = $this->signIn(PortalRole::SuperAdmin);
+        $this->get($edit)->assertSee('Delete key');
+        $this->delete("/portal/api-clients/{$other->api_client_id}/keys/{$key->id}")->assertNotFound();
+        $this->from('/portal/api-keys?status=paused')->delete($this->url($key))
+            ->assertRedirect('/portal/api-keys?status=paused')->assertSessionHas('status', "The key {$key->key_start}… was deleted.");
 
-        $this->delete($this->url($key))->assertRedirect();
+        $this->assertModelMissing($key);
+        $this->assertModelExists($other);
+        $this->assertDatabaseHas('api_key_events', [
+            'api_client_id' => $key->api_client_id, 'api_key_id' => null, 'key_label' => 'Mobile App', 'key_start' => $key->key_start,
+            'user_email' => $user->email, 'action' => 'deleted',
+        ]);
+        $this->get($edit)->assertSeeInOrder(['Key history', 'Mobile App', 'Deleted', $user->email, 'Mobile App', 'Paused']);
+        $this->delete($this->url($key))->assertNotFound();
+        $this->assertDatabaseCount('api_key_events', 2);
+    }
+
+    public function test_a_cancelled_key_can_be_deleted_and_a_paused_key_cancelled(): void
+    {
+        $user = $this->signIn(PortalRole::SuperAdmin);
+        $key = $this->key('Old');
+        app(ApiKeyService::class)->change($key, ApiKeyAction::Paused, $user);
+
+        $this->post($this->url($key).'/cancel')->assertRedirect();
         $this->assertSame(ApiKeyStatus::Cancelled, $key->fresh()->status());
-        $this->post($url, ['label' => 'Third'])->assertSessionHas('new_api_key');
+        $this->delete($this->url($key))->assertRedirect();
+        $this->assertModelMissing($key);
     }
 
     public function test_keys_of_all_websites_are_searched_and_filtered(): void

@@ -46,6 +46,20 @@ class ApiAccessTest extends ApiTestCase
         $this->withToken($new)->get('/api/v1/brands')->assertOk();
     }
 
+    public function test_a_deleted_key_stops_working_and_the_other_keys_keep_working(): void
+    {
+        $client = ApiClient::factory()->create();
+        $keys = array_map(fn (): string => app(ApiKeyService::class)->create($client), range(1, 4));
+
+        foreach ($keys as $key) {
+            $this->withToken($key)->get('/api/v1/brands')->assertOk();
+        }
+        app(ApiKeyService::class)->delete($client->keys()->oldest('id')->first(), User::factory()->create());
+
+        $this->withToken($keys[0])->get('/api/v1/brands')->assertUnauthorized()->assertJsonPath('error.code', 'invalid_key');
+        $this->withToken($keys[3])->get('/api/v1/brands')->assertOk();
+    }
+
     public function test_a_paused_key_is_refused_until_it_is_resumed(): void
     {
         Option::store(['cache_enabled' => '1']);
