@@ -165,6 +165,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
             Route::get('/', [SettingsController::class, 'edit'])->name('edit');
             Route::put('/', [SettingsController::class, 'update'])->name('update');
             Route::put('timezone', [SettingsController::class, 'updateTimezone'])->name('timezone.update');
+            Route::put('sign-in-cleanup', [SettingsController::class, 'updateLoginLogCleanup'])->name('login-log-cleanup.update');
             Route::delete('cache', [SettingsController::class, 'clearCache'])->name('cache.clear');
         });
 

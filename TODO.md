@@ -65,6 +65,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 3.8 | `[x]` | Connect dashboard numbers and lists | 2026-12-29 | `app/Services/Dashboard.php`, `resources/views/backend/dashboard.blade.php`. Numbers: product families, items, brands and active client websites. The 8 newest API requests, and a "Needs attention" list: expired websites, websites ending within 30 days, product families without images or with an item without a barcode. Each links to the filtered list; new filters `missing` on products and `ending_soon` on client websites. Client websites and requests only for `clients.manage`, so not for Staff. The request log is not counted. Tests: `tests/Feature/Portal/DashboardTest.php` |
 | 3.9 | `[x]` | Portal search in the top bar | 2026-12-29 | See 12.3 |
 | 3.10 | `[x]` | Live search, suggestions and filters on all lists without a page reload | 2026-12-29 | Owner request. Departments, categories, brands, product families, client websites, request log, users and the sign-in log. `public/js/live-list.js` (jQuery), `RespondsWithLists` trait, `app/Http/Requests/Backend/Lists/`, `_results.blade.php` in each view folder, and a `suggestions` route per list with the same access as the list. New filters: with or without products (departments, categories, brands), logo (brands), working key (client websites), signed in or never (users). Rows per page now also on users and the sign-in log. Request log suggestions come from the newest 5,000 requests. A search in the log without a match reads the whole log: about 1 second with 500,000 rows. Tests: `tests/Feature/Portal/LiveListTest.php` |
+| 3.11 | `[x]` | Full-width backend pages | 2026-12-29 | Owner request. `.page` in `public/css/backend.css` has `max-width: 100%`, was 1360px |
 
 ## 4. Authentication & User Management
 
@@ -77,7 +78,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 4.5 | `[x]` | Profile and password change | 2026-12-29 | `/portal/profile`. A password change signs out other devices. Email is changed by a user manager |
 | 4.6 | `[x]` | Create the first Super Admin securely | 2026-12-29 | `php artisan portal:create-super-admin`; the password is only read from a hidden prompt. The default test account was removed from `DatabaseSeeder` |
 | 4.7 | `[ ]` | Real mail delivery | — | Needs the owner's mail server settings in `.env`; until then reset emails go to `storage/logs/laravel.log` |
-| 4.8 | `[ ]` | Decide how long to keep the sign-in log | — | It holds emails and IP addresses; nothing is removed automatically yet |
+| 4.8 | `[x]` | Decide how long to keep the sign-in log | 2026-12-29 | Chosen in the portal, see 4.9 |
+| 4.9 | `[x]` | Automatic cleanup of the sign-in logs | 2026-12-29 | Owner request. Card on `/portal/settings`, `app/Support/LoginLogCleanup.php`, `LoginLogCleanupRequest`, options `login_log_cleanup_enabled` and `login_log_cleanup_days` (1 to 3650). Off, with 90 days, until it is saved. `LoginLog::prunable()` runs in the daily `model:prune`. Same access as the other settings. The owner's screenshot could not be opened yet, so the card is not compared with it. Tests: `tests/Feature/Portal/LoginLogCleanupTest.php` |
+| 4.10 | `[x]` | Sign-in logs in the side menu | 2026-12-29 | Owner request. Below Users & roles, `config/portal.php`, Super Admin only as before. `active` can now be a list of route names |
 
 ## 5. Roles & Permissions
 
@@ -260,6 +263,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 21.4 | `[x]` | Cache flush action | 2026-12-29 | Clear cache on the Settings page. Always shown, also when the cache is off (owner request) |
 | 21.5 | `[x]` | Tests for enable, disable, flush and stale data | 2026-12-29 | `tests/Feature/Api/CatalogCacheTest.php`, `tests/Feature/Portal/SettingsTest.php` |
 | 21.6 | `[x]` | Decide who may change settings and clear the cache | 2026-12-29 | Owner decided: Super Admin and Admin, not Staff. `settings.manage` in `RoleSeeder`. Existing databases need `php artisan db:seed` |
+| 21.7 | `[x]` | One card for the cache, with "Keep data for (seconds)" | 2026-12-29 | Owner request. Default 86400 (`portal.cache.seconds`), was 60 minutes. Option `cache_seconds`, 1 to 31536000. Saving and clearing work without a page reload (`public/js/settings.js`). `portal:prune-cache` now also deletes cleared responses, because they could stay for a day |
 
 ## 22. Timezone Management
 
@@ -447,3 +451,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 ### 2026-12-29 — Live search on all lists
 - Completed 3.10. No migrations and no new permissions.
 - All 426 tests pass on a temporary MySQL 8.0 server; on SQLite 423 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px, and with 500,000 log rows.
+
+### 2026-12-29 — Cache time, sign-in log cleanup and menu
+- Completed 3.11, 4.8 to 4.10 and 21.7. No migrations and no new permissions.
+- All 445 tests pass on a temporary MySQL 8.0 server; on SQLite 442 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1720px and 390px.
+- Next: compare the cleanup card with the owner's screenshot.

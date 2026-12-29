@@ -162,6 +162,23 @@ class UserManagementTest extends TestCase
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
      */
+    public function test_the_sign_in_logs_are_in_the_menu_below_users(): void
+    {
+        $this->actingAs(User::factory()->portal(PortalRole::SuperAdmin)->create());
+        $active = fn (string $url): array => [
+            str_contains($html = $this->get($url)->assertOk()->getContent(), 'href="'.route('portal.users.index').'" class="nav-link is-active"'),
+            str_contains($html, 'href="'.route('portal.users.sign-ins').'" class="nav-link is-active"'),
+        ];
+
+        $this->get('/portal')->assertSeeInOrder(['nav-link__label">Users &amp; roles<', 'nav-link__label">Sign-in logs<', 'nav-link__label">Settings<'], false);
+        $this->assertSame([true, false], $active('/portal/users'));
+        $this->assertSame([true, false], $active('/portal/users/create'));
+        $this->assertSame([false, true], $active('/portal/users/sign-ins'));
+
+        $this->actingAs(User::factory()->portal(PortalRole::Admin)->create());
+        $this->get('/portal')->assertOk()->assertDontSee('Sign-in logs');
+    }
+
     private function data(array $overrides = []): array
     {
         return $overrides + [

@@ -1,9 +1,8 @@
-// Settings page: the manual UTC offset, and saving the timezone without a page reload. Uses jQuery.
+// Settings page: the manual UTC offset, and saving each card without a page reload. Uses jQuery.
 jQuery(($) => {
-    const $form = $('[data-timezone-form]');
-    const $timezone = $form.find('[name="timezone"]');
-    const $offset = $form.find('[data-offset]');
-    const $button = $form.find('button[type="submit"]');
+    const $timezoneForm = $('[data-timezone-form]');
+    const $timezone = $timezoneForm.find('[name="timezone"]');
+    const $offset = $timezoneForm.find('[data-offset]');
     const $toast = $('[data-toast]');
     const SESSION_ENDED = 'You are no longer signed in. Reload the page and sign in.';
     const MESSAGES = {
@@ -27,7 +26,7 @@ jQuery(($) => {
         $offset.prop('hidden', !manual).find(':input').prop('disabled', !manual);
     };
 
-    const clearErrors = () => {
+    const clearErrors = ($form) => {
         $form.find('.field__error').remove();
         $form.find('[aria-invalid]').each((index, field) => {
             const hint = `${field.id}-hint`;
@@ -36,7 +35,7 @@ jQuery(($) => {
         });
     };
 
-    const showErrors = (errors) => {
+    const showErrors = ($form, errors) => {
         const $fields = $.map(errors, (messages, name) => {
             const $field = $form.find(`[name="${name}"]`);
             const id = `${$field.attr('id')}-error`;
@@ -48,29 +47,33 @@ jQuery(($) => {
     };
 
     $timezone.on('change', () => {
-        clearErrors();
+        clearErrors($timezoneForm);
         showOffset();
     });
     showOffset();
 
-    $form.on('submit', (event) => {
+    $('[data-settings-form]').on('submit', (event) => {
         event.preventDefault();
+        const form = event.currentTarget;
+        const $form = $(form);
+        const $button = $(form.elements).filter('button[type="submit"]'); // Clear cache is outside its form
         if ($button.prop('disabled')) return;
         const label = $button.text();
         const data = $form.serialize();
 
-        clearErrors();
-        $button.prop('disabled', true).addClass('is-busy').text('Saving…');
+        clearErrors($form);
+        $button.prop('disabled', true).addClass('is-busy').text($form.data('busy') ?? 'Saving…');
         $.ajax({ url: $form.attr('action'), method: 'POST', data, dataType: 'json' })
             .always(() => $button.prop('disabled', false).removeClass('is-busy').text(label))
             .done((result) => {
-                $('[data-current-time]').text(result.current_time);
+                if (result.current_time) $('[data-current-time]').text(result.current_time);
+                if (result.summary) $(`[data-summary="${$form.data('settings-form')}"]`).text(result.summary);
                 showToast(result.message);
             })
             .fail((response) => {
                 const errors = response.status === 422 ? response.responseJSON?.errors : null;
-                if (errors) showErrors(errors);
-                else showToast(MESSAGES[response.status] ?? 'Something went wrong. The timezone was not saved. Try again.', true);
+                if (errors) showErrors($form, errors);
+                else showToast(MESSAGES[response.status] ?? 'Something went wrong. Try again.', true);
             });
     });
 });

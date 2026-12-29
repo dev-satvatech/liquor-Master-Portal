@@ -5,7 +5,7 @@
     <x-backend::page-head title="Users & roles">
         People who can sign in to this portal.
         <x-slot:actions>
-            <x-backend::button variant="secondary" :href="route('portal.users.sign-ins')">Sign-in log</x-backend::button>
+            <x-backend::button variant="secondary" :href="route('portal.users.sign-ins')">Sign-in logs</x-backend::button>
             @can('create', User::class)
                 <x-backend::button :href="route('portal.users.create')"><x-backend::icon name="plus" /> Add user</x-backend::button>
             @endcan

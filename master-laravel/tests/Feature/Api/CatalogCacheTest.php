@@ -271,9 +271,26 @@ class CatalogCacheTest extends ApiTestCase
         $this->get('/api/v1/brands')->assertJsonPath('data.0.name', 'Before');
         $this->changeUnnoticed();
 
-        $this->travel(59)->minutes();
+        $this->travel(86399)->seconds();
         $this->get('/api/v1/brands')->assertJsonPath('data.0.name', 'Before');
-        $this->travel(1)->minutes();
+        $this->travel(1)->seconds();
+        $this->get('/api/v1/brands')->assertJsonPath('data.0.name', 'After');
+    }
+
+    public function test_a_shorter_time_also_counts_for_responses_that_are_already_kept(): void
+    {
+        $this->freezeSecond();
+        $this->turnOn();
+        $this->actingAsWebsite();
+        $this->get('/api/v1/brands')->assertJsonPath('data.0.name', 'Before');
+
+        app(CatalogCache::class)->setEnabled(true, 30);
+        $this->get('/api/v1/brands')->assertJsonPath('data.0.name', 'Before');
+        $this->changeUnnoticed();
+
+        $this->travel(29)->seconds();
+        $this->get('/api/v1/brands')->assertJsonPath('data.0.name', 'Before');
+        $this->travel(1)->seconds();
         $this->get('/api/v1/brands')->assertJsonPath('data.0.name', 'After');
     }
 
@@ -284,14 +301,24 @@ class CatalogCacheTest extends ApiTestCase
         $this->actingAsWebsite();
         $content = $this->get('/api/v1/products')->assertOk()->getContent();
         $this->assertSame($content, $this->get('/api/v1/products')->assertOk()->getContent());
-        Cache::put('other', 'kept', now()->addDay());
+        Cache::put('other', 'kept', now()->addDays(2));
         $entries = fn (): int => DB::table('cache')->where('key', 'like', '%catalog:%')->count();
         $this->assertSame(1, $entries());
 
         $this->artisan('portal:prune-cache')->assertSuccessful();
         $this->assertSame(1, $entries());
 
-        $this->travel(61)->minutes();
+        // A cleared response is deleted before it expires, the current one is not.
+        app(CatalogCache::class)->clear();
+        $this->get('/api/v1/products')->assertOk();
+        $this->assertSame(2, $entries());
+        $this->artisan('portal:prune-cache')->assertSuccessful();
+        $this->assertSame(1, $entries());
+        DB::enableQueryLog();
+        $this->assertSame($content, $this->get('/api/v1/products')->assertOk()->getContent());
+        $this->assertStringNotContainsString('product_', implode(' ', array_column(DB::getQueryLog(), 'query')));
+
+        $this->travel(86401)->seconds();
         $this->artisan('portal:prune-cache')->assertSuccessful();
         $this->assertSame(0, $entries());
         $this->assertSame('kept', Cache::get('other'));

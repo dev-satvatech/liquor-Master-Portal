@@ -11,6 +11,7 @@ use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\ProductItemMeta;
 use Closure;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -27,7 +28,11 @@ class CatalogCache
 {
     public const ENABLED = 'cache_enabled';
 
+    public const SECONDS = 'cache_seconds';
+
     public const VERSION = 'cache_version';
+
+    private const PREFIX = 'catalog:';
 
     /** A change to one of these clears the cache, see AppServiceProvider. */
     public const MODELS = [
@@ -49,15 +54,28 @@ class CatalogCache
     }
 
     /**
-     * Also starts a new version, so nothing from an earlier time comes back.
+     * How long a response is kept at most.
      */
-    public function setEnabled(bool $enabled): void
+    public function seconds(): int
     {
-        Option::store([self::ENABLED => $enabled ? '1' : '0', self::VERSION => $this->newVersion()]);
+        return $this->secondsIn(Option::values([self::SECONDS]));
     }
 
     /**
-     * Older entries are not used again. They expire by themselves.
+     * Also starts a new version, so nothing from an earlier time comes back and
+     * nothing is kept longer than the new time. Without seconds, the time stays the same.
+     */
+    public function setEnabled(bool $enabled, ?int $seconds = null): void
+    {
+        Option::store([
+            self::ENABLED => $enabled ? '1' : '0',
+            self::VERSION => $this->newVersion(),
+            ...($seconds === null ? [] : [self::SECONDS => (string) $seconds]),
+        ]);
+    }
+
+    /**
+     * Older entries are not used again. The hourly portal:prune-cache deletes them.
      */
     public function clear(): void
     {
@@ -88,17 +106,46 @@ class CatalogCache
     public function remember(array $key, Closure $content): string
     {
         // Read before the catalog, see the class comment.
-        $options = Option::values([self::ENABLED, self::VERSION]);
+        $options = Option::values([self::ENABLED, self::SECONDS, self::VERSION]);
 
         if (! $this->enabledIn($options)) {
             return $content();
         }
 
         return Cache::remember(
-            'catalog:'.($options[self::VERSION] ?? 'first').':'.hash('sha256', serialize($key)),
-            now()->addMinutes(config('portal.cache.minutes')),
+            $this->prefixIn($options).hash('sha256', serialize($key)),
+            $this->secondsIn($options),
             $content,
         );
+    }
+
+    /**
+     * Deletes the entries of earlier versions from the cache table.
+     *
+     * @param  Builder  $entries  a query on the cache table
+     * @param  string  $storePrefix  what the store puts before every key
+     */
+    public function deleteEarlierVersions(Builder $entries, string $storePrefix): void
+    {
+        $entries->whereLike('key', $storePrefix.self::PREFIX.'%')
+            ->whereNotLike('key', $storePrefix.$this->prefixIn(Option::values([self::VERSION])).'%')
+            ->delete();
+    }
+
+    /**
+     * @param  array<string, ?string>  $options
+     */
+    private function prefixIn(array $options): string
+    {
+        return self::PREFIX.($options[self::VERSION] ?? 'first').':';
+    }
+
+    /**
+     * @param  array<string, ?string>  $options
+     */
+    private function secondsIn(array $options): int
+    {
+        return (int) ($options[self::SECONDS] ?? config('portal.cache.seconds'));
     }
 
     /**
