@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Backend\ApiClientController;
 use App\Http\Controllers\Backend\ApiKeyController;
+use App\Http\Controllers\Backend\ApiRequestLogController;
 use App\Http\Controllers\Backend\Auth\ForgotPasswordController;
 use App\Http\Controllers\Backend\Auth\LoginController;
 use App\Http\Controllers\Backend\Auth\ResetPasswordController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Backend\UserController;
 use App\Http\Middleware\EnsureLocalEnvironment;
 use App\Http\Middleware\EnsurePortalAccess;
 use App\Models\ApiClient;
+use App\Models\ApiRequestLog;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Department;
@@ -147,6 +149,8 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
             Route::post('{client}/keys', [ApiKeyController::class, 'store'])->can('update', 'client')->name('keys.store');
             Route::delete('{client}/keys/{key}', [ApiKeyController::class, 'destroy'])->can('update', 'client')->name('keys.destroy');
         });
+
+        Route::get('api-logs', ApiRequestLogController::class)->can('viewAny', ApiRequestLog::class)->name('api-logs.index');
 
         Route::get('users/sign-ins', LoginLogController::class)->can('viewAny', User::class)->name('users.sign-ins');
         Route::get('users', [UserController::class, 'index'])->can('viewAny', User::class)->name('users.index');

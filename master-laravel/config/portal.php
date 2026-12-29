@@ -86,7 +86,7 @@ return [
         ],
         'API' => [
             ['label' => 'Client websites', 'icon' => 'globe', 'route' => 'portal.api-clients.index', 'active' => 'portal.api-clients.*', 'permission' => PortalPermission::ManageClients->value],
-            ['label' => 'Request log', 'icon' => 'activity', 'route' => 'portal.api-logs.index', 'active' => 'portal.api-logs.*'],
+            ['label' => 'Request log', 'icon' => 'activity', 'route' => 'portal.api-logs.index', 'active' => 'portal.api-logs.*', 'permission' => PortalPermission::ManageClients->value],
         ],
         'System' => [
             ['label' => 'Users & roles', 'icon' => 'users', 'route' => 'portal.users.index', 'active' => 'portal.users.*', 'permission' => PortalPermission::ManageUsers->value],

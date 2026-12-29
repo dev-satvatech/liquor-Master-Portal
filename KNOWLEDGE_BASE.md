@@ -438,3 +438,4 @@ Always `{"error": {"code", "message"}}`.
 - Table `api_request_logs`: `id`, `api_client_id`, `client_name`, `key_start`, `method`, `address`, `status`, `duration_ms`, `ip_address`, `created_at`.
 - Refused requests are logged too. A full key is never stored, also not when it was put in the address.
 - Kept for 90 days, also after the website is deleted. The website name stays in the log.
+- Shown in the portal at `/portal/api-logs` to users with `clients.manage`. Days in its filter are in the portal timezone.
