@@ -9,9 +9,14 @@ enum ApiKeyAction: string
 {
     case Paused = 'paused';
     case Resumed = 'resumed';
+    case Deleted = 'deleted';
 
     public function tone(): string
     {
-        return $this === self::Paused ? 'warning' : 'success';
+        return match ($this) {
+            self::Paused => 'warning',
+            self::Resumed => 'success',
+            self::Deleted => 'danger',
+        };
     }
 }

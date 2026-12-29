@@ -96,16 +96,6 @@ class ApiClient extends Model
     }
 
     /**
-     * Keys that were not cancelled. Paused keys are included.
-     *
-     * @return HasMany<ApiKey, $this>
-     */
-    public function openKeys(): HasMany
-    {
-        return $this->keys()->whereNull('cancelled_at');
-    }
-
-    /**
      * Keys that were not paused or cancelled.
      *
      * @return HasMany<ApiKey, $this>
@@ -116,14 +106,13 @@ class ApiClient extends Model
     }
 
     /**
-     * The newest times a key of this website was paused or resumed.
+     * The newest times a key of this website was paused, resumed or deleted.
      *
      * @return Collection<int, ApiKeyEvent>
      */
     public function recentKeyEvents(): Collection
     {
-        return ApiKeyEvent::with('key')->whereIn('api_key_id', $this->keys()->select('id'))
-            ->latest('id')->limit(self::RECENT_KEY_EVENTS)->get();
+        return ApiKeyEvent::where('api_client_id', $this->id)->latest('id')->limit(self::RECENT_KEY_EVENTS)->get();
     }
 
     /**

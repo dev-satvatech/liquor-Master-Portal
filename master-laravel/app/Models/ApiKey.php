@@ -8,11 +8,10 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A key of a client website. Only its hash is stored. Keys are created, paused,
- * resumed and cancelled by ApiKeyService.
+ * resumed, cancelled and deleted by ApiKeyService.
  */
 #[Fillable(['label', 'key_start', 'key_hash'])]
 #[Hidden(['key_hash'])]
@@ -47,14 +46,6 @@ class ApiKey extends Model
             ApiKeyStatus::Paused => $query->whereNull('cancelled_at')->whereNotNull('paused_at'),
             ApiKeyStatus::Active => $query->whereNull('cancelled_at')->whereNull('paused_at'),
         };
-    }
-
-    /**
-     * @return HasMany<ApiKeyEvent, $this>
-     */
-    public function events(): HasMany
-    {
-        return $this->hasMany(ApiKeyEvent::class);
     }
 
     /**

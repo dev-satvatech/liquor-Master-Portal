@@ -226,17 +226,17 @@ Not part of the supplied baseline. Approved by the owner on 2026-12-29.
 
 `api_keys`: `id`, `api_client_id`, `label` (what the key is for; null for keys from before labels), `key_start` (first characters, to recognize the key), `key_hash` (SHA-256, unique), `last_used_at`, `paused_at` (set while the key is paused), `cancelled_at`, `created_at`, `updated_at`.
 
-`api_key_events`: `id`, `api_key_id`, `user_id`, `user_name`, `user_email`, `action` (`paused` or `resumed`), `created_at`. Who paused or resumed a key, and when. The name and email stay as they were. Deleted together with the key's website.
+`api_key_events`: `id`, `api_client_id`, `api_key_id` (null after the key is deleted), `key_label`, `key_start`, `user_id`, `user_name`, `user_email`, `action` (`paused`, `resumed` or `deleted`), `created_at`. Who paused, resumed or deleted a key, and when. The label, name and email stay as they were. Deleted together with the website.
 
 Rules:
 - A website has access from the start of `starts_on` to the end of `ends_on`, in the portal timezone. These two are calendar dates, not UTC times.
 - "Expired" and "Not started" follow from the dates and are not stored. A later end date renews the website.
 - A suspended website has no access, whatever its dates are.
 - A website sends its key from its own server in the `Authorization: Bearer` header.
-- A key is shown once and only its hash is stored. A website has at most two keys that are not cancelled, so it can change keys without downtime. Paused keys count too. A cancelled key never works again.
+- A key is shown once and only its hash is stored. A website can have any number of keys (owner request, 2026-12-29; before, at most two). A cancelled key never works again and stays in the list. A deleted key stops working at once and disappears from the list, but stays in the key history and the request log.
 - A new key needs a label of up to 100 characters. Labels can be changed at any time and need not be unique.
-- A paused key is refused on every request until it is resumed. The key and its label stay the same. Pausing and resuming are recorded in `api_key_events`.
-- Super Admin and Admin manage websites and keys. Only a Super Admin can delete a website, also when its keys were used. Its keys are deleted with it. Staff has no access.
+- A paused key is refused on every request until it is resumed. The key and its label stay the same. Pausing, resuming and deleting are recorded in `api_key_events`.
+- Super Admin and Admin manage websites and keys. Only a Super Admin can delete a website or a key, also when keys were used. Its keys are deleted with it. Staff has no access.
 
 ## 6. Media model
 

@@ -158,7 +158,8 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
             Route::put('{client}/keys/{key}', [ApiKeyController::class, 'update'])->can('update', 'client')->name('keys.update');
             Route::post('{client}/keys/{key}/pause', [ApiKeyController::class, 'pause'])->can('update', 'client')->name('keys.pause');
             Route::post('{client}/keys/{key}/resume', [ApiKeyController::class, 'resume'])->can('update', 'client')->name('keys.resume');
-            Route::delete('{client}/keys/{key}', [ApiKeyController::class, 'destroy'])->can('update', 'client')->name('keys.destroy');
+            Route::post('{client}/keys/{key}/cancel', [ApiKeyController::class, 'cancel'])->can('update', 'client')->name('keys.cancel');
+            Route::delete('{client}/keys/{key}', [ApiKeyController::class, 'destroy'])->can('delete', 'client')->name('keys.destroy');
         });
 
         // Keys are created and changed under their own website, see above.

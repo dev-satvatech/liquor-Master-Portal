@@ -28,7 +28,7 @@ class ApiClientPolicy
     }
 
     /**
-     * Super Admin only (owner decision, 2026-12-29).
+     * Also deletes a single API key. Super Admin only (owner decision, 2026-12-29).
      */
     public function delete(User $actor, ApiClient $client): bool
     {

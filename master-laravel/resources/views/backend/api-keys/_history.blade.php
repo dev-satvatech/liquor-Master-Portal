@@ -1,7 +1,7 @@
-{{-- Who paused or resumed the keys of a website. Also sent on its own to public/js/api-keys.js. --}}
+{{-- Who paused, resumed or deleted the keys of a website. Also sent on its own to public/js/api-keys.js. --}}
 
 @if ($events->isEmpty())
-    <x-backend::empty title="No changes yet">Pausing or resuming a key is recorded here.</x-backend::empty>
+    <x-backend::empty title="No changes yet">Pausing, resuming or deleting a key is recorded here.</x-backend::empty>
 @else
     <div class="table-wrap">
         <table class="table table--stack">
@@ -19,8 +19,8 @@
                         <td data-label="Date"><x-backend::datetime :value="$event->created_at" seconds stacked /></td>
                         <td data-label="Key">
                             <span class="cell-stack">
-                                <span>{{ $event->key->label ?? 'No label' }}</span>
-                                <small>{{ $event->key->key_start }}…</small>
+                                <span>{{ $event->key_label ?? 'No label' }}</span>
+                                <small>{{ $event->key_start }}…</small>
                             </span>
                         </td>
                         <td data-label="Action"><x-backend::status :tone="$event->action->tone()">{{ $event->action->name }}</x-backend::status></td>

@@ -67,14 +67,9 @@ class ApiKeyController extends Controller
     public function store(ApiKeyRequest $request, ApiClient $client): RedirectResponse
     {
         $key = $this->keys->create($client, $request->validated('label'));
-        $redirect = redirect()->route('portal.api-clients.edit', $client);
-
-        if ($key === null) {
-            return $redirect->with('error', 'No key was created. This website already has '.ApiKeyService::MAX_KEYS.' keys, so cancel one first.');
-        }
 
         // Sessions are stored in the database, so the key is encrypted for the one request it is kept.
-        return $redirect->with('new_api_key', Crypt::encryptString($key));
+        return redirect()->route('portal.api-clients.edit', $client)->with('new_api_key', Crypt::encryptString($key));
     }
 
     public function update(ApiKeyRequest $request, ApiClient $client, ApiKey $key): JsonResponse
@@ -94,11 +89,21 @@ class ApiKeyController extends Controller
         return $this->change($request, $client, $key, ApiKeyAction::Resumed);
     }
 
-    public function destroy(ApiClient $client, ApiKey $key): RedirectResponse
+    public function cancel(ApiClient $client, ApiKey $key): RedirectResponse
     {
         $this->keys->cancel($key);
 
         return redirect()->route('portal.api-clients.edit', $client)->with('status', "The key {$key->key_start}… was cancelled.");
+    }
+
+    /**
+     * Returns to the list it was deleted from.
+     */
+    public function destroy(Request $request, ApiClient $client, ApiKey $key): RedirectResponse
+    {
+        $this->keys->delete($key, $request->user());
+
+        return redirect()->back(fallback: route('portal.api-clients.edit', $client))->with('status', "The key {$key->key_start}… was deleted.");
     }
 
     private function change(Request $request, ApiClient $client, ApiKey $key, ApiKeyAction $action): JsonResponse

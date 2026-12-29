@@ -46,7 +46,7 @@ class ApiClientManagementTest extends TestCase
         $this->put($url, $this->data())->assertForbidden();
         $this->delete($url)->assertForbidden();
         $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertForbidden();
-        $this->delete("{$url}/keys/".ApiKey::sole()->id)->assertForbidden();
+        $this->post("{$url}/keys/".ApiKey::sole()->id.'/cancel')->assertForbidden();
 
         $this->assertDatabaseCount('api_clients', 1);
         $this->assertDatabaseHas('api_clients', ['name' => $client->name]);
@@ -72,7 +72,7 @@ class ApiClientManagementTest extends TestCase
         $this->assertDatabaseHas('api_clients', $this->storedData(['name' => 'Renamed', 'status' => 'suspended']));
 
         $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertRedirect("{$url}/edit")->assertSessionHas('new_api_key');
-        $this->delete("{$url}/keys/".ApiKey::sole()->id)->assertRedirect("{$url}/edit");
+        $this->post("{$url}/keys/".ApiKey::sole()->id.'/cancel')->assertRedirect("{$url}/edit");
         $this->assertNotNull(ApiKey::sole()->cancelled_at);
 
         $this->delete($url)->assertForbidden();
@@ -182,22 +182,24 @@ class ApiClientManagementTest extends TestCase
         $this->assertStringNotContainsString('lmp_', json_encode(session()->all()));
     }
 
-    public function test_a_website_has_at_most_two_working_keys(): void
+    public function test_a_website_can_have_any_number_of_keys(): void
     {
         $this->actingAsSuperAdmin();
-        $url = '/portal/api-clients/'.ApiClient::factory()->create()->id;
+        $client = ApiClient::factory()->create();
+        $url = "/portal/api-clients/{$client->id}";
 
-        $this->post("{$url}/keys", ['label' => 'Mobile App']);
-        $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertSessionHas('new_api_key');
+        foreach (range(1, 26) as $number) {
+            $this->post("{$url}/keys", ['label' => "Key {$number}"])->assertSessionHas('new_api_key')->assertSessionMissing('error');
+        }
+        $this->assertSame(26, $client->activeKeys()->count());
+
         $this->get("{$url}/edit"); // Uses up the flashed key
-        $this->get("{$url}/edit")->assertDontSee('Create key');
-        $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertSessionHas('error')->assertSessionMissing('new_api_key');
-        $this->assertDatabaseCount('api_keys', 2);
+        $this->get("{$url}/edit")->assertSee('Create key')->assertSee('Key 26')->assertSee('Showing 1–25 of 26');
+        $this->get("{$url}/edit?page=2")->assertSee('Showing 26–26 of 26');
 
-        $this->delete("{$url}/keys/".ApiKey::first()->id);
-        $this->get("{$url}/edit")->assertSee('Create key')->assertSee('Cancelled');
-        $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertSessionHas('new_api_key');
-        $this->assertSame([3, 2], [ApiKey::count(), ApiKey::whereNull('cancelled_at')->count()]);
+        // After the only key of the last page is deleted, the page before it is shown, with the message.
+        $this->from("{$url}/edit?page=2")->followingRedirects()->delete("{$url}/keys/".$client->keys()->min('id'))
+            ->assertOk()->assertSee('was deleted.')->assertSee('Showing 1–25 of 25');
     }
 
     public function test_a_key_can_only_be_cancelled_under_its_own_website_and_once(): void
@@ -207,13 +209,13 @@ class ApiClientManagementTest extends TestCase
         app(ApiKeyService::class)->create($client);
         $id = ApiKey::sole()->id;
 
-        $this->delete("/portal/api-clients/{$other->id}/keys/{$id}")->assertNotFound();
+        $this->post("/portal/api-clients/{$other->id}/keys/{$id}/cancel")->assertNotFound();
         $this->assertNull(ApiKey::sole()->cancelled_at);
 
         $this->travelTo('2026-06-01 12:00:00');
-        $this->delete("/portal/api-clients/{$client->id}/keys/{$id}")->assertRedirect();
+        $this->post("/portal/api-clients/{$client->id}/keys/{$id}/cancel")->assertRedirect();
         $this->travelTo('2026-06-02 12:00:00');
-        $this->delete("/portal/api-clients/{$client->id}/keys/{$id}")->assertRedirect();
+        $this->post("/portal/api-clients/{$client->id}/keys/{$id}/cancel")->assertRedirect();
         $this->assertSame('2026-06-01 12:00:00', ApiKey::sole()->cancelled_at->toDateTimeString());
     }
 
