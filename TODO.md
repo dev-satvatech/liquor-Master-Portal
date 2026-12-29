@@ -44,9 +44,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 2.3 | `[x]` | Verify boot, `about`, `route:list`, tests and code style | 2026-12-29 | `/` and `/up` return 200; 2 default tests pass; Pint passes |
 | 2.4 | `[x]` | Verify MySQL connection and default migrations | 2026-12-29 | Checked on a temporary MySQL 8.0.46 in the cloud workspace; all tables InnoDB |
 | 2.5 | `[ ]` | Connect the owner's own MySQL database | — | Needs credentials in the owner's local `.env` |
-| 2.6 | `[ ]` | Add `routes/portal.php`, `routes/frontend.php`, `routes/api.php` | — | Register in `bootstrap/app.php` |
-| 2.7 | `[ ]` | Create `Backend`/`Frontend` controller and view folders | — | See `README.md` for paths |
-| 2.8 | `[ ]` | Set MySQL engine to InnoDB and connection timezone to UTC explicitly | — | `config/database.php` |
+| 2.6 | `[x]` | Add `routes/portal.php`, `routes/frontend.php`, `routes/api.php` | 2026-12-29 | Registered in `bootstrap/app.php`. Portal uses `/admin` and `portal.` route names, API uses `/api`. `routes/web.php` removed; its one route moved to `routes/frontend.php`. Test: `tests/Feature/RouteRegistrationTest.php` |
+| 2.7 | `[x]` | Create `Backend`/`Frontend` controller and view folders | 2026-12-29 | `app/Http/Controllers/{Backend,Frontend}`, `resources/views/{backend,frontend}`; empty, held by `.gitkeep` |
+| 2.8 | `[x]` | Set MySQL engine to InnoDB and connection timezone to UTC explicitly | 2026-12-29 | `config/database.php`, MySQL and MariaDB. Checked on a temporary MySQL 8.0.46 whose own defaults were MyISAM and UTC-6: tables were InnoDB and the session was UTC. Test: `tests/Unit/DatabaseConfigTest.php` |
 
 ## 3. Admin Template Integration
 
@@ -283,3 +283,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Added the root documentation and this checklist.
 - No catalog, portal or API features were started.
 - Next: resolve the template questions (3.2, 3.3), then complete the remaining Laravel setup (2.6 to 2.8).
+
+### 2026-12-29 — Remaining Laravel setup
+- Completed 2.6 to 2.8: separate route files, backend and frontend folders, explicit InnoDB and UTC database settings.
+- No portal pages or API endpoints were added.
+- Next: confirm the logo and catalog page designs (3.2, 3.3). The database decisions (6.1, 6.2) can be settled in parallel.
