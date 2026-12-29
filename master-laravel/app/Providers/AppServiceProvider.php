@@ -8,11 +8,13 @@ use App\Models\Brand;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\User;
+use App\Services\Catalog\CatalogCache;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -25,7 +27,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One instance, because it remembers that a transaction has changed the catalog.
+        $this->app->singleton(CatalogCache::class);
     }
 
     /**
@@ -42,6 +45,13 @@ class AppServiceProvider extends ServiceProvider
             'product_family' => ProductFamily::class,
             'product_item' => ProductItem::class,
         ]);
+
+        foreach (CatalogCache::MODELS as $model) {
+            Event::listen(
+                ["eloquent.created: {$model}", "eloquent.updated: {$model}", "eloquent.deleted: {$model}"],
+                fn () => $this->app->make(CatalogCache::class)->catalogChanged(),
+            );
+        }
 
         Gate::before(fn (User $user): ?bool => $user->hasRole(PortalRole::SuperAdmin) ? true : null);
 

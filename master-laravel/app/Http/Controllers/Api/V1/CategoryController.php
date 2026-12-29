@@ -11,11 +11,11 @@ class CategoryController extends ApiController
 {
     public function index(ListRequest $request, PublishedCatalog $catalog): JsonResponse
     {
-        return $this->many($request, $catalog->categories(), CategoryResource::class);
+        return $this->cached($request->parameters(), fn () => $this->many($request, $catalog->categories(), CategoryResource::class));
     }
 
     public function show(PublishedCatalog $catalog, string $id): JsonResponse
     {
-        return $this->one($catalog->categories(), (int) $id, CategoryResource::class);
+        return $this->cached(['id' => (int) $id], fn () => $this->one($catalog->categories(), (int) $id, CategoryResource::class));
     }
 }

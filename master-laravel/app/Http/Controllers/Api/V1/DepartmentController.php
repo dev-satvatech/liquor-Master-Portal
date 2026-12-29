@@ -11,11 +11,11 @@ class DepartmentController extends ApiController
 {
     public function index(ListRequest $request, PublishedCatalog $catalog): JsonResponse
     {
-        return $this->many($request, $catalog->departments(), DepartmentResource::class);
+        return $this->cached($request->parameters(), fn () => $this->many($request, $catalog->departments(), DepartmentResource::class));
     }
 
     public function show(PublishedCatalog $catalog, string $id): JsonResponse
     {
-        return $this->one($catalog->departments(), (int) $id, DepartmentResource::class);
+        return $this->cached(['id' => (int) $id], fn () => $this->one($catalog->departments(), (int) $id, DepartmentResource::class));
     }
 }

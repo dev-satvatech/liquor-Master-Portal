@@ -153,9 +153,9 @@ class UserManagementTest extends TestCase
 
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('roles', 3);
-        $this->assertSame(['catalog.manage', 'clients.manage'], Role::findByName('Admin')->permissions->pluck('name')->all());
+        $this->assertSame(['catalog.manage', 'clients.manage', 'settings.manage'], Role::findByName('Admin')->permissions->pluck('name')->all());
         $this->assertSame(['catalog.view'], Role::findByName('Staff')->permissions->pluck('name')->all());
-        $this->assertDatabaseCount('role_has_permissions', 3);
+        $this->assertDatabaseCount('role_has_permissions', 4);
     }
 
     /**

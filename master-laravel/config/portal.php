@@ -64,6 +64,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Catalog cache
+    |--------------------------------------------------------------------------
+    |
+    | Keeps catalog responses of the API. "enabled" counts until the switch on
+    | the Settings page is saved for the first time. "minutes" is how long a
+    | response is kept at most. Catalog changes clear the cache at once.
+    |
+    */
+
+    'cache' => [
+        'enabled' => env('PORTAL_CACHE_ENABLED', false),
+        'minutes' => 60,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Side menu
     |--------------------------------------------------------------------------
     |
@@ -90,7 +106,7 @@ return [
         ],
         'System' => [
             ['label' => 'Users & roles', 'icon' => 'users', 'route' => 'portal.users.index', 'active' => 'portal.users.*', 'permission' => PortalPermission::ManageUsers->value],
-            ['label' => 'Settings', 'icon' => 'settings', 'route' => 'portal.settings.edit', 'active' => 'portal.settings.*'],
+            ['label' => 'Settings', 'icon' => 'settings', 'route' => 'portal.settings.edit', 'active' => 'portal.settings.*', 'permission' => PortalPermission::ManageSettings->value],
         ],
     ],
 

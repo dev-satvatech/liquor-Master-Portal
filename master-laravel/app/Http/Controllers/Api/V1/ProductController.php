@@ -18,16 +18,7 @@ class ProductController extends ApiController
 {
     public function index(ProductListRequest $request, PublishedCatalog $catalog): JsonResponse
     {
-        $codes = $request->codes();
-
-        if ($codes === null) {
-            return $this->many($request, $catalog->products($request->filters()), ProductResource::class);
-        }
-
-        $products = $this->findByCodes($catalog, $codes);
-        $found = $products->flatMap(fn (ProductItem $item): array => array_column($item->getRelation('matched'), 'code'));
-
-        return $this->batch($products, ProductResource::class, array_values(array_diff($codes, $found->all())));
+        return $this->cached($request->parameters(), fn () => $this->products($request, $catalog));
     }
 
     /**
@@ -39,9 +30,26 @@ class ProductController extends ApiController
             throw ApiException::invalidRequest('This is not a complete UPC, EAN or GTIN, or its check digit is wrong.');
         }
 
-        $product = $this->findByCodes($catalog, [$code])->first() ?? throw ApiException::notFound();
+        // The response repeats the code as it was sent.
+        return $this->cached(['code' => $code], function () use ($catalog, $code): JsonResponse {
+            $product = $this->findByCodes($catalog, [$code])->first() ?? throw ApiException::notFound();
 
-        return new JsonResponse(['data' => ProductResource::make($product)->resolve()]);
+            return new JsonResponse(['data' => ProductResource::make($product)->resolve()]);
+        });
+    }
+
+    private function products(ProductListRequest $request, PublishedCatalog $catalog): JsonResponse
+    {
+        $codes = $request->codes();
+
+        if ($codes === null) {
+            return $this->many($request, $catalog->products($request->filters()), ProductResource::class);
+        }
+
+        $products = $this->findByCodes($catalog, $codes);
+        $found = $products->flatMap(fn (ProductItem $item): array => array_column($item->getRelation('matched'), 'code'));
+
+        return $this->batch($products, ProductResource::class, array_values(array_diff($codes, $found->all())));
     }
 
     /**

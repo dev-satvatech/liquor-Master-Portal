@@ -27,7 +27,7 @@ class RoleSeeder extends Seeder
             Role::findOrCreate($role->value, 'web');
         }
 
-        Role::findByName(PortalRole::Admin->value, 'web')->givePermissionTo([PortalPermission::ManageCatalog, PortalPermission::ManageClients]);
+        Role::findByName(PortalRole::Admin->value, 'web')->givePermissionTo([PortalPermission::ManageCatalog, PortalPermission::ManageClients, PortalPermission::ManageSettings]);
         Role::findByName(PortalRole::Staff->value, 'web')->givePermissionTo(PortalPermission::ViewCatalog);
     }
 }

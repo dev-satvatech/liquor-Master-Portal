@@ -130,6 +130,7 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/search` | Search by name, UPC or GTIN | `catalog.view` (Staff, Admin) |
 | `/portal/api-clients` | Client websites and their API keys | `clients.manage` (Admin); only a Super Admin can delete a website |
 | `/portal/api-logs` | API request log with filters | `clients.manage` (Admin) |
+| `/portal/settings` | Cache switch and clearing the cache | `settings.manage` (Admin) |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 
@@ -162,6 +163,15 @@ Read-only, under `/api/v1`. The full contract is in [`KNOWLEDGE_BASE.md`](KNOWLE
   ```text
   * * * * * cd /path/to/master-laravel && php artisan schedule:run >> /dev/null 2>&1
   ```
+
+## Cache
+
+API responses can be kept ready, so client websites get them faster. It is off by default. Turn it on in the portal under Settings. Until that is saved, `PORTAL_CACHE_ENABLED` in `.env` counts.
+
+- Keys, access dates and the request limit are still checked on every request, and every request is logged.
+- A catalog change in the portal clears the cache. A response is kept for 60 minutes at most (`cache` in `config/portal.php`).
+- After a change directly in the database, a change of `APP_URL` or `MEDIA_DISK`, or an update of the application, use Clear cache on the Settings page.
+- Responses are kept in `CACHE_STORE`, by default the `cache` table. The scheduler (see the cron line above) deletes expired ones every hour.
 
 ## Development commands
 Run these from `master-laravel/`:

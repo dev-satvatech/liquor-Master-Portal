@@ -11,3 +11,6 @@ Artisan::command('inspire', function () {
 
 // Deletes API request logs older than portal.api.log_days. The server must run the scheduler.
 Schedule::command('model:prune', ['--model' => [ApiRequestLog::class]])->daily();
+
+// Needed for the catalog cache when CACHE_STORE is "database", which is the default.
+Schedule::command('portal:prune-cache')->hourly();

@@ -67,6 +67,22 @@ class ListRequest extends FormRequest
         return $this->integer('per_page', config('portal.api.per_page'));
     }
 
+    public function page(): int
+    {
+        return $this->integer('page', 1);
+    }
+
+    /**
+     * Every value that changes the response. The catalog cache depends on it, so a
+     * new parameter must be added here too.
+     *
+     * @return array<string, mixed>
+     */
+    public function parameters(): array
+    {
+        return ['ids' => $this->ids(), 'page' => $this->page(), 'per_page' => $this->perPage()];
+    }
+
     protected function prepareForValidation(): void
     {
         foreach ($this->lists as $name) {
