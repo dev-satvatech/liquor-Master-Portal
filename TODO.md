@@ -91,13 +91,13 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 6.1 | `[ ]` | Confirm unique rules for slugs, UPC, GTIN and meta keys | — | `KNOWLEDGE_BASE.md` section 11; needs owner decision |
-| 6.2 | `[ ]` | Decide the brand-to-department association | — | Seed data groups brands by department; `brands` has no such column |
-| 6.3 | `[ ]` | Migrations for departments, categories, brands | — | Depends on 6.1 and 6.2 |
-| 6.4 | `[ ]` | Migrations for families, items, barcodes, item meta | — | Depends on 6.3 |
-| 6.5 | `[ ]` | Migration for `options` | — | — |
-| 6.6 | `[ ]` | Models with custom keys, timestamps and relationships | — | `app/Models/` |
-| 6.7 | `[ ]` | Model factories and relationship tests | — | Depends on 6.6 |
+| 6.1 | `[x]` | Confirm unique rules for slugs, UPC, GTIN and meta keys | 2026-12-29 | Owner decided on 2026-12-29: one product per UPC/GTIN. Slugs of departments, brands and families are unique; a category path is unique in its department. Meta keys may repeat, because `ProductSeeder.php` repeats `flavor`. Codes without a GTIN may repeat |
+| 6.2 | `[-]` | Decide the brand-to-department association | — | Built as a link table, `brand_department`, so a brand can be in several departments; waiting for owner confirmation |
+| 6.3 | `[x]` | Migrations for departments, categories, brands | 2026-12-29 | `database/migrations/2026_12_29_000400` to `000430`. Columns compared with `KNOWLEDGE_BASE.md` on MySQL 8.0. Records in use cannot be deleted |
+| 6.4 | `[x]` | Migrations for families, items, barcodes, item meta | 2026-12-29 | `2026_12_29_000440` to `000470`. Deleting an item deletes its barcodes and meta. MySQL refuses meta that is not valid JSON |
+| 6.5 | `[x]` | Migration for `options` | 2026-12-29 | `2026_12_29_000480_create_options_table.php` |
+| 6.6 | `[x]` | Models with custom keys, timestamps and relationships | 2026-12-29 | `app/Models/`: Department, Category, Brand, ProductFamily, ProductItem, ProductBarcode, ProductItemMeta, Option. `app/Enums/ProductStatus.php`: draft, published |
+| 6.7 | `[x]` | Model factories and relationship tests | 2026-12-29 | `database/factories/`, `tests/Feature/CatalogSchemaTest.php` |
 
 ## 7. Department Management
 
@@ -113,7 +113,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 8.1 | `[ ]` | List with department and parent filters | — | Depends on module 7 |
-| 8.2 | `[ ]` | Create and edit with parent hierarchy | — | Prevent circular parents; maintain `category_path` |
+| 8.2 | `[ ]` | Create and edit with parent hierarchy | — | Prevent circular parents and parents from another department; maintain `category_path` (slugs from the top category down, without the department) |
 | 8.3 | `[ ]` | Activate, sort and safe delete | — | — |
 | 8.4 | `[ ]` | Feature tests | — | — |
 
@@ -131,8 +131,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 10.1 | `[ ]` | List with department, category, brand and status filters | — | Depends on modules 7, 8, 9 |
-| 10.2 | `[ ]` | Create and edit | — | — |
-| 10.3 | `[ ]` | Draft and published status rules | — | Needs the list of allowed statuses |
+| 10.2 | `[ ]` | Create and edit | — | The category must be in the chosen department; the database does not check this |
+| 10.3 | `[ ]` | Draft and published status rules | — | `ProductStatus` has draft and published, as used by `ProductSeeder.php`; more can be added |
 | 10.4 | `[ ]` | Multiple images per family | — | Depends on module 13 |
 | 10.5 | `[ ]` | Feature tests | — | — |
 
@@ -151,7 +151,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 12.1 | `[ ]` | UPC/GTIN normalizer and check-digit validation | — | The supplied seeder expects `App\Services\Catalog\GtinNormalizer` |
-| 12.2 | `[ ]` | Add, edit and remove barcodes on an item | — | Depends on 6.1 and module 11 |
+| 12.2 | `[ ]` | Add, edit and remove barcodes on an item | — | Depends on module 11. Also refuse a barcode that is another item's `product_item_gtin`; the database checks each table separately |
 | 12.3 | `[ ]` | Portal barcode search | — | — |
 | 12.4 | `[ ]` | Unit and feature tests | — | UPC-A, UPC-E, EAN-13, GTIN-14, invalid codes |
 
@@ -259,7 +259,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 23.1 | `[ ]` | Department, category and brand seeders | — | Exact data in `KNOWLEDGE_BASE.md` section 7; repeatable |
-| 23.2 | `[!]` | Integrate the supplied `ProductSeeder.php` | — | Blocked: it needs `PosItem`, `ProductStatus`, `GtinNormalizer`, the `SeedsDummyData` trait, and family columns `meta_title`, `meta_description`, `og_image`, none of which are in the schema baseline |
+| 23.2 | `[!]` | Integrate the supplied `ProductSeeder.php` | — | Blocked: it needs `PosItem`, `GtinNormalizer`, the `SeedsDummyData` trait, and family columns `meta_title`, `meta_description`, `og_image`, none of which are in the schema baseline |
 | 23.3 | `[ ]` | Barcode and item meta demo data | — | Clearly labelled as test data |
 | 23.4 | `[ ]` | Verify seeders can run repeatedly | — | No duplicates |
 
@@ -311,3 +311,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed 2.9 to 2.11: portal moved to `/portal`, Vite and Node.js removed, Coming Soon page added.
 - 35 tests pass on SQLite.
 - Next: module 6. Its first steps (6.1, 6.2) still need owner decisions.
+
+### 2026-12-29 — Catalog database and models
+- Completed 6.1 and 6.3 to 6.7: 9 tables, 8 models, factories and tests.
+- 6.2 uses a brand-department link table that the owner still needs to confirm.
+- All 58 tests pass on a temporary MySQL 8.0 server; on SQLite 56 pass and the 2 MySQL-only tests are skipped.
+- Next: department, category and brand seeders (23.1), then department management (module 7).

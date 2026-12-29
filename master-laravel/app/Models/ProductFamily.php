@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ProductStatus;
+use Database\Factories\ProductFamilyFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable([
+    'department_id',
+    'brand_id',
+    'category_id',
+    'product_family_name',
+    'product_family_slug',
+    'product_family_description',
+    'product_family_tasting_notes',
+    'product_family_status',
+])]
+class ProductFamily extends Model
+{
+    /** @use HasFactory<ProductFamilyFactory> */
+    use HasFactory;
+
+    public const CREATED_AT = 'product_family_created_at';
+
+    public const UPDATED_AT = 'product_family_updated_at';
+
+    protected $table = 'product_families';
+
+    protected $primaryKey = 'product_family_id';
+
+    /**
+     * Same defaults as the database, so a new model has them before it is reloaded.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['product_family_status' => ProductStatus::Draft->value];
+
+    /**
+     * @return BelongsTo<Department, $this>
+     */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class, 'department_id', 'department_id');
+    }
+
+    /**
+     * @return BelongsTo<Brand, $this>
+     */
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class, 'brand_id', 'brand_id');
+    }
+
+    /**
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'category_id', 'category_id');
+    }
+
+    /**
+     * @return HasMany<ProductItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(ProductItem::class, 'product_family_id', 'product_family_id');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'product_family_status' => ProductStatus::class,
+        ];
+    }
+}

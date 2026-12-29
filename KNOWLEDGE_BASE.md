@@ -207,7 +207,13 @@ The supplied columns indicate these intended relationships:
 - A barcode belongs to a product item.
 - Product item metadata belongs to a product item.
 
-Confirm whether barcode raw values, GTIN-14 values, slugs, and metadata keys must be unique before adding unique constraints. Consider indexes for common UPC/GTIN lookups and API filters.
+Unique rules (2026-12-29):
+- `product_items.product_item_gtin` and `product_barcodes.product_barcode_gtin14` are unique: one product per UPC/GTIN (owner decision). Both may be empty.
+- `product_barcode_code_raw` is indexed but not unique, because store codes without a GTIN can repeat.
+- `department_slug`, `brand_slug`, `product_family_slug` and `option_key` are unique. `category_path` is unique within a department.
+- Metadata keys may repeat on an item.
+
+Brands are linked to departments through `brand_department` (`brand_id`, `department_id`), so a brand can be in several departments and `brands` keeps its supplied columns. This link is waiting for owner confirmation.
 
 ## 6. Media model
 
@@ -340,8 +346,8 @@ These items are not defined by the supplied brief and need confirmation/design:
 3. API authentication method, endpoint naming, versioning, pagination, and response format.
 4. Exact meaning of “multiple” and “all” retrieval, including filters and maximum page size.
 5. Whether draft/inactive catalog data can ever be exposed to a client.
-6. Unique constraints for UPC/raw barcode/GTIN, slugs, and metadata keys.
-7. Brand-to-department association, because the seed data groups brands by department but the supplied `brands` table has no department column.
+6. Resolved, see section 5.9: unique constraints for UPC/raw barcode/GTIN, slugs, and metadata keys.
+7. Brand-to-department association, because the seed data groups brands by department but the supplied `brands` table has no department column. Proposed solution in section 5.9.
 8. Brand image migration strategy from `brand_logo_img` to Spatie Media Library.
 9. Exact records in the missing `ProductSeeder.php`.
 10. Detailed permissions for Super Admin, Admin, and Staff.
