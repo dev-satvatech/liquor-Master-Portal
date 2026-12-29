@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Enums\ProductStatus;
 use App\Models\Concerns\HasImages;
+use App\Support\RichText;
 use Database\Factories\ProductFamilyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +21,7 @@ use Spatie\MediaLibrary\HasMedia;
     'product_family_name',
     'product_family_slug',
     'product_family_description',
+    'product_family_description_html',
     'product_family_tasting_notes',
     'product_family_status',
 ])]
@@ -74,6 +77,24 @@ class ProductFamily extends Model implements HasMedia
     public function items(): HasMany
     {
         return $this->hasMany(ProductItem::class, 'product_family_id', 'product_family_id');
+    }
+
+    /**
+     * The description as clean HTML, also when it was entered as plain text.
+     */
+    public function descriptionHtml(): string
+    {
+        return $this->product_family_description_html ?? RichText::fromText((string) $this->product_family_description);
+    }
+
+    /**
+     * Shown and sent without escaping, so it is always cleaned before it is stored.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function productFamilyDescriptionHtml(): Attribute
+    {
+        return Attribute::set(fn (?string $html): ?string => $html === null ? null : (RichText::clean($html) ?: null));
     }
 
     /**

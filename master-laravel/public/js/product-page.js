@@ -61,6 +61,9 @@ const describe = (field, id, add) => {
     if (ids.size) field.setAttribute('aria-describedby', [...ids].join(' '));
 };
 
+// The part of a field that the user sees. The text editor sends a hidden field.
+const visible = (field) => document.getElementById(field.dataset.shownBy) ?? field;
+
 const control = (form, name) => form.querySelector(`[name="${CSS.escape(name)}"]:not([type="hidden"])`);
 
 const clearError = (field) => {
@@ -86,11 +89,12 @@ const showErrors = (form, error) => {
     let first = null;
 
     Object.entries(error.errors ?? {}).forEach(([name, messages]) => {
-        const field = control(form, name);
-        if (!field) {
+        const sent = control(form, name);
+        if (!sent) {
             other.push(...messages);
             return;
         }
+        const field = visible(sent);
         const text = document.createElement('span');
         text.className = 'field__error';
         text.id = `${field.id}-error`;
@@ -125,6 +129,7 @@ const apply = (form, result) => {
         if (!field) return;
         if (field.type === 'checkbox') field.checked = field.value === value;
         else field.value = value ?? '';
+        field.dispatchEvent(new Event('saved'));
     });
     Object.entries(result.fragments ?? {}).forEach(([name, html]) => {
         const part = document.querySelector(`[data-fragment="${CSS.escape(name)}"]`);

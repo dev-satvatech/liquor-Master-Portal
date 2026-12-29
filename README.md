@@ -132,7 +132,7 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 
-- Styles and scripts: `public/css/backend.css`, `public/js/backend.js`, and `public/js/product-page.js` on the product page only. The Coming Soon page uses `public/css/frontend.css`. Fonts are in `public/fonts/`.
+- Styles and scripts: `public/css/backend.css`, `public/js/backend.js`, `public/js/product-page.js` on the product page, and `public/js/editor.js` for the text editor. The Coming Soon page uses `public/css/frontend.css`. Fonts are in `public/fonts/`.
 - Reusable Blade components: `resources/views/backend/components/`, used as `<x-backend::name>`.
 - Images and brand logos are in the `media` table and in `storage/app/public`; include that folder in backups. Limits: `images` in `config/portal.php`. Set `MEDIA_DISK` in `.env` to use another public disk from `config/filesystems.php`. That applies to new images only.
 - Side menu and logo: `config/portal.php`. Set `PORTAL_LOGO` in `.env` to use another image from `public/`.

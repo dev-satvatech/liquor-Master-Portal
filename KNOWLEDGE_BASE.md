@@ -150,7 +150,8 @@ Use this for portal-managed options such as cache enablement and configured time
 | `category_id` | `BIGINT UNSIGNED NULL` |
 | `product_family_name` | `VARCHAR(255) NOT NULL` |
 | `product_family_slug` | `VARCHAR(255) NOT NULL` |
-| `product_family_description` | `TEXT NULL` |
+| `product_family_description` | `TEXT NULL`; plain text |
+| `product_family_description_html` | `MEDIUMTEXT NULL`; the same text with formatting. Not in the supplied baseline, approved by the owner on 2026-12-29 |
 | `product_family_tasting_notes` | `TEXT NULL` |
 | `product_family_status` | `VARCHAR(20) NOT NULL DEFAULT 'draft'` |
 | `product_family_created_at` | `TIMESTAMP NULL` |
@@ -413,8 +414,9 @@ All are `GET` and start with `/api/v1`.
 
 ### 12.4 Responses
 - One record: `{"data": {...}}`. A list: `{"data": [...], "meta": {"page", "per_page", "total", "last_page"}}`. With `ids` or `codes`, `meta` also has `not_found`.
-- Product: `id`, `title`, `gtin`, `barcodes` (`code`, `gtin`, `kind`), `matched` (`code`, `kind`; only when codes were used), `volume` and `single_volume` (`value`, `unit`), `pack_count`, `pack_note`, `container`, `abv`, `ibu`, `thc_mg`, `age_years`, `country`, `state`, `region`, `origin`, `varietal`, `style`, `brewery`, `subtype`, `details` (`name`, `value`), `images`, `family` (`id`, `name`, `slug`, `description`, `tasting_notes`, `images`), `department`, `category` and `brand` (`id`, `name`, `slug`; the brand also `logo`), `updated_at`.
+- Product: `id`, `title`, `gtin`, `barcodes` (`code`, `gtin`, `kind`), `matched` (`code`, `kind`; only when codes were used), `volume` and `single_volume` (`value`, `unit`), `pack_count`, `pack_note`, `container`, `abv`, `ibu`, `thc_mg`, `age_years`, `country`, `state`, `region`, `origin`, `varietal`, `style`, `brewery`, `subtype`, `details` (`name`, `value`), `images`, `family` (`id`, `name`, `slug`, `description`, `description_html`, `tasting_notes`, `images`), `department`, `category` and `brand` (`id`, `name`, `slug`; the brand also `logo`), `updated_at`.
 - `updated_at` is in UTC and is the last change of the item's or family's own fields. A change to only images, barcodes or extra details does not change it.
+- `description` is plain text. `description_html` is the same text as HTML, added on 2026-12-29. It has only `h2`, `h3`, `p`, `br`, `strong`, `em`, `u`, `s`, `ul`, `ol`, `li`, `blockquote` and `a` with `href` (http, https or mailto). It is null when there is no description.
 - Brand: `id`, `name`, `slug`, `founded`, `website`, `short_description`, `description`, `logo`.
 - Department: `id`, `name`, `slug`, `key`, `short_description`, `description`, `sort_order`.
 - Category: `id`, `name`, `slug`, `key`, `path`, `department_id`, `parent_category_id`, `short_description`, `description`, `sort_order`.

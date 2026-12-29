@@ -142,7 +142,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 10.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/ProductFamilyManagementTest.php` |
 | 10.6 | `[x]` | Safe delete rules | 2026-12-29 | `ProductFamilyService`. Refused when items exist; the database refuses it too |
 | 10.7 | `[x]` | Single product page with sizes | 2026-12-29 | `/portal/products/{family}`, `resources/views/backend/products/show.blade.php` and `show/`, `app/Support/ProductPage.php`, `public/js/product-page.js`. Follows the owner's screenshot. Replaces the earlier edit page; `/edit` redirects to it. The product, each size and the images are saved without a page reload, through the existing routes. Staff see it read-only. Not in the database and left out: reviews, "View on website", and the blurred parts of the screenshot. Add to cart belongs to a customer page, which is not in scope. Tests: `tests/Feature/Portal/ProductPageTest.php` |
-| 10.8 | `[ ]` | Decide if descriptions can have formatting | — | The screenshot has a text editor with headings, bold and lists. Descriptions are plain text now, and the approved API sends them as plain text (`KNOWLEDGE_BASE.md` section 12.4) |
+| 10.8 | `[x]` | Text editor for descriptions | 2026-12-29 | Owner decided: add it. `<x-backend::editor>`, `public/js/editor.js` (no library), on the product page and the add page. `app/Support/RichText.php` cleans the HTML with `symfony/html-sanitizer`. Migration `2026_12_29_000700_add_formatted_description_to_product_families_table.php`. The API has a new field `description_html`; `description` stays plain text. Save through `ProductFamilyService`, which keeps both the same |
 
 ## 11. Product Item Management
 
@@ -401,4 +401,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed 10.7: one page with the content, images and sizes of a product, saved without page reloads.
 - All 298 tests: on SQLite 295 pass and the 3 MySQL-only tests are skipped. MySQL was not available in this session. Checked in a browser at 1640px, 1440px, 820px, 390px and 320px, as Admin and as Staff.
 - No database changes. Added 10.8, an owner decision about formatted descriptions.
+- Next: the request log page in the portal (20.3).
+
+### 2026-12-29 — Text editor for descriptions
+- Completed 10.8. Existing databases need `composer install` and `php artisan migrate`.
+- All 302 tests: on SQLite 299 pass and the 3 MySQL-only tests are skipped. MySQL was not available in this session. Every tool, pasting, links and saving were checked in Chromium at 1640px and 390px.
 - Next: the request log page in the portal (20.3).

@@ -30,7 +30,7 @@
                     <x-backend::select scope="content" name="department_id" label="Department" :value="$family->department_id" :options="$tree->departmentOptions()" required />
                     <x-backend::select scope="content" name="category_id" label="Category" :value="$family->category_id" :options="$tree->categoryOptions()" placeholder="No category" data-groups-from="content-department_id" />
                     <div class="fields__wide"><x-backend::select scope="content" name="brand_id" label="Brand" :value="$family->brand_id" :options="$brands" placeholder="No brand" /></div>
-                    <div class="fields__wide"><x-backend::textarea scope="content" name="product_family_description" label="Description" :value="$family->product_family_description" maxlength="10000" rows="8" optional /></div>
+                    <div class="fields__wide"><x-backend::editor scope="content" name="product_family_description" label="Description" :value="$family->product_family_description" :html="$family->descriptionHtml()" maxlength="10000" optional /></div>
                     <div class="fields__wide"><x-backend::textarea scope="content" name="product_family_tasting_notes" label="Tasting notes" :value="$family->product_family_tasting_notes" maxlength="10000" rows="3" optional /></div>
                 </fieldset>
                 @if ($canEdit)

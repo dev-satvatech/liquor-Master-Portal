@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\ProductFamily;
+use App\Support\RichText;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -35,10 +37,34 @@ class ProductFamilyService
                 }
             }
 
-            $family->fill($attributes)->save();
+            $family->fill($this->withBothDescriptions($family, $attributes))->save();
 
             return $family;
         });
+    }
+
+    /**
+     * Keeps the plain and the formatted description the same text. The formatted one counts when both are given.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function withBothDescriptions(ProductFamily $family, array $attributes): array
+    {
+        if (array_key_exists('product_family_description_html', $attributes)) {
+            $html = RichText::clean((string) $attributes['product_family_description_html']);
+
+            // An unchanged plain description stays as it was entered.
+            return $html === $family->descriptionHtml()
+                ? Arr::except($attributes, ['product_family_description', 'product_family_description_html'])
+                : ['product_family_description_html' => $html ?: null, 'product_family_description' => RichText::toText($html) ?: null] + $attributes;
+        }
+
+        if (array_key_exists('product_family_description', $attributes) && $attributes['product_family_description'] !== $family->product_family_description) {
+            $attributes['product_family_description_html'] = null;
+        }
+
+        return $attributes;
     }
 
     /**
