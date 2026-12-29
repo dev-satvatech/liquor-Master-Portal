@@ -162,7 +162,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 12.2 | `[x]` | Add, edit and remove barcodes on an item | 2026-12-29 | `/portal/products/{family}/items/{item}/barcodes`, `ProductBarcodeController`, `ProductBarcodeRequest`, `ProductBarcodeService`, `ProductBarcodePolicy`. Owner decisions: one item per UPC/GTIN, checked in both tables; Admin changes, Staff views. The main barcode is `product_item_gtin`; save barcodes through the service, which keeps it in step. The first UPC/GTIN of the item itself becomes the main one. A store code has no GTIN and can repeat on other items. Kinds are `unit` and `case` (`app/Enums/BarcodeKind.php`). Codes entered here have the source `portal` |
 | 12.3 | `[x]` | Portal barcode search | 2026-12-29 | `/portal/search`, `SearchController`, `app/Services/Catalog/PortalSearch.php`. A complete code is found in every form, or 4 digits or more of it. Also finds products and brands by name. Up to 25 results of each type |
 | 12.4 | `[x]` | Unit and feature tests | 2026-12-29 | `tests/Unit/Catalog/GtinNormalizerTest.php`, `tests/Feature/Portal/BarcodeManagementTest.php`, `tests/Feature/Portal/PortalSearchTest.php` |
-| 12.5 | `[ ]` | Decide if a case barcode finds the item in the product API | — | Needs owner decision with 15.1; the portal stores which barcodes are for a case |
+| 12.5 | `[x]` | Decide if a case barcode finds the item in the product API | 2026-12-29 | Owner decided: yes. The response says that the code is for a case. An item can have several barcodes |
 
 ## 13. Centralized Media Management
 
@@ -174,7 +174,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 13.4 | `[x]` | Decide the `brand_logo_img` migration approach | 2026-12-29 | The column is kept but not read, filled or changed. No existing data had to be moved. Chosen under the project rule that media is the single source; the owner can still change it. Use `Brand::logo()` in module 17 |
 | 13.5 | `[x]` | Upload, order and delete images in the portal | 2026-12-29 | `ProductFamilyImageController`, `ProductItemImageController`, `ImageService`, `ImageUploadRequest`, `resources/views/backend/products/images/`. Admin changes, Staff views. The first image is the main one. Drag-and-drop as in 7.5. Tests: `tests/Feature/Portal/ImageManagementTest.php` |
 | 13.6 | `[-]` | Choose storage disk and stable public URLs | — | Local public disk for now; addresses use `APP_URL` and stay the same when a product is renamed. Change with `MEDIA_DISK`. The production disk needs hosting details (25.1) |
-| 13.7 | `[ ]` | Decide if an item without images shows those of its family in the API | — | Needs owner decision with 15.1 |
+| 13.7 | `[x]` | Decide if an item without images shows those of its family in the API | 2026-12-29 | Not needed: item and family images are sent separately, so a website can choose |
 
 ## 14. API Client / Website Accounts
 
@@ -190,61 +190,61 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 15.1 | `[ ]` | Propose the full API contract | — | Authentication, URLs, versioning, JSON shape, limits; needs owner approval |
-| 15.2 | `[ ]` | Authentication middleware | — | Depends on 15.1. Header `Authorization: Bearer <key>`. Look the key up with `ApiKey::hash()`, refuse a cancelled key, and fill `last_used_at` |
-| 15.3 | `[ ]` | Check status and expiry on every request | — | Use `ApiClient::state()` |
-| 15.4 | `[ ]` | Rate limiting per account | — | — |
-| 15.5 | `[ ]` | Tests for missing, invalid, inactive and expired accounts | — | — |
+| 15.1 | `[x]` | Propose the full API contract | 2026-12-29 | Approved by the owner on 2026-12-29. `KNOWLEDGE_BASE.md` section 12. Also decided 12.5, 13.7, 16.7, 19.5 and 20.1 |
+| 15.2 | `[x]` | Authentication middleware | 2026-12-29 | `app/Http/Middleware/AuthenticateApiClient.php`. The `api` middleware group is in `bootstrap/app.php`. `last_used_at` is saved at most once a minute. Errors: `ApiException`, `ApiErrorRenderer` in `app/Exceptions/` |
+| 15.3 | `[x]` | Check status and expiry on every request | 2026-12-29 | In the same middleware, with `ApiClient::state()` |
+| 15.4 | `[x]` | Rate limiting per account | 2026-12-29 | 120 a minute per website, shared by its keys. Limiter `api` in `AppServiceProvider`, limit in `config/portal.php`. Uses `CACHE_STORE`, separate from the catalog cache switch of module 21 |
+| 15.5 | `[x]` | Tests for missing, invalid, inactive and expired accounts | 2026-12-29 | `tests/Feature/Api/ApiAccessTest.php` |
 
 ## 16. Product API
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 16.1 | `[ ]` | Single product, including UPC/GTIN lookup | — | Depends on modules 12 and 15 |
-| 16.2 | `[ ]` | Multiple products | — | Maximum batch size needs approval |
-| 16.3 | `[ ]` | All products, paginated | — | — |
-| 16.4 | `[ ]` | Response with family, item, department, category, brand and images | — | — |
-| 16.5 | `[ ]` | Hide draft and inactive records | — | — |
-| 16.6 | `[ ]` | Feature tests | — | — |
-| 16.7 | `[ ]` | Decide if products of an inactive brand are sent, and with or without the brand | — | Needs owner decision; the portal does not change products when their brand is made inactive |
+| 16.1 | `[x]` | Single product, including UPC/GTIN lookup | 2026-12-29 | `/api/v1/products/{code}`, `Api/V1/ProductController`, `PublishedCatalog::matchCodes()` |
+| 16.2 | `[x]` | Multiple products | 2026-12-29 | `?codes=` or `?ids=`, up to 100 |
+| 16.3 | `[x]` | All products, paginated | 2026-12-29 | 50 per page, up to 100. Filters for department, category and brand |
+| 16.4 | `[x]` | Response with family, item, department, category, brand and images | 2026-12-29 | `app/Http/Resources/Api/ProductResource.php` |
+| 16.5 | `[x]` | Hide draft and inactive records | 2026-12-29 | `app/Services/Catalog/PublishedCatalog.php`. Start every API query there |
+| 16.6 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Api/ProductApiTest.php` |
+| 16.7 | `[x]` | Decide if products of an inactive brand are sent, and with or without the brand | 2026-12-29 | Owner decided: sent, without the brand |
 
 ## 17. Brand API
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 17.1 | `[ ]` | Single brand | — | Depends on module 15 |
-| 17.2 | `[ ]` | Multiple records | — | — |
-| 17.3 | `[ ]` | All records, paginated | — | — |
-| 17.4 | `[ ]` | Feature tests | — | Active records only |
+| 17.1 | `[x]` | Single brand | 2026-12-29 | `/api/v1/brands/{id}`, `Api/V1/BrandController`, `BrandResource` |
+| 17.2 | `[x]` | Multiple records | 2026-12-29 | `?ids=`, up to 100 |
+| 17.3 | `[x]` | All records, paginated | 2026-12-29 | 50 per page, up to 100 |
+| 17.4 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Api/CatalogApiTest.php` |
 
 ## 18. Department API
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 18.1 | `[ ]` | Single department | — | Depends on module 15 |
-| 18.2 | `[ ]` | Multiple records | — | — |
-| 18.3 | `[ ]` | All records, paginated | — | — |
-| 18.4 | `[ ]` | Feature tests | — | Active records only |
+| 18.1 | `[x]` | Single department | 2026-12-29 | `/api/v1/departments/{id}`, `Api/V1/DepartmentController`, `DepartmentResource` |
+| 18.2 | `[x]` | Multiple records | 2026-12-29 | `?ids=`, up to 100 |
+| 18.3 | `[x]` | All records, paginated | 2026-12-29 | 50 per page, up to 100 |
+| 18.4 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Api/CatalogApiTest.php` |
 
 ## 19. Category API
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 19.1 | `[ ]` | Single category | — | Depends on module 15 |
-| 19.2 | `[ ]` | Multiple records | — | — |
-| 19.3 | `[ ]` | All records, paginated | — | — |
-| 19.4 | `[ ]` | Feature tests | — | Active records only |
-| 19.5 | `[ ]` | Decide if active subcategories of an inactive category or department are sent | — | Needs owner decision; the portal does not change subcategories when their parent is made inactive |
+| 19.1 | `[x]` | Single category | 2026-12-29 | `/api/v1/categories/{id}`, `Api/V1/CategoryController`, `CategoryResource` |
+| 19.2 | `[x]` | Multiple records | 2026-12-29 | `?ids=`, up to 100 |
+| 19.3 | `[x]` | All records, paginated | 2026-12-29 | 50 per page, up to 100 |
+| 19.4 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Api/CatalogApiTest.php` |
+| 19.5 | `[x]` | Decide if active subcategories of an inactive category or department are sent | 2026-12-29 | Owner decided: no. An inactive department or category also hides its subcategories and products |
 
 ## 20. API Request Logging
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 20.1 | `[ ]` | Propose log columns and retention period | — | Needs owner approval. Also decide if the log of a deleted client website is kept |
-| 20.2 | `[ ]` | Log every API request, including rejected ones | — | Never store secrets or authorization headers |
+| 20.1 | `[x]` | Propose log columns and retention period | 2026-12-29 | Owner decided: 90 days, also after a website is deleted. `KNOWLEDGE_BASE.md` section 12.6 |
+| 20.2 | `[x]` | Log every API request, including rejected ones | 2026-12-29 | `LogApiRequest`, `ApiRequestLog`, migration `2026_12_29_000620_create_api_request_logs_table.php`. Written after the response is sent. A key in the address is removed first |
 | 20.3 | `[ ]` | Portal log viewer with filters | — | — |
-| 20.4 | `[ ]` | Scheduled cleanup | — | Depends on 20.1 |
-| 20.5 | `[ ]` | Feature tests | — | — |
+| 20.4 | `[x]` | Scheduled cleanup | 2026-12-29 | `model:prune` daily in `routes/console.php`. The server must run the scheduler (README) |
+| 20.5 | `[-]` | Feature tests | — | `tests/Feature/Api/ApiRequestLogTest.php` covers logging and cleanup. The viewer (20.3) still needs tests |
 
 ## 21. Cache Management
 
@@ -381,3 +381,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 218 tests pass on a temporary MySQL 8.0 server; on SQLite 215 pass and the 3 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px.
 - The keys cannot be used yet, because there are no API endpoints. Existing databases need `php artisan migrate` and `php artisan db:seed`.
 - Next: the API contract (15.1), which needs owner approval.
+
+### 2026-12-29 — API for client websites
+- The owner approved the API contract. Completed modules 15 to 19, 20.1, 20.2, 20.4, 12.5 and 13.7.
+- All 284 tests pass on a temporary MySQL 8.0 server; on SQLite 281 pass and the 3 MySQL-only tests are skipped. Also checked with real requests to a running server on MySQL.
+- Existing databases need `php artisan migrate`. The server needs the Laravel scheduler for the log cleanup.
+- Next: the request log page in the portal (20.3).

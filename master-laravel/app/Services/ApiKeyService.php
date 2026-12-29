@@ -14,7 +14,7 @@ class ApiKeyService
      */
     public const MAX_WORKING_KEYS = 2;
 
-    private const PREFIX = 'lmp_';
+    public const PREFIX = 'lmp_';
 
     /**
      * Returns the key itself, which cannot be shown again later, or null when
