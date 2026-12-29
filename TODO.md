@@ -85,7 +85,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 5.1 | `[x]` | Install Spatie Laravel Permission | 2026-12-29 | `spatie/laravel-permission` 8.x; migration `2026_12_29_000100_create_permission_tables.php` |
 | 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. For departments, categories, brands and products, Admin has `catalog.manage` (add, edit, delete) and Staff has `catalog.view`. API client and settings permissions are proposed with their modules |
 | 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles, `users.manage`, `catalog.view` and `catalog.manage`, repeatable, and gives Admin and Staff their catalog access. Existing databases need `php artisan db:seed` again. Rest depends on 5.2 |
-| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
+| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
 
 ## 6. Database Architecture & Models
 
@@ -125,10 +125,11 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 9.1 | `[ ]` | List, search and pagination | — | Depends on modules 3, 5, 6 |
-| 9.2 | `[ ]` | Create, edit and activate | — | — |
-| 9.3 | `[ ]` | Brand logo through media library | — | Depends on 13.4 |
-| 9.4 | `[ ]` | Feature tests | — | — |
+| 9.1 | `[x]` | List, search and pagination | 2026-12-29 | `/portal/brands`, `BrandController`, `resources/views/backend/brands/`. Search by name or slug, status filter, rows per page as in 7.6. Sorted by name: the schema has no sort order for brands, so there is no drag-and-drop |
+| 9.2 | `[x]` | Create, edit and activate | 2026-12-29 | `BrandRequest`, `BrandPolicy`. An empty slug is made from the name. The website must start with http or https. The meaning of `brand_license` is not defined in the schema baseline; it is a free text field |
+| 9.3 | `[ ]` | Brand logo through media library | — | Depends on 13.1 to 13.4. Until then the portal does not show or change `brand_logo_img` |
+| 9.4 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/BrandManagementTest.php` |
+| 9.5 | `[x]` | Safe delete rules | 2026-12-29 | `BrandService`. Refused when product families exist; the database refuses it too |
 
 ## 10. Product Family Management
 
@@ -200,6 +201,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 16.4 | `[ ]` | Response with family, item, department, category, brand and images | — | — |
 | 16.5 | `[ ]` | Hide draft and inactive records | — | — |
 | 16.6 | `[ ]` | Feature tests | — | — |
+| 16.7 | `[ ]` | Decide if products of an inactive brand are sent, and with or without the brand | — | Needs owner decision; the portal does not change products when their brand is made inactive |
 
 ## 17. Brand API
 
@@ -338,3 +340,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed 7.5, 7.6, 8.5 and 8.6 for the department and category lists.
 - All 91 tests pass on a temporary MySQL 8.0 server; on SQLite 89 pass and the 2 MySQL-only tests are skipped. Checked in a browser with mouse, touch and keyboard.
 - Next: brand management (module 9).
+
+### 2026-12-29 — Brand management
+- Completed 9.1, 9.2, 9.4 and 9.5: brand list, add, edit and delete pages. The logo (9.3) waits for module 13.
+- All 101 tests pass on a temporary MySQL 8.0 server; on SQLite 99 pass and the 2 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px.
+- Added 16.7, an owner decision for the product API.
+- Next: product family management (module 10).
