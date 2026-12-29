@@ -256,7 +256,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 21.1 | `[x]` | Config default: disabled | 2026-12-29 | `portal.cache` in `config/portal.php`, `PORTAL_CACHE_ENABLED` in `.env` |
 | 21.2 | `[x]` | Portal switch stored in `options` | 2026-12-29 | `/portal/settings`, `SettingsController`, `resources/views/backend/settings/edit.blade.php`, `Option::values()` and `Option::store()` |
 | 21.3 | `[x]` | Catalog cache with safe invalidation | 2026-12-29 | `app/Services/Catalog/CatalogCache.php`, used by `Api/V1/ApiController::cached()` after the account checks. Rules: `KNOWLEDGE_BASE.md` section 9. `portal:prune-cache` deletes expired responses every hour |
-| 21.4 | `[x]` | Cache flush action | 2026-12-29 | Clear cache on the Settings page, shown when the cache is on |
+| 21.4 | `[x]` | Cache flush action | 2026-12-29 | Clear cache on the Settings page. Always shown, also when the cache is off (owner request) |
 | 21.5 | `[x]` | Tests for enable, disable, flush and stale data | 2026-12-29 | `tests/Feature/Api/CatalogCacheTest.php`, `tests/Feature/Portal/SettingsTest.php` |
 | 21.6 | `[x]` | Decide who may change settings and clear the cache | 2026-12-29 | Owner decided: Super Admin and Admin, not Staff. `settings.manage` in `RoleSeeder`. Existing databases need `php artisan db:seed` |
 
@@ -266,9 +266,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 |---|---|---|---|---|
 | 22.1 | `[x]` | Keep the application timezone in UTC | 2026-12-29 | Laravel default, `config/app.php`; `php artisan about` shows UTC |
 | 22.2 | `[x]` | Config default for display: `America/Chicago` | 2026-12-29 | `portal.timezone` in `config/portal.php`, `PORTAL_TIMEZONE` in `.env` |
-| 22.3 | `[ ]` | Portal setting stored in `options` | — | Depends on 6.5 |
-| 22.4 | `[-]` | Convert dates only for display | — | `<x-backend::datetime>` shows UTC dates in the portal timezone; use it for every date |
-| 22.5 | `[ ]` | Tests including daylight saving changes | — | — |
+| 22.3 | `[x]` | Portal setting stored in `options` | 2026-12-29 | Timezone card on `/portal/settings`, `app/Support/PortalTimezone.php`, `TimezoneRequest`. Same access as the cache switch (`settings.manage`). Rules: `KNOWLEDGE_BASE.md` section 10 |
+| 22.4 | `[x]` | Convert dates only for display | 2026-12-29 | `<x-backend::datetime>` shows UTC dates in the portal timezone; use it for every date. Calendar days (access dates, log filter) use the same timezone through `ApiClient::today()` and `PortalDay` |
+| 22.5 | `[x]` | Tests including daylight saving changes | 2026-12-29 | `tests/Feature/Portal/TimezoneTest.php` |
 
 ## 23. Seeders & Demo Data
 
@@ -421,3 +421,14 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 351 tests pass on a temporary MySQL 8.0 server; on SQLite 348 pass and the 3 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px, and with real API requests on MySQL.
 - No new migrations. Existing databases need `php artisan db:seed` to give Admin access to the Settings page.
 - Next: the timezone setting on the same page (module 22).
+
+### 2026-12-29 — Clear cache button always shown
+- Changed 21.4: the button was hidden while the cache was off. No database changes.
+- On SQLite 349 of the 352 tests pass and the 3 MySQL-only tests are skipped. Checked in a browser.
+- Next: the timezone setting (module 22).
+
+### 2026-12-29 — Timezone setting
+- Completed module 22: the portal timezone is chosen on the Settings page and stored in `options`.
+- All 371 tests pass on a temporary MySQL 8.0 server; on SQLite 368 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px.
+- No migrations and no new permissions.
+- Next: the dashboard numbers (3.8).

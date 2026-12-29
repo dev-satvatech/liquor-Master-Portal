@@ -9,6 +9,7 @@ use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\User;
 use App\Services\Catalog\CatalogCache;
+use App\Support\PortalTimezone;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -29,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // One instance, because it remembers that a transaction has changed the catalog.
         $this->app->singleton(CatalogCache::class);
+
+        // One instance per request, because it remembers the saved timezone.
+        $this->app->scoped(PortalTimezone::class);
     }
 
     /**

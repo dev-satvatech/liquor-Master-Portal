@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ApiClientState;
 use App\Enums\ApiClientStatus;
+use App\Support\PortalTimezone;
 use Database\Factories\ApiClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,7 +27,7 @@ class ApiClient extends Model
      */
     public static function today(): string
     {
-        return now(config('portal.timezone'))->toDateString();
+        return now(app(PortalTimezone::class)->name())->toDateString();
     }
 
     public function state(): ApiClientState

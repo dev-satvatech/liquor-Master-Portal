@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\ApiClientRequest;
 use App\Models\ApiClient;
 use App\Support\PerPage;
+use App\Support\PortalTimezone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,9 +33,9 @@ class ApiClientController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(PortalTimezone $timezone): View
     {
-        $today = now(config('portal.timezone'));
+        $today = now($timezone->name());
 
         return view('backend.api-clients.create', [
             'startsOn' => $today->toDateString(),

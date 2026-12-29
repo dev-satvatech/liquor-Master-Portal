@@ -21,7 +21,9 @@ return [
     | Display timezone
     |--------------------------------------------------------------------------
     |
-    | Used only to show dates in the portal. The database always stores UTC.
+    | Counts until a timezone is saved on the Settings page. Used to show dates
+    | and for calendar days, such as the access dates of client websites. The
+    | database always stores UTC. Read it with App\Support\PortalTimezone.
     |
     */
 
