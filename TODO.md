@@ -256,7 +256,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 21.1 | `[x]` | Config default: disabled | 2026-12-29 | `portal.cache` in `config/portal.php`, `PORTAL_CACHE_ENABLED` in `.env` |
 | 21.2 | `[x]` | Portal switch stored in `options` | 2026-12-29 | `/portal/settings`, `SettingsController`, `resources/views/backend/settings/edit.blade.php`, `Option::values()` and `Option::store()` |
 | 21.3 | `[x]` | Catalog cache with safe invalidation | 2026-12-29 | `app/Services/Catalog/CatalogCache.php`, used by `Api/V1/ApiController::cached()` after the account checks. Rules: `KNOWLEDGE_BASE.md` section 9. `portal:prune-cache` deletes expired responses every hour |
-| 21.4 | `[x]` | Cache flush action | 2026-12-29 | Clear cache on the Settings page, shown when the cache is on |
+| 21.4 | `[x]` | Cache flush action | 2026-12-29 | Clear cache on the Settings page. Always shown, also when the cache is off (owner request) |
 | 21.5 | `[x]` | Tests for enable, disable, flush and stale data | 2026-12-29 | `tests/Feature/Api/CatalogCacheTest.php`, `tests/Feature/Portal/SettingsTest.php` |
 | 21.6 | `[x]` | Decide who may change settings and clear the cache | 2026-12-29 | Owner decided: Super Admin and Admin, not Staff. `settings.manage` in `RoleSeeder`. Existing databases need `php artisan db:seed` |
 
@@ -421,3 +421,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 351 tests pass on a temporary MySQL 8.0 server; on SQLite 348 pass and the 3 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px, and with real API requests on MySQL.
 - No new migrations. Existing databases need `php artisan db:seed` to give Admin access to the Settings page.
 - Next: the timezone setting on the same page (module 22).
+
+### 2026-12-29 — Clear cache button always shown
+- Changed 21.4: the button was hidden while the cache was off. No database changes.
+- On SQLite 349 of the 352 tests pass and the 3 MySQL-only tests are skipped. Checked in a browser.
+- Next: the timezone setting (module 22).

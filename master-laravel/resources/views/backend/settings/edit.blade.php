@@ -14,17 +14,15 @@
         </form>
     </section>
 
-    @if ($cacheEnabled)
-        <section class="card" aria-labelledby="clear-cache-title">
-            <div>
-                <h2 class="card__title" id="clear-cache-title">Clear the cache</h2>
-                <p class="card__sub">Only needed when the catalog was changed outside the portal, such as directly in the database. The next requests are answered from the database.</p>
-            </div>
-            <form method="post" action="{{ route('portal.settings.cache.clear') }}">
-                @csrf
-                @method('delete')
-                <x-backend::button variant="secondary">Clear cache</x-backend::button>
-            </form>
-        </section>
-    @endif
+    <section class="card" aria-labelledby="clear-cache-title">
+        <div>
+            <h2 class="card__title" id="clear-cache-title">Clear the cache</h2>
+            <p class="card__sub">Only needed when the catalog was changed outside the portal, such as directly in the database. The next requests are answered from the database.@unless ($cacheEnabled) The cache is off now, so nothing is kept.@endunless</p>
+        </div>
+        <form method="post" action="{{ route('portal.settings.cache.clear') }}">
+            @csrf
+            @method('delete')
+            <x-backend::button variant="secondary">Clear cache</x-backend::button>
+        </form>
+    </section>
 </x-backend::layouts.app>

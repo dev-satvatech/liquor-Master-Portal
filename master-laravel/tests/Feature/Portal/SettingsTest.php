@@ -45,11 +45,11 @@ class SettingsTest extends TestCase
     {
         $this->signIn($role);
         $this->get('/portal')->assertSee(route('portal.settings.edit'));
-        $this->get('/portal/settings')->assertOk()->assertDontSee('Clear cache');
+        $this->get('/portal/settings')->assertOk()->assertSee('Clear cache')->assertSee('The cache is off now');
 
         $this->put('/portal/settings', ['cache_enabled' => '1'])->assertRedirect('/portal/settings');
         $this->assertTrue(app(CatalogCache::class)->isEnabled());
-        $this->get('/portal/settings')->assertSee('The settings were saved.')->assertSee('Clear cache');
+        $this->get('/portal/settings')->assertSee('The settings were saved.')->assertSee('Clear cache')->assertDontSee('The cache is off now');
 
         $this->put('/portal/settings', ['cache_enabled' => '0'])->assertRedirect('/portal/settings');
         $this->assertFalse(app(CatalogCache::class)->isEnabled());
@@ -77,6 +77,15 @@ class SettingsTest extends TestCase
 
         $this->assertTrue($cache->isEnabled());
         $this->assertSame('new', $cache->remember(['key'], fn (): string => 'new'));
+    }
+
+    public function test_clearing_the_cache_while_it_is_off_does_not_turn_it_on(): void
+    {
+        $this->signIn();
+
+        $this->delete('/portal/settings/cache')->assertRedirect('/portal/settings')->assertSessionHas('status', 'The cache was cleared.');
+
+        $this->assertFalse(app(CatalogCache::class)->isEnabled());
     }
 
     private function signIn(PortalRole $role = PortalRole::Admin): void
