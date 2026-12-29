@@ -1,0 +1,210 @@
+<?php
+
+namespace Tests\Feature\Portal;
+
+use App\Enums\PortalRole;
+use App\Models\ProductBarcode;
+use App\Models\ProductFamily;
+use App\Models\ProductItem;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+/**
+ * The product page and its background requests. The rules for the data itself
+ * are tested with the product families, items and images.
+ */
+class ProductPageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private ProductFamily $family;
+
+    private ProductItem $small;
+
+    private ProductItem $large;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
+        $this->family = ProductFamily::factory()->create(['product_family_name' => 'Rye & Co', 'product_family_slug' => 'rye-and-co']);
+        $pack = ['product_item_single_volume' => 12, 'product_item_single_volume_unit' => 'oz', 'product_item_volume_unit' => 'oz', 'product_item_web_title' => null];
+        $this->large = ProductItem::factory()->for($this->family, 'family')->create(['product_item_pack_count' => 8, 'product_item_volume' => 96, 'product_item_sort_order' => 20] + $pack);
+        $this->small = ProductItem::factory()->for($this->family, 'family')->create(['product_item_pack_count' => 4, 'product_item_volume' => 48, 'product_item_sort_order' => 10] + $pack);
+    }
+
+    public function test_only_users_who_may_view_the_catalog_can_open_it(): void
+    {
+        $this->get($this->url())->assertRedirect('/portal/login');
+        $this->putJson($this->url(), $this->familyData())->assertUnauthorized();
+
+        $this->actingAs(User::factory()->portal()->create());
+        Role::findByName(PortalRole::Staff->value)->syncPermissions([]);
+        $this->get($this->url())->assertForbidden();
+    }
+
+    public function test_it_shows_the_product_with_its_sizes_in_order(): void
+    {
+        ProductBarcode::factory()->for($this->small, 'item')->create(['product_barcode_code_raw' => '012345678905', 'product_barcode_gtin14' => '00012345678905']);
+        ProductItem::factory()->create(['product_item_web_title' => 'Item of another product']);
+        $this->actingAsAdmin();
+
+        $this->get('/portal/products')->assertSee($this->url());
+        $this->get($this->url())->assertOk()
+            ->assertSee('Rye &amp; Co', false)
+            ->assertSeeInOrder(['4-pack · 12 oz', '00012345678905', '8-pack · 12 oz', 'None yet'])
+            ->assertSee('Save changes')->assertSee('Save this size')->assertSee('Add images')
+            ->assertDontSee('Item of another product');
+    }
+
+    public function test_the_number_of_queries_does_not_grow_with_the_sizes(): void
+    {
+        $this->actingAsAdmin();
+        $count = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get($this->url())->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+
+        $count();
+        $before = $count();
+        ProductItem::factory()->count(5)->for($this->family, 'family')->create();
+        $this->assertSame($before, $count());
+    }
+
+    public function test_staff_see_it_without_the_means_to_change(): void
+    {
+        $this->actingAs(User::factory()->portal()->create());
+
+        $this->get($this->url())->assertOk()->assertSee('4-pack · 12 oz')->assertSee('<fieldset class="fields fields--content" disabled', false)
+            ->assertDontSee('Save changes')->assertDontSee('Save this size')->assertDontSee('Add images')
+            ->assertDontSee('Add size')->assertDontSee('Delete product');
+        $this->putJson($this->url(), $this->familyData())->assertForbidden();
+        $this->putJson($this->url($this->small), $this->itemData())->assertForbidden();
+        $this->postJson($this->url().'/images', ['images' => [$this->image()]])->assertForbidden();
+    }
+
+    public function test_the_product_is_saved_in_the_background(): void
+    {
+        $this->actingAsAdmin();
+
+        $response = $this->putJson($this->url(), $this->familyData(['product_family_name' => ' New <b>name</b> ', 'product_family_status' => 'published', 'product_family_slug' => '']))
+            ->assertOk()
+            ->assertJsonPath('message', 'New <b>name</b> was saved.')
+            ->assertJsonPath('values.product_family_name', 'New <b>name</b>')
+            ->assertJsonPath('values.product_family_slug', 'rye-and-co')
+            ->assertJsonPath('values.product_family_status', 'published');
+
+        $head = $response->json('fragments.head');
+        $this->assertStringContainsString('New &lt;b&gt;name&lt;/b&gt;', $head);
+        $this->assertStringContainsString('Published', $head);
+        $this->assertStringContainsString('New &lt;b&gt;name', $response->json("fragments.size-{$this->small->product_item_id}-summary"));
+        $this->assertDatabaseHas('product_families', ['product_family_name' => 'New <b>name</b>', 'product_family_status' => 'published']);
+    }
+
+    public function test_errors_are_returned_by_field_and_nothing_is_saved(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->putJson($this->url(), $this->familyData(['product_family_name' => '', 'product_family_slug' => 'Not a slug']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['product_family_name', 'product_family_slug']);
+        $this->putJson($this->url($this->small), $this->itemData(['product_item_volume' => 50]))
+            ->assertUnprocessable()->assertJsonValidationErrors('product_item_volume');
+        $this->assertDatabaseHas('product_families', ['product_family_name' => 'Rye & Co']);
+        $this->assertDatabaseHas('product_items', ['product_item_id' => $this->small->product_item_id, 'product_item_volume' => 48]);
+    }
+
+    public function test_a_size_is_saved_in_the_background_and_keeps_its_extra_details(): void
+    {
+        $this->actingAsAdmin();
+        $this->small->addMeta('flavor', 'Oak');
+
+        $response = $this->putJson($this->url($this->small), $this->itemData([
+            'product_item_pack_count' => 6, 'product_item_volume' => '', 'product_item_status' => 'published', 'product_item_sort_order' => 30, 'keep_meta' => 1,
+        ]))->assertOk()
+            ->assertJsonPath('message', '6-pack · 12 oz was saved.')
+            ->assertJsonPath('values.product_item_volume', '72.00')
+            ->assertJsonPath('order', [$this->large->product_item_id, $this->small->product_item_id]);
+
+        $this->assertStringContainsString('Published', $response->json("fragments.size-{$this->small->product_item_id}-summary"));
+        $this->assertDatabaseHas('product_item_meta', ['product_item_id' => $this->small->product_item_id, 'product_item_meta_key' => 'flavor']);
+    }
+
+    public function test_images_are_added_and_deleted_in_the_background(): void
+    {
+        $this->actingAsAdmin();
+        $size = "size-{$this->small->product_item_id}-images";
+        $text = 'This is the image of a size';
+
+        $response = $this->postJson($this->url($this->small).'/images', ['images' => [$this->image('can.jpg')]])->assertOk()
+            ->assertJsonPath('message', 'The image was added.');
+        $this->assertStringContainsString('can.jpg', $response->json("fragments.{$size}"));
+        // The product has no images of its own, so it shows the one of the size.
+        $this->assertStringContainsString($text, $response->json('fragments.images'));
+
+        $response = $this->postJson($this->url().'/images', ['images' => [$this->image('own.jpg')]])->assertOk();
+        $this->assertStringContainsString('own.jpg', $response->json('fragments.images'));
+        $this->assertStringNotContainsString($text, $response->json('fragments.images'));
+
+        $response = $this->deleteJson($this->url().'/images/'.$this->family->images()->sole()->id)->assertOk()->assertJsonPath('message', 'own.jpg was deleted.');
+        $this->assertStringContainsString($text, $response->json('fragments.images'));
+        $response = $this->deleteJson($this->url($this->small).'/images/'.$this->small->images()->sole()->id)->assertOk();
+        $this->assertStringNotContainsString('can.jpg', $response->json("fragments.{$size}").$response->json('fragments.images'));
+
+        $this->postJson($this->url().'/images', ['images' => [UploadedFile::fake()->create('notes.pdf', 5)]])
+            ->assertUnprocessable()->assertJsonValidationErrors('images.0');
+        $this->assertDatabaseCount('media', 0);
+    }
+
+    public function test_the_edit_address_leads_to_the_product_page(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->get($this->url().'/edit')->assertRedirect($this->url());
+    }
+
+    private function actingAsAdmin(): void
+    {
+        $this->actingAs(User::factory()->portal(PortalRole::Admin)->create());
+    }
+
+    private function url(?ProductItem $item = null): string
+    {
+        return "/portal/products/{$this->family->product_family_id}".($item ? "/items/{$item->product_item_id}" : '');
+    }
+
+    private function image(string $name = 'bottle.jpg'): UploadedFile
+    {
+        return UploadedFile::fake()->image($name, 40, 60);
+    }
+
+    /**
+     * @param  array<string, mixed>  $changes
+     * @return array<string, mixed>
+     */
+    private function familyData(array $changes = []): array
+    {
+        return $changes + $this->family->only([
+            'department_id', 'category_id', 'brand_id', 'product_family_name', 'product_family_slug',
+            'product_family_description', 'product_family_tasting_notes', 'product_family_status',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $changes
+     * @return array<string, mixed>
+     */
+    private function itemData(array $changes = []): array
+    {
+        return $changes + collect($this->small->refresh()->toArray())
+            ->except(['product_item_id', 'product_family_id', 'product_item_gtin', 'product_item_created_at', 'product_item_updated_at'])->all();
+    }
+}

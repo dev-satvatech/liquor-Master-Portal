@@ -17,13 +17,16 @@ class ProductItemService
      * Adds or changes an item together with its extra details.
      *
      * @param  array<string, mixed>  $attributes
-     * @param  array<int, array{key: string, type: string, value: string}>  $meta  every extra detail of the item
+     * @param  array<int, array{key: string, type: string, value: string}>|null  $meta  every extra detail of the item, or null to keep them
      */
-    public function save(ProductItem $item, array $attributes, array $meta): ProductItem
+    public function save(ProductItem $item, array $attributes, ?array $meta): ProductItem
     {
         return DB::transaction(function () use ($item, $attributes, $meta): ProductItem {
             $item->fill($attributes)->save();
-            $this->replaceMeta($item, $meta);
+
+            if ($meta !== null) {
+                $this->replaceMeta($item, $meta);
+            }
 
             return $item;
         });

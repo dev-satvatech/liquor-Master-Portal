@@ -11,6 +11,7 @@ use App\Models\ProductItem;
 use App\Models\ProductItemMeta;
 use App\Services\ProductItemService;
 use App\Support\PerPage;
+use App\Support\ProductPage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -59,9 +60,16 @@ class ProductItemController extends Controller
         ]);
     }
 
-    public function update(ProductItemRequest $request, ProductFamily $family, ProductItem $item): RedirectResponse
+    /**
+     * Called without a page reload by the product page.
+     */
+    public function update(ProductItemRequest $request, ProductFamily $family, ProductItem $item): JsonResponse|RedirectResponse
     {
         $this->items->save($item, $request->itemAttributes(), $request->meta());
+
+        if ($request->expectsJson()) {
+            return response()->json(ProductPage::itemSaved($family, $item, array_keys($request->itemAttributes())));
+        }
 
         return $this->toList($family, "{$item->title()} was saved.");
     }

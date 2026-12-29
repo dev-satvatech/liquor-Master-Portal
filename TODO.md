@@ -141,6 +141,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 10.4 | `[x]` | Multiple images per family | 2026-12-29 | `/portal/products/{family}/images`, see 13.5 |
 | 10.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/ProductFamilyManagementTest.php` |
 | 10.6 | `[x]` | Safe delete rules | 2026-12-29 | `ProductFamilyService`. Refused when items exist; the database refuses it too |
+| 10.7 | `[x]` | Single product page with sizes | 2026-12-29 | `/portal/products/{family}`, `resources/views/backend/products/show.blade.php` and `show/`, `app/Support/ProductPage.php`, `public/js/product-page.js`. Follows the owner's screenshot. Replaces the earlier edit page; `/edit` redirects to it. The product, each size and the images are saved without a page reload, through the existing routes. Staff see it read-only. Not in the database and left out: reviews, "View on website", and the blurred parts of the screenshot. Add to cart belongs to a customer page, which is not in scope. Tests: `tests/Feature/Portal/ProductPageTest.php` |
+| 10.8 | `[ ]` | Decide if descriptions can have formatting | — | The screenshot has a text editor with headings, bold and lists. Descriptions are plain text now, and the approved API sends them as plain text (`KNOWLEDGE_BASE.md` section 12.4) |
 
 ## 11. Product Item Management
 
@@ -152,7 +154,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 11.4 | `[x]` | Multiple images per item | 2026-12-29 | `/portal/products/{family}/items/{item}/images`, see 13.5 |
 | 11.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/ProductItemManagementTest.php` |
 | 11.6 | `[x]` | Delete rules | 2026-12-29 | Deleting an item also deletes its barcodes and extra details; the page says so first |
-| 11.7 | `[ ]` | Read-only item page for Staff | — | Staff see the list columns only; origin, type and extra details are on the edit page, which needs `catalog.manage` |
+| 11.7 | `[-]` | Read-only item page for Staff | — | Staff see every field on the product page (10.7), except the extra details, which are on the item edit page and need `catalog.manage` |
 
 ## 12. Barcode / UPC Management
 
@@ -393,4 +395,10 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed 23.2 to 23.4: a repeatable product seeder with product families, items, barcodes and extra details. Added 23.5 for sample images.
 - All 289 tests pass on a temporary MySQL 8.0 server; on SQLite 286 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL.
 - Sample products are published, so client websites receive them wherever they are added.
+- Next: the request log page in the portal (20.3).
+
+### 2026-12-29 — Single product page
+- Completed 10.7: one page with the content, images and sizes of a product, saved without page reloads.
+- All 298 tests: on SQLite 295 pass and the 3 MySQL-only tests are skipped. MySQL was not available in this session. Checked in a browser at 1640px, 1440px, 820px, 390px and 320px, as Admin and as Staff.
+- No database changes. Added 10.8, an owner decision about formatted descriptions.
 - Next: the request log page in the portal (20.3).

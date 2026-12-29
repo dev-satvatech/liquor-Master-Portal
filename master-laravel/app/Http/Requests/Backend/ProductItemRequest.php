@@ -47,6 +47,8 @@ class ProductItemRequest extends FormRequest
             'product_item_thc_mg' => ['present', 'nullable', 'numeric', 'decimal:0,2', 'between:0,99999.99'],
             'product_item_age_years' => ['present', 'nullable', 'integer', 'between:0,65535'],
             ...array_fill_keys(array_map(fn (string $field): string => "product_item_{$field}", self::TEXT_FIELDS), ['present', 'nullable', 'string', 'max:100']),
+            // Sent by the product page, which does not show the extra details.
+            'keep_meta' => ['boolean'],
             'meta' => ['array', 'max:'.self::MAX_META],
             'meta.*' => ['array'],
             'meta.*.key' => ['required', 'string', 'max:100', 'regex:/\A[a-z0-9]+(_[a-z0-9]+)*\z/'],
@@ -81,15 +83,15 @@ class ProductItemRequest extends FormRequest
      */
     public function itemAttributes(): array
     {
-        return Arr::except($this->validated(), 'meta');
+        return Arr::except($this->validated(), ['meta', 'keep_meta']);
     }
 
     /**
-     * @return array<int, array{key: string, type: string, value: string}>
+     * @return array<int, array{key: string, type: string, value: string}>|null null keeps the stored extra details
      */
-    public function meta(): array
+    public function meta(): ?array
     {
-        return $this->validated('meta', []);
+        return $this->boolean('keep_meta') ? null : $this->validated('meta', []);
     }
 
     /**

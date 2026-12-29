@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{{ asset('css/fonts.css') }}?v={{ filemtime(public_path('css/fonts.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/backend.css') }}?v={{ filemtime(public_path('css/backend.css')) }}">
     <script src="{{ asset('js/backend.js') }}?v={{ filemtime(public_path('js/backend.js')) }}" defer></script>
+    @stack('scripts')
 </head>
 <body>
     {{ $slot }}

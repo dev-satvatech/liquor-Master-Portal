@@ -11,8 +11,10 @@ use App\Models\ProductFamily;
 use App\Services\ProductFamilyService;
 use App\Support\CategoryTree;
 use App\Support\PerPage;
+use App\Support\ProductPage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -46,14 +48,24 @@ class ProductFamilyController extends Controller
         return redirect()->route('portal.products.index')->with('status', "{$family->product_family_name} was added.");
     }
 
-    public function edit(ProductFamily $family): View
+    /**
+     * The product with its sizes. Users who may not change it see the same page without the buttons.
+     */
+    public function show(ProductFamily $family): View
     {
-        return view('backend.products.edit', ['family' => $family->loadCount(['items', 'images']), ...$this->choices()]);
+        return view('backend.products.show', ['family' => ProductPage::load($family), ...$this->choices()]);
     }
 
-    public function update(ProductFamilyRequest $request, ProductFamily $family): RedirectResponse
+    /**
+     * Called without a page reload by the product page.
+     */
+    public function update(ProductFamilyRequest $request, ProductFamily $family): JsonResponse|RedirectResponse
     {
         $this->families->save($family, $request->validated());
+
+        if ($request->expectsJson()) {
+            return response()->json(ProductPage::familySaved($family, array_keys($request->validated())));
+        }
 
         return redirect()->route('portal.products.index')->with('status', "{$family->product_family_name} was saved.");
     }
@@ -61,7 +73,7 @@ class ProductFamilyController extends Controller
     public function destroy(ProductFamily $family): RedirectResponse
     {
         if (! $this->families->delete($family)) {
-            return redirect()->route('portal.products.edit', $family)
+            return redirect()->route('portal.products.show', $family)
                 ->with('error', "{$family->product_family_name} was not deleted because it still has items.");
         }
 

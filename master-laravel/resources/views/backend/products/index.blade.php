@@ -44,7 +44,7 @@
                                 <td data-label="Images" class="col-thumb"><a class="thumb-link" href="{{ route('portal.products.images.index', $family) }}" aria-label="Images of {{ $family->product_family_name }} ({{ $family->images_count }})"><x-backend::thumb :media="$family->mainImage" /><span>{{ $family->images_count }}</span></a></td>
                                 <td data-label="Name">
                                     <span class="cell-stack">
-                                        <span class="cell-strong">{{ $family->product_family_name }}</span>
+                                        <a class="cell-strong" href="{{ route('portal.products.show', $family) }}">{{ $family->product_family_name }}</a>
                                         <small>{{ $family->product_family_slug }}</small>
                                     </span>
                                 </td>
@@ -55,7 +55,7 @@
                                 <td data-label="Status"><x-backend::status :tone="$family->product_family_status === ProductStatus::Published ? 'success' : 'neutral'">{{ $family->product_family_status->name }}</x-backend::status></td>
                                 <td class="col-action">
                                     @can('update', $family)
-                                        <div class="actions"><x-backend::button variant="secondary" size="sm" :href="route('portal.products.edit', $family)" :aria-label="'Edit '.$family->product_family_name">Edit</x-backend::button></div>
+                                        <div class="actions"><x-backend::button variant="secondary" size="sm" :href="route('portal.products.show', $family)" :aria-label="'Edit '.$family->product_family_name">Edit</x-backend::button></div>
                                     @endcan
                                 </td>
                             </tr>
