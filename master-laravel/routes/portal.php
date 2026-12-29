@@ -74,6 +74,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::get('search', SearchController::class)->can('viewAny', ProductItem::class)->name('search');
 
         Route::get('departments', [DepartmentController::class, 'index'])->can('viewAny', Department::class)->name('departments.index');
+        Route::get('departments/suggestions', [DepartmentController::class, 'suggestions'])->can('viewAny', Department::class)->name('departments.suggestions');
         Route::get('departments/create', [DepartmentController::class, 'create'])->can('create', Department::class)->name('departments.create');
         Route::post('departments', [DepartmentController::class, 'store'])->can('create', Department::class)->name('departments.store');
         Route::get('departments/{department}/edit', [DepartmentController::class, 'edit'])->can('update', 'department')->name('departments.edit');
@@ -82,6 +83,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::delete('departments/{department}', [DepartmentController::class, 'destroy'])->can('delete', 'department')->name('departments.destroy');
 
         Route::get('categories', [CategoryController::class, 'index'])->can('viewAny', Category::class)->name('categories.index');
+        Route::get('categories/suggestions', [CategoryController::class, 'suggestions'])->can('viewAny', Category::class)->name('categories.suggestions');
         Route::get('categories/create', [CategoryController::class, 'create'])->can('create', Category::class)->name('categories.create');
         Route::post('categories', [CategoryController::class, 'store'])->can('create', Category::class)->name('categories.store');
         Route::get('categories/{category}/edit', [CategoryController::class, 'edit'])->can('update', 'category')->name('categories.edit');
@@ -90,6 +92,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->can('delete', 'category')->name('categories.destroy');
 
         Route::get('brands', [BrandController::class, 'index'])->can('viewAny', Brand::class)->name('brands.index');
+        Route::get('brands/suggestions', [BrandController::class, 'suggestions'])->can('viewAny', Brand::class)->name('brands.suggestions');
         Route::get('brands/create', [BrandController::class, 'create'])->can('create', Brand::class)->name('brands.create');
         Route::post('brands', [BrandController::class, 'store'])->can('create', Brand::class)->name('brands.store');
         Route::get('brands/{brand}/edit', [BrandController::class, 'edit'])->can('update', 'brand')->name('brands.edit');
@@ -97,6 +100,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::delete('brands/{brand}', [BrandController::class, 'destroy'])->can('delete', 'brand')->name('brands.destroy');
 
         Route::get('products', [ProductFamilyController::class, 'index'])->can('viewAny', ProductFamily::class)->name('products.index');
+        Route::get('products/suggestions', [ProductFamilyController::class, 'suggestions'])->can('viewAny', ProductFamily::class)->name('products.suggestions');
         Route::get('products/create', [ProductFamilyController::class, 'create'])->can('create', ProductFamily::class)->name('products.create');
         Route::post('products', [ProductFamilyController::class, 'store'])->can('create', ProductFamily::class)->name('products.store');
         Route::get('products/{family}', [ProductFamilyController::class, 'show'])->can('viewAny', ProductFamily::class)->name('products.show');
@@ -142,6 +146,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
 
         Route::prefix('api-clients')->name('api-clients.')->scopeBindings()->group(function (): void {
             Route::get('/', [ApiClientController::class, 'index'])->can('viewAny', ApiClient::class)->name('index');
+            Route::get('suggestions', [ApiClientController::class, 'suggestions'])->can('viewAny', ApiClient::class)->name('suggestions');
             Route::get('create', [ApiClientController::class, 'create'])->can('create', ApiClient::class)->name('create');
             Route::post('/', [ApiClientController::class, 'store'])->can('create', ApiClient::class)->name('store');
             Route::get('{client}/edit', [ApiClientController::class, 'edit'])->can('update', 'client')->name('edit');
@@ -153,7 +158,8 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
             Route::delete('{client}/keys/{key}', [ApiKeyController::class, 'destroy'])->can('update', 'client')->name('keys.destroy');
         });
 
-        Route::get('api-logs', ApiRequestLogController::class)->can('viewAny', ApiRequestLog::class)->name('api-logs.index');
+        Route::get('api-logs', [ApiRequestLogController::class, 'index'])->can('viewAny', ApiRequestLog::class)->name('api-logs.index');
+        Route::get('api-logs/suggestions', [ApiRequestLogController::class, 'suggestions'])->can('viewAny', ApiRequestLog::class)->name('api-logs.suggestions');
 
         Route::middleware(Authorize::using(PortalPermission::ManageSettings))->prefix('settings')->name('settings.')->group(function (): void {
             Route::get('/', [SettingsController::class, 'edit'])->name('edit');
@@ -162,8 +168,10 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
             Route::delete('cache', [SettingsController::class, 'clearCache'])->name('cache.clear');
         });
 
-        Route::get('users/sign-ins', LoginLogController::class)->can('viewAny', User::class)->name('users.sign-ins');
+        Route::get('users/sign-ins', [LoginLogController::class, 'index'])->can('viewAny', User::class)->name('users.sign-ins');
+        Route::get('users/sign-ins/suggestions', [LoginLogController::class, 'suggestions'])->can('viewAny', User::class)->name('users.sign-ins.suggestions');
         Route::get('users', [UserController::class, 'index'])->can('viewAny', User::class)->name('users.index');
+        Route::get('users/suggestions', [UserController::class, 'suggestions'])->can('viewAny', User::class)->name('users.suggestions');
         Route::get('users/create', [UserController::class, 'create'])->can('create', User::class)->name('users.create');
         Route::post('users', [UserController::class, 'store'])->can('create', User::class)->name('users.store');
         Route::get('users/{user}/edit', [UserController::class, 'edit'])->can('update', 'user')->name('users.edit');

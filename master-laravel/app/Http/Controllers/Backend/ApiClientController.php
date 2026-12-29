@@ -3,36 +3,39 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Enums\ApiClientState;
+use App\Http\Controllers\Backend\Concerns\RespondsWithLists;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\ApiClientRequest;
+use App\Http\Requests\Backend\Lists\ApiClientListRequest;
 use App\Models\ApiClient;
 use App\Support\PerPage;
 use App\Support\PortalTimezone;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Crypt;
 
 class ApiClientController extends Controller
 {
-    public function index(Request $request): View
-    {
-        $search = $request->string('q')->trim()->toString();
-        $status = $request->string('status')->toString();
-        $state = ApiClientState::tryFrom($status);
+    use RespondsWithLists;
 
-        return view('backend.api-clients.index', [
-            'clients' => ApiClient::query()
+    public function index(ApiClientListRequest $request): View|JsonResponse
+    {
+        return $this->listResponse($request, 'backend.api-clients.index', 'backend.api-clients._results', [
+            'clients' => $this->filtered($request)
                 ->withCount('workingKeys')
-                ->when($search !== '', fn ($query) => $query->whereAny(['name', 'website_url', 'contact_name', 'contact_email'], 'like', "%{$search}%"))
-                ->when($state, fn ($query) => $query->inState($state))
-                ->when($status === ApiClient::ENDING_SOON, fn ($query) => $query->endingSoon())
                 ->orderBy('name')
                 ->orderBy('id')
                 ->paginate(PerPage::from($request))
                 ->withQueryString(),
         ]);
+    }
+
+    public function suggestions(ApiClientListRequest $request): JsonResponse
+    {
+        return $this->suggestionsResponse($this->filtered($request), 'name', $request->search(), fn (ApiClient $apiClient): ?string => parse_url($apiClient->website_url, PHP_URL_HOST) ?: $apiClient->website_url);
     }
 
     public function create(PortalTimezone $timezone): View
@@ -85,5 +88,23 @@ class ApiClientController extends Controller
         $client->delete();
 
         return redirect()->route('portal.api-clients.index')->with('status', "{$client->name} was deleted.");
+    }
+
+    /**
+     * @return Builder<ApiClient>
+     */
+    private function filtered(ApiClientListRequest $request): Builder
+    {
+        $search = $request->search();
+        $status = $request->string('status')->toString();
+        $keys = $request->string('keys')->toString();
+        $state = ApiClientState::tryFrom($status);
+
+        return ApiClient::query()
+            ->when($search !== '', fn ($query) => $query->whereAny(['name', 'website_url', 'contact_name', 'contact_email'], 'like', "%{$search}%"))
+            ->when($state, fn ($query) => $query->inState($state))
+            ->when($status === ApiClient::ENDING_SOON, fn ($query) => $query->endingSoon())
+            ->when($keys === 'yes', fn ($query) => $query->whereHas('workingKeys'))
+            ->when($keys === 'no', fn ($query) => $query->whereDoesntHave('workingKeys'));
     }
 }
