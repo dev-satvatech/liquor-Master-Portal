@@ -10,4 +10,14 @@ enum ProductStatus: string
 {
     case Draft = 'draft';
     case Published = 'published';
+
+    /**
+     * Choices for a select.
+     *
+     * @return array<string, string> value => name
+     */
+    public static function options(): array
+    {
+        return array_column(self::cases(), 'name', 'value');
+    }
 }
