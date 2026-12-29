@@ -451,4 +451,4 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 ### 2026-12-29 — Sample users and roles seeder
 - Completed 23.6: a repeatable seeder with a sample user for each role. No migrations and no new permissions.
-- On SQLite 428 of the 431 tests pass and the 3 MySQL-only tests are skipped. Not run on MySQL.
+- All 431 tests pass on a temporary MySQL 8.0 server; on SQLite 428 pass and the 3 MySQL-only tests are skipped. Ran the seeder twice on MySQL: the second run changed nothing.
