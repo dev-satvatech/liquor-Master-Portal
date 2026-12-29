@@ -85,14 +85,17 @@ return [
     | Automatic cleanup of the sign-in logs
     |--------------------------------------------------------------------------
     |
-    | Both count until the cleanup is saved on the Settings page. "days" is how
-    | long a sign-in log is kept. The daily cleanup is in routes/console.php.
+    | These count until the cleanup is saved on the Settings page. "frequency"
+    | is daily, weekly or monthly, "time" is in the portal timezone, and "days"
+    | is how long a sign-in log is kept. See App\Support\LoginLogCleanup.
     |
     */
 
     'login_log_cleanup' => [
         'enabled' => false,
-        'days' => 90,
+        'frequency' => 'monthly',
+        'time' => '03:30',
+        'days' => 365,
     ],
 
     /*

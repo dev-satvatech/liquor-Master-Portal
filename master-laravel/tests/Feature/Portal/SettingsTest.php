@@ -94,7 +94,7 @@ class SettingsTest extends TestCase
         $this->get('/portal/settings')->assertOk()->assertSee('Keep data for (seconds)')->assertSee('value="86400"', false);
 
         $this->putJson('/portal/settings', ['cache_enabled' => '1', 'cache_seconds' => '600'])->assertOk()
-            ->assertExactJson(['message' => 'The cache settings were saved.', 'summary' => 'The cache is on. A response is kept for 600 seconds at most.']);
+            ->assertExactJson(['message' => 'The cache settings were saved.', 'texts' => ['cache' => 'The cache is on. A response is kept for 600 seconds at most.']]);
 
         $this->assertSame(600, app(CatalogCache::class)->seconds());
         $this->get('/portal/settings')->assertSee('value="600"', false)->assertSee('kept for 600 seconds');

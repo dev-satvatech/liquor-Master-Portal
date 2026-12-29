@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Enums\CleanupFrequency;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\LoginLogCleanupRequest;
 use App\Http\Requests\Backend\SettingsRequest;
 use App\Http\Requests\Backend\TimezoneRequest;
+use App\Models\LoginLog;
 use App\Services\Catalog\CatalogCache;
 use App\Support\LoginLogCleanup;
 use App\Support\PortalTimezone;
@@ -13,6 +15,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class SettingsController extends Controller
 {
@@ -25,7 +28,7 @@ class SettingsController extends Controller
             'cacheSeconds' => $this->cache->seconds(),
             'cacheSummary' => $this->cacheSummary(),
             'cleanup' => $cleanup->settings(),
-            'cleanupSummary' => $cleanup->summary(),
+            'cleanupTexts' => $cleanup->texts(),
             'timezone' => $timezone->name(),
             'timezones' => PortalTimezone::options(),
         ]);
@@ -35,21 +38,37 @@ class SettingsController extends Controller
     {
         $this->cache->setEnabled($request->boolean('cache_enabled'), $request->integer('cache_seconds'));
 
-        return $this->saved($request, 'The cache settings were saved.', ['summary' => $this->cacheSummary()]);
+        return $this->saved($request, 'The cache settings were saved.', ['texts' => ['cache' => $this->cacheSummary()]]);
     }
 
-    public function updateTimezone(TimezoneRequest $request, PortalTimezone $timezone): JsonResponse|RedirectResponse
+    public function updateTimezone(TimezoneRequest $request, PortalTimezone $timezone, LoginLogCleanup $cleanup): JsonResponse|RedirectResponse
     {
         $timezone->save($request->timezone());
 
-        return $this->saved($request, 'The timezone was saved.', ['current_time' => $timezone->format(now())]);
+        return $this->saved($request, 'The timezone was saved.', ['texts' => ['current-time' => $timezone->format(now()), ...$cleanup->texts()]]);
     }
 
     public function updateLoginLogCleanup(LoginLogCleanupRequest $request, LoginLogCleanup $cleanup): JsonResponse|RedirectResponse
     {
-        $cleanup->save($request->boolean('cleanup_enabled'), $request->integer('cleanup_days'));
+        $cleanup->save(
+            $request->boolean('cleanup_enabled'),
+            $request->enum('cleanup_frequency', CleanupFrequency::class),
+            $request->validated('cleanup_time'),
+            $request->integer('cleanup_days'),
+        );
 
-        return $this->saved($request, 'The cleanup settings were saved.', ['summary' => $cleanup->summary()]);
+        return $this->saved($request, 'The cleanup settings were saved.', ['texts' => $cleanup->texts()]);
+    }
+
+    /**
+     * Deletes every sign-in log, whatever its age. Who did it is written to the application log.
+     */
+    public function flushLoginLogs(Request $request, LoginLogCleanup $cleanup): JsonResponse|RedirectResponse
+    {
+        $deleted = LoginLog::query()->delete();
+        Log::notice('All sign-in logs were deleted in the portal.', ['user_id' => $request->user()->id, 'deleted' => $deleted]);
+
+        return $this->saved($request, 'All sign-in logs were deleted.', ['texts' => $cleanup->texts()]);
     }
 
     public function clearCache(Request $request): JsonResponse|RedirectResponse
@@ -62,7 +81,7 @@ class SettingsController extends Controller
     /**
      * JSON for the page script, and a redirect for a browser without it.
      *
-     * @param  array<string, string>  $data  the texts on the page that changed
+     * @param  array{texts?: array<string, string>}  $data  the texts on the page that changed, by data-text name
      */
     private function saved(Request $request, string $message, array $data = []): JsonResponse|RedirectResponse
     {

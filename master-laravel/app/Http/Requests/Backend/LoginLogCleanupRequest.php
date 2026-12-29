@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Backend;
 
+use App\Enums\CleanupFrequency;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class LoginLogCleanupRequest extends FormRequest
 {
@@ -16,6 +18,8 @@ class LoginLogCleanupRequest extends FormRequest
     {
         return [
             'cleanup_enabled' => ['required', 'boolean'],
+            'cleanup_frequency' => ['required', Rule::enum(CleanupFrequency::class)],
+            'cleanup_time' => ['bail', 'required', 'string', 'date_format:H:i'],
             'cleanup_days' => ['bail', 'required', 'integer', 'between:1,'.self::MAX_DAYS],
         ];
     }
@@ -25,6 +29,6 @@ class LoginLogCleanupRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['cleanup_days' => 'number of days'];
+        return ['cleanup_frequency' => 'how often', 'cleanup_time' => 'time', 'cleanup_days' => 'number of days'];
     }
 }

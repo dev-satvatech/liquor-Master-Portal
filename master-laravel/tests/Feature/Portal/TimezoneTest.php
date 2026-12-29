@@ -164,7 +164,7 @@ class TimezoneTest extends TestCase
         $this->travelTo('2026-01-15 18:00:00');
 
         $this->putJson('/portal/settings/timezone', $this->offset($sign, $hours, $minutes))
-            ->assertOk()->assertExactJson(['message' => 'The timezone was saved.', 'current_time' => $shown]);
+            ->assertOk()->assertJsonPath('message', 'The timezone was saved.')->assertJsonPath('texts.current-time', $shown);
 
         $this->assertSame($saved, Option::values(['timezone'])['timezone']);
         $this->assertSame($saved, $this->timezoneOfNextRequest());

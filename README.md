@@ -167,7 +167,9 @@ Read-only, under `/api/v1`. The full contract is in [`KNOWLEDGE_BASE.md`](KNOWLE
 
 ## Sign-in log cleanup
 
-Sign-in logs hold email and IP addresses. Under Settings, Automatic log cleanup deletes the ones older than the chosen number of days, once a day. It is off until it is turned on there, and then keeps 90 days unless another number is saved. It needs the same cron line as the API request logs above.
+Sign-in logs hold email and IP addresses. Under Settings, Automatic log cleanup deletes the ones older than the chosen number of days: every day, every Monday or on the 1st of every month, at a time in the portal timezone. It is off until it is turned on there. The first values are the 1st of every month, 3:30 AM and 365 days (`login_log_cleanup` in `config/portal.php`).
+
+It needs the same cron line as the API request logs above. The Settings page shows the next and last cleanup, and says so when a cleanup did not run. Flush logs deletes all sign-in logs at once; only a Super Admin sees it.
 
 ## Cache
 

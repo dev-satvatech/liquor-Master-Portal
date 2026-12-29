@@ -79,7 +79,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 4.6 | `[x]` | Create the first Super Admin securely | 2026-12-29 | `php artisan portal:create-super-admin`; the password is only read from a hidden prompt. The default test account was removed from `DatabaseSeeder` |
 | 4.7 | `[ ]` | Real mail delivery | — | Needs the owner's mail server settings in `.env`; until then reset emails go to `storage/logs/laravel.log` |
 | 4.8 | `[x]` | Decide how long to keep the sign-in log | 2026-12-29 | Chosen in the portal, see 4.9 |
-| 4.9 | `[x]` | Automatic cleanup of the sign-in logs | 2026-12-29 | Owner request. Card on `/portal/settings`, `app/Support/LoginLogCleanup.php`, `LoginLogCleanupRequest`, options `login_log_cleanup_enabled` and `login_log_cleanup_days` (1 to 3650). Off, with 90 days, until it is saved. `LoginLog::prunable()` runs in the daily `model:prune`. Same access as the other settings. The owner's screenshot could not be opened yet, so the card is not compared with it. Tests: `tests/Feature/Portal/LoginLogCleanupTest.php` |
+| 4.9 | `[x]` | Automatic cleanup of the sign-in logs | 2026-12-29 | Owner request, follows the owner's screenshot. Card on `/portal/settings`: on or off, how often, time in the portal timezone, days (1 to 3650), next and last cleanup, number of logs. `app/Support/LoginLogCleanup.php`, `app/Enums/CleanupFrequency.php`, `LoginLogCleanupRequest`, options `login_log_cleanup_*`. Off until it is saved. `portal:clean-login-logs` runs every minute and deletes only when a cleanup is due, so a missed one runs later. Same access as the other settings. Flush logs deletes every sign-in log, only for who may see them (`users.manage`), and writes the user id to the application log. Tests: `tests/Feature/Portal/LoginLogCleanupTest.php` |
 | 4.10 | `[x]` | Sign-in logs in the side menu | 2026-12-29 | Owner request. Below Users & roles, `config/portal.php`, Super Admin only as before. `active` can now be a list of route names |
 
 ## 5. Roles & Permissions
@@ -454,5 +454,4 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 ### 2026-12-29 — Cache time, sign-in log cleanup and menu
 - Completed 3.11, 4.8 to 4.10 and 21.7. No migrations and no new permissions.
-- All 445 tests pass on a temporary MySQL 8.0 server; on SQLite 442 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1720px and 390px.
-- Next: compare the cleanup card with the owner's screenshot.
+- All 461 tests pass on a temporary MySQL 8.0 server; on SQLite 458 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1720px and 390px.

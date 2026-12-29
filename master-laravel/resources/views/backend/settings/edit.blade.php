@@ -1,6 +1,8 @@
+@use('App\Enums\CleanupFrequency')
 @use('App\Http\Requests\Backend\LoginLogCleanupRequest')
 @use('App\Http\Requests\Backend\SettingsRequest')
 @use('App\Http\Requests\Backend\TimezoneRequest')
+@use('App\Models\User')
 @use('App\Support\PortalTimezone')
 
 @php
@@ -20,7 +22,7 @@
     <section class="card" aria-labelledby="timezone-title">
         <div>
             <h2 class="card__title" id="timezone-title">Timezone</h2>
-            <p class="card__sub">Used for all dates and times in the portal. Current time: <span data-current-time><x-backend::datetime :value="now()" /></span></p>
+            <p class="card__sub">Used for all dates and times in the portal. Current time: <span data-text="current-time"><x-backend::datetime :value="now()" /></span></p>
         </div>
         <form class="form" method="post" action="{{ route('portal.settings.timezone.update') }}" data-settings-form data-timezone-form>
             @csrf
@@ -42,8 +44,8 @@
             <h2 class="card__title" id="cache-title">Cache management</h2>
             <p class="card__sub">Keeps API responses ready, so client websites get them faster. A change to the catalog in the portal clears the cache automatically. Clear it yourself only when the catalog was changed outside the portal, such as directly in the database.</p>
         </div>
-        <x-backend::alert><span data-summary="cache">{{ $cacheSummary }}</span></x-backend::alert>
-        <form class="form" method="post" action="{{ route('portal.settings.update') }}" data-settings-form="cache">
+        <x-backend::alert><span data-text="cache">{{ $cacheSummary }}</span></x-backend::alert>
+        <form class="form" method="post" action="{{ route('portal.settings.update') }}" data-settings-form>
             @csrf
             @method('put')
             <div class="form__grid">
@@ -64,17 +66,34 @@
     <section class="card" aria-labelledby="cleanup-title">
         <div>
             <h2 class="card__title" id="cleanup-title">Automatic log cleanup</h2>
-            <p class="card__sub">Deletes old sign-in logs once a day. Deleted logs cannot be brought back. The server must run the scheduled tasks of the portal, see README.md.</p>
+            <p class="card__sub">Deletes @can('viewAny', User::class)<a href="{{ route('portal.users.sign-ins') }}">sign-in logs</a>@else sign-in logs @endcan older than <span data-text="cleanup-days">{{ $cleanupTexts['cleanup-days'] }}</span>. Newer ones are kept.</p>
         </div>
-        <x-backend::alert><span data-summary="cleanup">{{ $cleanupSummary }}</span></x-backend::alert>
-        <form class="form" method="post" action="{{ route('portal.settings.login-log-cleanup.update') }}" data-settings-form="cleanup">
+        <form class="form" method="post" action="{{ route('portal.settings.login-log-cleanup.update') }}" data-settings-form>
             @csrf
             @method('put')
+            <x-backend::switch scope="settings" name="cleanup_enabled" label="Automatic cleanup" on="1" off="0" on-label="On" off-label="Off" :checked="$cleanup['enabled']" />
             <div class="form__grid">
-                <x-backend::switch scope="settings" name="cleanup_enabled" label="Clean up sign-in logs" on="1" off="0" on-label="On" off-label="Off" :checked="$cleanup['enabled']" />
-                <x-backend::input name="cleanup_days" label="Keep sign-in logs for (days)" type="number" min="1" :max="LoginLogCleanupRequest::MAX_DAYS" step="1" inputmode="numeric" :value="$cleanup['days']" hint="Older sign-in logs are deleted at the next cleanup." required />
+                <x-backend::select name="cleanup_frequency" label="How often" :options="collect(CleanupFrequency::cases())->mapWithKeys(fn ($frequency) => [$frequency->value => $frequency->label()])->all()" :value="$cleanup['frequency']->value" required />
+                <x-backend::input name="cleanup_time" label="Time (portal time)" type="time" :value="$cleanup['time']" required />
+                <x-backend::input name="cleanup_days" label="Delete logs older than (days)" type="number" min="1" :max="LoginLogCleanupRequest::MAX_DAYS" step="1" inputmode="numeric" :value="$cleanup['days']" hint="365 is one year. A lower number deletes more logs at the next cleanup." required />
             </div>
-            <div class="form__actions"><x-backend::button>Save cleanup settings</x-backend::button></div>
+            <dl class="facts">
+                <div><dt>Next cleanup</dt><dd data-text="cleanup-next">{{ $cleanupTexts['cleanup-next'] }}</dd></div>
+                <div><dt>Last cleanup</dt><dd data-text="cleanup-last">{{ $cleanupTexts['cleanup-last'] }}</dd></div>
+                <div><dt>Logs now</dt><dd data-text="cleanup-count">{{ $cleanupTexts['cleanup-count'] }}</dd></div>
+            </dl>
+            <div class="form__actions">
+                @can('viewAny', User::class)
+                    <x-backend::button variant="danger-outline" form="flush-logs"><x-backend::icon name="trash" /> Flush logs</x-backend::button>
+                @endcan
+                <x-backend::button>Save cleanup settings</x-backend::button>
+            </div>
         </form>
+        @can('viewAny', User::class)
+            <form id="flush-logs" method="post" action="{{ route('portal.settings.login-logs.flush') }}" data-settings-form data-busy="Deleting…" data-ask="Delete all sign-in logs, also the new ones? This cannot be undone." hidden>
+                @csrf
+                @method('delete')
+            </form>
+        @endcan
     </section>
 </x-backend::layouts.app>

@@ -58,16 +58,16 @@ jQuery(($) => {
         const $form = $(form);
         const $button = $(form.elements).filter('button[type="submit"]'); // Clear cache is outside its form
         if ($button.prop('disabled')) return;
-        const label = $button.text();
+        if ($form.data('ask') && !window.confirm($form.data('ask'))) return;
+        const content = $button.contents().detach(); // Text, and an icon on some buttons
         const data = $form.serialize();
 
         clearErrors($form);
         $button.prop('disabled', true).addClass('is-busy').text($form.data('busy') ?? 'Saving…');
         $.ajax({ url: $form.attr('action'), method: 'POST', data, dataType: 'json' })
-            .always(() => $button.prop('disabled', false).removeClass('is-busy').text(label))
+            .always(() => $button.prop('disabled', false).removeClass('is-busy').empty().append(content))
             .done((result) => {
-                if (result.current_time) $('[data-current-time]').text(result.current_time);
-                if (result.summary) $(`[data-summary="${$form.data('settings-form')}"]`).text(result.summary);
+                $.each(result.texts ?? {}, (name, text) => $(`[data-text="${name}"]`).text(text));
                 showToast(result.message);
             })
             .fail((response) => {

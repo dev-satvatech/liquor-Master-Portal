@@ -34,7 +34,7 @@ class LoginLog extends Model
     }
 
     /**
-     * What the daily cleanup deletes, see routes/console.php. Nothing while it is turned off.
+     * What the cleanup deletes, see App\Support\LoginLogCleanup. Nothing while it is turned off.
      *
      * @return Builder<self>
      */

@@ -166,6 +166,8 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
             Route::put('/', [SettingsController::class, 'update'])->name('update');
             Route::put('timezone', [SettingsController::class, 'updateTimezone'])->name('timezone.update');
             Route::put('sign-in-cleanup', [SettingsController::class, 'updateLoginLogCleanup'])->name('login-log-cleanup.update');
+            // Only for someone who may also see the logs.
+            Route::delete('sign-in-logs', [SettingsController::class, 'flushLoginLogs'])->can('viewAny', User::class)->name('login-logs.flush');
             Route::delete('cache', [SettingsController::class, 'clearCache'])->name('cache.clear');
         });
 
