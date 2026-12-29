@@ -2,6 +2,7 @@
 
 use App\Exceptions\ApiErrorRenderer;
 use App\Http\Middleware\AuthenticateApiClient;
+use App\Http\Middleware\EnforceApiLimits;
 use App\Http\Middleware\LogApiRequest;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -26,8 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Every response, also error pages.
         $middleware->append(SecurityHeaders::class);
 
-        // In this order: refused requests are logged too, and the limit is per website.
-        $middleware->group('api', [LogApiRequest::class, AuthenticateApiClient::class, 'throttle:api']);
+        // In this order: refused requests are logged too, and the limits belong to the key.
+        $middleware->group('api', [LogApiRequest::class, AuthenticateApiClient::class, EnforceApiLimits::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

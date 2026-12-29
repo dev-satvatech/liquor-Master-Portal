@@ -126,32 +126,6 @@ class ApiAccessTest extends ApiTestCase
         $this->assertTrue($updatedAt->equalTo(ApiKey::sole()->updated_at));
     }
 
-    public function test_the_request_limit_is_shared_by_the_keys_of_one_website(): void
-    {
-        config(['portal.api.requests_per_minute' => 2]);
-        $client = $this->actingAsWebsite();
-        $this->get('/api/v1/brands')->assertOk()->assertHeader('X-RateLimit-Limit', 2);
-
-        $this->actingAsWebsite($client);
-        $this->get('/api/v1/departments')->assertOk();
-        $response = $this->get('/api/v1/brands')->assertTooManyRequests()->assertJsonPath('error.code', 'too_many_requests');
-        $this->assertGreaterThan(0, (int) $response->headers->get('Retry-After'));
-
-        $this->actingAsWebsite();
-        $this->get('/api/v1/brands')->assertOk();
-
-        $this->travel(61)->seconds();
-        $this->actingAsWebsite($client = ApiClient::factory()->create());
-        $this->get('/api/v1/brands')->assertOk();
-    }
-
-    public function test_the_approved_limit_is_120_requests_a_minute(): void
-    {
-        $this->actingAsWebsite();
-
-        $this->get('/api/v1/brands')->assertOk()->assertHeader('X-RateLimit-Limit', 120)->assertHeader('X-RateLimit-Remaining', 119);
-    }
-
     public function test_requests_with_a_wrong_key_are_limited_per_address_and_then_not_logged(): void
     {
         $this->assertSame(60, config('portal.api.wrong_key_requests_per_minute'));

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\ApiClientRequest;
 use App\Http\Requests\Backend\Lists\ApiClientListRequest;
 use App\Models\ApiClient;
+use App\Services\ApiLimits;
 use App\Support\PerPage;
 use App\Support\PortalTimezone;
 use Illuminate\Contracts\View\View;
@@ -57,7 +58,7 @@ class ApiClientController extends Controller
             ->with('status', "{$client->name} was added. Create an API key for it below.");
     }
 
-    public function edit(ApiClient $client): Response|RedirectResponse
+    public function edit(ApiClient $client, ApiLimits $limits): Response|RedirectResponse
     {
         $keys = $client->keys()->orderByRaw('cancelled_at is not null')->orderByDesc('id')->paginate(self::KEYS_PER_PAGE);
 
@@ -72,6 +73,7 @@ class ApiClientController extends Controller
             ->view('backend.api-clients.edit', [
                 'client' => $client,
                 'keys' => $keys,
+                'defaultLimits' => $limits->defaults(),
                 'lastUsed' => $client->keys()->latest('last_used_at')->first()?->last_used_at,
                 'events' => $client->recentKeyEvents(),
             ])

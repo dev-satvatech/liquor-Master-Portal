@@ -28,7 +28,7 @@ class ApiRequestLogTest extends ApiTestCase
 
     public function test_refused_requests_are_logged_too(): void
     {
-        config(['portal.api.requests_per_minute' => 1]);
+        config(['portal.api.limits.requests_per_minute' => 1]);
         $this->get('/api/v1/brands')->assertUnauthorized();
         $expired = $this->actingAsWebsite(ApiClient::factory()->expired()->create());
         $this->get('/api/v1/brands')->assertForbidden();

@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Backend;
 
 use App\Enums\CleanupFrequency;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\ApiLimitsRequest;
 use App\Http\Requests\Backend\LoginLogCleanupRequest;
 use App\Http\Requests\Backend\SettingsRequest;
 use App\Http\Requests\Backend\TimezoneRequest;
 use App\Models\LoginLog;
+use App\Services\ApiLimits;
 use App\Services\Catalog\CatalogCache;
 use App\Support\LoginLogCleanup;
 use App\Support\PortalTimezone;
@@ -21,9 +23,10 @@ class SettingsController extends Controller
 {
     public function __construct(private CatalogCache $cache) {}
 
-    public function edit(PortalTimezone $timezone, LoginLogCleanup $cleanup): View
+    public function edit(PortalTimezone $timezone, LoginLogCleanup $cleanup, ApiLimits $apiLimits): View
     {
         return view('backend.settings.edit', [
+            'apiLimits' => $apiLimits->defaults(),
             'cacheEnabled' => $this->cache->isEnabled(),
             'cacheSeconds' => $this->cache->seconds(),
             'cacheSummary' => $this->cacheSummary(),
@@ -46,6 +49,13 @@ class SettingsController extends Controller
         $timezone->save($request->timezone());
 
         return $this->saved($request, 'The timezone was saved.', ['texts' => ['current-time' => $timezone->format(now()), ...$cleanup->texts()]]);
+    }
+
+    public function updateApiLimits(ApiLimitsRequest $request, ApiLimits $limits): JsonResponse|RedirectResponse
+    {
+        $limits->saveDefaults($request->validated());
+
+        return $this->saved($request, 'The default API limits were saved.');
     }
 
     public function updateLoginLogCleanup(LoginLogCleanupRequest $request, LoginLogCleanup $cleanup): JsonResponse|RedirectResponse

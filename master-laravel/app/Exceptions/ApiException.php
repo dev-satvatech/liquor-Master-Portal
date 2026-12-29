@@ -23,9 +23,25 @@ class ApiException extends HttpException
         return new self(401, 'invalid_key', 'The API key is missing, wrong or cancelled.', ['WWW-Authenticate' => 'Bearer']);
     }
 
-    public static function tooManyRequests(int $seconds): self
+    /**
+     * @param  array<string, string>  $headers
+     */
+    public static function tooManyRequests(int $seconds, array $headers = []): self
     {
-        return new self(429, 'too_many_requests', 'Too many requests. Wait before trying again.', ['Retry-After' => (string) $seconds]);
+        return new self(429, 'too_many_requests', 'Too many requests. Wait before trying again.', [...$headers, 'Retry-After' => (string) $seconds]);
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     */
+    public static function payloadTooLarge(array $headers = []): self
+    {
+        return new self(413, 'payload_too_large', 'This request is too large.', $headers);
+    }
+
+    public static function timeout(): self
+    {
+        return new self(504, 'timeout', 'This request took too long. Try again, or ask for fewer records.');
     }
 
     /**

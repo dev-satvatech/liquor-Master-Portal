@@ -6,11 +6,13 @@ use App\Enums\ApiKeyAction;
 use App\Enums\ApiKeyStatus;
 use App\Http\Controllers\Backend\Concerns\RespondsWithLists;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\ApiKeyLimitsRequest;
 use App\Http\Requests\Backend\ApiKeyRequest;
 use App\Http\Requests\Backend\Lists\ApiKeyListRequest;
 use App\Models\ApiClient;
 use App\Models\ApiKey;
 use App\Services\ApiKeyService;
+use App\Services\ApiLimits;
 use App\Support\PerPage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,13 +21,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Labels and pausing are changed without a page reload, see public/js/api-keys.js.
+ * Labels, limits and pausing are changed without a page reload, see public/js/api-keys.js.
  */
 class ApiKeyController extends Controller
 {
     use RespondsWithLists;
 
-    public function __construct(private ApiKeyService $keys) {}
+    public function __construct(private ApiKeyService $keys, private ApiLimits $limits) {}
 
     /**
      * The keys of all websites.
@@ -33,6 +35,7 @@ class ApiKeyController extends Controller
     public function index(ApiKeyListRequest $request): View|JsonResponse
     {
         return $this->listResponse($request, 'backend.api-keys.index', 'backend.api-keys._results', [
+            'defaultLimits' => $this->limits->defaults(),
             'keys' => $this->filtered($request)
                 ->with('client')
                 ->orderByRaw('cancelled_at is not null')
@@ -76,6 +79,15 @@ class ApiKeyController extends Controller
         $key->update($request->validated());
 
         return $this->changed($client, $key, 'The label was saved.');
+    }
+
+    public function updateLimits(ApiKeyLimitsRequest $request, ApiClient $client, ApiKey $key): JsonResponse
+    {
+        $key->update($request->validated());
+
+        return $this->changed($client, $key, $key->customLimits() === []
+            ? 'The key uses the default limits.'
+            : 'The limits of the key were saved.');
     }
 
     /**
@@ -144,13 +156,14 @@ class ApiKeyController extends Controller
      */
     private function changed(ApiClient $client, ApiKey $key, string $message, int $status = 200): JsonResponse
     {
-        $data = ['client' => $client, 'key' => $key];
+        $data = ['client' => $client, 'key' => $key, 'defaultLimits' => $this->limits->defaults()];
 
         return $this->notStored([
             'message' => $message,
             'status' => $key->status()->value,
             'cells' => [
                 'label' => view('backend.api-keys._label', $data)->render(),
+                'limits' => view('backend.api-keys._limits', $data)->render(),
                 'status' => view('backend.api-keys._status', $data)->render(),
                 'actions' => view('backend.api-keys._actions', $data)->render(),
             ],

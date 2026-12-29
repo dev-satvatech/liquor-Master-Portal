@@ -1,4 +1,4 @@
-// API keys: change a label, show or copy the full key, and pause or resume a key, without a page reload. Uses jQuery.
+// API keys: change a label or the limits, show or copy the full key, and pause or resume a key, without a page reload. Uses jQuery.
 // The rows can be replaced by live-list.js, so the events are handled on the document.
 jQuery(($) => {
     const $toast = $('[data-toast]');
@@ -40,6 +40,23 @@ jQuery(($) => {
         $form.find('[name="label"]').attr({ 'aria-invalid': 'true', 'aria-describedby': id }).trigger('focus');
     };
 
+    const clearLimitErrors = ($form) => {
+        $form.find('.field__error').remove();
+        $form.find('[aria-invalid]').each((index, field) => $(field).removeAttr('aria-invalid').attr('aria-describedby', `${field.id}-hint`));
+    };
+
+    const showLimitErrors = ($form, errors) => {
+        const $fields = $.map(errors, (messages, name) => {
+            const $field = $form.find(`[name="${name}"]`);
+            const id = `${$field.attr('id')}-error`;
+            $('<span class="field__error">').attr('id', id).text(messages[0]).appendTo($field.closest('.field'));
+            return $field.attr({ 'aria-invalid': 'true', 'aria-describedby': `${$field.attr('id')}-hint ${id}` });
+        });
+        $fields[0]?.trigger('focus');
+    };
+
+    const FOCUS = { label: '[data-label-edit]', limits: '[data-limits-edit]', actions: '[data-key-toggle]' };
+
     // A label that is being edited in the same row stays open
     const update = ($row, result, saved) => {
         $.each(result.cells, (name, html) => {
@@ -47,7 +64,7 @@ jQuery(($) => {
             if (!editing) cell($row, name).html(html);
         });
         $('[data-key-history]').html(result.history);
-        cell($row, saved).find(saved === 'label' ? '[data-label-edit]' : '[data-key-toggle]').trigger('focus');
+        cell($row, saved).find(FOCUS[saved]).trigger('focus');
     };
 
     $(document).on('click', '[data-label-edit]', (event) => editLabel($(event.currentTarget).closest('[data-key-row]'), true));
@@ -60,6 +77,22 @@ jQuery(($) => {
     $(document).on('click', '[data-label-cancel]', (event) => closeLabel(event.currentTarget));
     $(document).on('keydown', '[data-key-row] [name="label"]', (event) => {
         if (event.key === 'Escape') closeLabel(event.currentTarget);
+    });
+
+    // ---------- Limits ----------
+
+    $(document).on('click', '[data-limits-edit]', (event) => {
+        const $dialog = cell($(event.currentTarget).closest('[data-key-row]'), 'limits').find('[data-limits-dialog]');
+        const $form = $dialog.find('form');
+        clearLimitErrors($form);
+        $form[0].reset(); // Also after a dialog that was closed with Escape
+        $dialog[0].showModal();
+    });
+    $(document).on('click', '[data-limits-cancel]', (event) => $(event.currentTarget).closest('dialog')[0].close());
+    $(document).on('click', '[data-limits-clear]', (event) => {
+        const $form = $(event.currentTarget).closest('form');
+        clearLimitErrors($form);
+        $form.find('input[type="number"]').val('');
     });
 
     // ---------- Full key ----------
@@ -154,10 +187,18 @@ jQuery(($) => {
         event.preventDefault();
         const $form = $(event.currentTarget);
         const $row = $form.closest('[data-key-row]');
-        const $button = $form.find('button').first();
+        const $button = $form.find('button[type="submit"]');
         const changed = $form.closest('[data-key-cell]').data('keyCell');
         if ($row.data('saving')) return;
         if ($form.data('ask') && !window.confirm($form.data('ask'))) return;
+
+        // A number field with other text in it would be sent as empty, which means the default
+        const wrong = $form.find('input[type="number"]').get().filter((field) => field.validity.badInput);
+        clearLimitErrors($form);
+        if (wrong.length) {
+            showLimitErrors($form, Object.fromEntries(wrong.map((field) => [field.name, ['Enter a whole number.']])));
+            return;
+        }
 
         // The form has the CSRF token
         const data = $form.serialize();
@@ -176,6 +217,8 @@ jQuery(($) => {
                 const result = response.responseJSON;
                 if (response.status === 422 && result?.errors?.label) {
                     showError($form, result.errors.label[0]);
+                } else if (response.status === 422 && changed === 'limits' && result?.errors) {
+                    showLimitErrors($form, result.errors);
                 } else if (response.status === 409 && result?.cells) {
                     update($row, result, changed);
                     showToast(result.message, true);

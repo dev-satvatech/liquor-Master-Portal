@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Enums\PortalRole;
-use App\Http\Middleware\AuthenticateApiClient;
 use App\Models\Brand;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
@@ -11,13 +10,10 @@ use App\Models\User;
 use App\Services\Catalog\CatalogCache;
 use App\Support\PortalTimezone;
 use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -58,9 +54,6 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::before(fn (User $user): ?bool => $user->hasRole(PortalRole::SuperAdmin) ? true : null);
-
-        RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(config('portal.api.requests_per_minute'))
-            ->by($request->attributes->get(AuthenticateApiClient::CLIENT)->id));
 
         // bcrypt ignores everything after 72 bytes.
         Password::defaults(fn (): Password => Password::min(12)->max(72));

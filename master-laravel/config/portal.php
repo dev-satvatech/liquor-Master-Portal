@@ -57,12 +57,21 @@ return [
     |--------------------------------------------------------------------------
     |
     | Part of the approved API contract, see KNOWLEDGE_BASE.md section 12.
-    | The request limit is per website, and its keys share it.
+    | Every API key has limits and counters of its own. "limits" are the
+    | defaults until they are saved on the Settings page. A key can have
+    | custom limits. The names are the values of App\Enums\ApiLimit.
     |
     */
 
     'api' => [
-        'requests_per_minute' => 120,
+        'limits' => [
+            'requests_per_minute' => 120,
+            // As many as 120 a minute allows, so these stop nothing until they are lowered.
+            'requests_per_hour' => 7200,
+            'requests_per_day' => 172800,
+            'timeout_seconds' => 30,
+            'max_payload_kb' => 1024,
+        ],
         // For each IP address, with a missing, wrong or cancelled key.
         'wrong_key_requests_per_minute' => 60,
         'per_page' => 50,

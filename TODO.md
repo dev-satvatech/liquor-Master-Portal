@@ -204,9 +204,10 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 15.1 | `[x]` | Propose the full API contract | 2026-12-29 | Approved by the owner on 2026-12-29. `KNOWLEDGE_BASE.md` section 12. Also decided 12.5, 13.7, 16.7, 19.5 and 20.1 |
 | 15.2 | `[x]` | Authentication middleware | 2026-12-29 | `app/Http/Middleware/AuthenticateApiClient.php`. The `api` middleware group is in `bootstrap/app.php`. `last_used_at` is saved at most once a minute. Errors: `ApiException`, `ApiErrorRenderer` in `app/Exceptions/` |
 | 15.3 | `[x]` | Check status and expiry on every request | 2026-12-29 | In the same middleware, with `ApiClient::state()` |
-| 15.4 | `[x]` | Rate limiting per account | 2026-12-29 | 120 a minute per website, shared by its keys. Limiter `api` in `AppServiceProvider`, limit in `config/portal.php`. Uses `CACHE_STORE`, separate from the catalog cache switch of module 21 |
+| 15.4 | `[x]` | Rate limiting per account | 2026-12-29 | Replaced by 15.7. Was 120 a minute per website, shared by its keys. Limiter `api` in `AppServiceProvider`, limit in `config/portal.php`. Uses `CACHE_STORE`, separate from the catalog cache switch of module 21 |
 | 15.5 | `[x]` | Tests for missing, invalid, inactive and expired accounts | 2026-12-29 | `tests/Feature/Api/ApiAccessTest.php` |
 | 15.6 | `[x]` | Refuse paused keys | 2026-12-29 | `AuthenticateApiClient`, new error code `key_paused` (403), also when the response is in the cache. Test: `tests/Feature/Api/ApiAccessTest.php` |
+| 15.7 | `[x]` | Limits for each API key | 2026-12-29 | Owner request. Defaults for requests per minute, hour and day, timeout and payload on the Settings page (`options` table), custom limits in `api_keys` (migration `2026_12_29_001100_add_custom_limits_to_api_keys_table.php`). `EnforceApiLimits`, `ApiLimits`, `ApiLimit`. Every key is counted separately. New error codes `payload_too_large` and `timeout`. Tests: `ApiLimitsTest`, `ApiLimitsSettingsTest` |
 
 ## 16. Product API
 
@@ -490,3 +491,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 ### 2026-12-29 — Show and copy API keys
 - Completed 14.10. Existing databases need `php artisan migrate`. No new permissions.
 - All 501 tests pass on a temporary MySQL 8.0 server; on SQLite 498 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px: the full key was only in the answer of the reveal request, not in the page source, attributes, console or logs.
+
+### 2026-12-29 — Limits for each API key
+- Completed 15.7. Existing databases need `php artisan migrate`. No new permissions.
+- All 516 tests pass on a temporary MySQL 8.0 server; on SQLite 512 pass and the 4 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px, and with 40 API requests at the same moment.
