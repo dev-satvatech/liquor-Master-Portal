@@ -306,6 +306,14 @@ h1, h2, p { margin: 0; }
 .actions form { margin: 0; }
 
 .filters .btn { height: 40px; }
+.filter-date { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.filter-date input {
+  height: 40px; min-width: 0; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  font: inherit; font-size: 14px; color: var(--text-2); background: var(--surface);
+}
+.table--log time, .table--log small { white-space: nowrap; }
+.filters:has(.filter-date) .filters__search { flex-basis: 180px; }
+.table .col-address { min-width: 220px; overflow-wrap: anywhere; }
 
 .empty { padding: 56px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; color: var(--subtle); }
 .empty strong { font-size: 15px; color: var(--text); }
@@ -669,10 +677,12 @@ textarea.input { height: auto; min-height: 112px; padding: 11px 14px; line-heigh
   .form__row { grid-template-columns: minmax(0, 1fr); padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); }
   .form__row-remove { margin-top: 0; }
   .filters { padding: 14px 16px; }
-  .filters__search { max-width: none; flex-basis: 100%; }
+  .filters .filters__search, .filters:has(.filter-date) .filters__search { max-width: none; flex-basis: 100%; }
   .select { flex: 1 1 140px; }
   .select select { width: 100%; }
+  .filter-date { flex: 1 1 140px; flex-direction: column; align-items: stretch; gap: 4px; }
   .table--stack { min-width: 0; }
+  .table--stack .col-address { min-width: 0; grid-column: 1 / -1; }
   .table--stack thead { display: none; }
   .table--stack, .table--stack tbody, .table--stack tr, .table--stack td { display: block; }
   .table--stack tr {

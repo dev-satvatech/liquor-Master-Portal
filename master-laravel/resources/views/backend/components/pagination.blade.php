@@ -1,9 +1,11 @@
-{{-- Works with paginate(). "per-page" adds the choice of rows per page. --}}
+{{-- Works with paginate(), and with simplePaginate() for long lists that are not counted. "per-page" adds the choice of rows per page. --}}
 @props(['paginator', 'perPage' => false])
 
-@if ($paginator->total() > 0)
+@php($total = $paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $paginator->total() : null)
+
+@if ($total ?? $paginator->isNotEmpty())
     <nav class="pager" aria-label="Pages">
-        <span>Showing {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} of {{ number_format($paginator->total()) }}</span>
+        <span>Showing {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }}@if ($total !== null) of {{ number_format($total) }}@endif</span>
         @if ($perPage)
             <x-backend::per-page :value="$paginator->perPage()" />
         @endif

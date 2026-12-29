@@ -85,7 +85,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 5.1 | `[x]` | Install Spatie Laravel Permission | 2026-12-29 | `spatie/laravel-permission` 8.x; migration `2026_12_29_000100_create_permission_tables.php` |
 | 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. For departments, categories, brands and products, Admin has `catalog.manage` (add, edit, delete) and Staff has `catalog.view`. Admin also has `clients.manage` (client websites and API keys), but only a Super Admin can delete a client website; Staff has no access. Settings permissions are proposed with module 21 |
 | 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles, `users.manage`, `catalog.view`, `catalog.manage` and `clients.manage`, repeatable, and gives Admin and Staff their access. Existing databases need `php artisan db:seed` again. Rest depends on 5.2 |
-| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families, product items, barcodes, images, search, client websites and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
+| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families, product items, barcodes, images, search, client websites, the request log and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
 
 ## 6. Database Architecture & Models
 
@@ -244,9 +244,10 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 |---|---|---|---|---|
 | 20.1 | `[x]` | Propose log columns and retention period | 2026-12-29 | Owner decided: 90 days, also after a website is deleted. `KNOWLEDGE_BASE.md` section 12.6 |
 | 20.2 | `[x]` | Log every API request, including rejected ones | 2026-12-29 | `LogApiRequest`, `ApiRequestLog`, migration `2026_12_29_000620_create_api_request_logs_table.php`. Written after the response is sent. A key in the address is removed first |
-| 20.3 | `[ ]` | Portal log viewer with filters | — | — |
+| 20.3 | `[x]` | Portal log viewer with filters | 2026-12-29 | `/portal/api-logs`, `ApiRequestLogController`, `ApiRequestLogPolicy`, `app/Enums/ApiRequestResult.php`, `resources/views/backend/api-logs/`. Filters: website (also deleted and unknown), result, days in the portal timezone (`app/Support/PortalDay.php`), and search by address, key start or IP. The log is not counted, because it can hold millions of rows. Who may see it: 20.6 |
 | 20.4 | `[x]` | Scheduled cleanup | 2026-12-29 | `model:prune` daily in `routes/console.php`. The server must run the scheduler (README) |
-| 20.5 | `[-]` | Feature tests | — | `tests/Feature/Api/ApiRequestLogTest.php` covers logging and cleanup. The viewer (20.3) still needs tests |
+| 20.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Api/ApiRequestLogTest.php` covers logging and cleanup, `tests/Feature/Portal/ApiRequestLogPageTest.php` the page |
+| 20.6 | `[-]` | Confirm who may see the request log | — | Built with `clients.manage`: Super Admin and Admin, not Staff, the same as client websites. Waiting for owner confirmation |
 
 ## 21. Cache Management
 
@@ -407,3 +408,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed 10.8. Existing databases need `composer install` and `php artisan migrate`.
 - All 302 tests: on SQLite 299 pass and the 3 MySQL-only tests are skipped. MySQL was not available in this session. Every tool, pasting, links and saving were checked in Chromium at 1640px and 390px.
 - Next: the request log page in the portal (20.3).
+
+### 2026-12-29 — Request log page
+- Completed 20.3 and 20.5: the API request log in the portal, with filters. Added 20.6, an owner decision about access.
+- All 313 tests pass on a temporary MySQL 8.0 server; on SQLite 310 pass and the 3 MySQL-only tests are skipped. This also covers 10.7 and 10.8, which had not run on MySQL before. Checked in a browser at 1440px, 1024px and 390px, and with 500,000 log rows on MySQL.
+- No database changes.
+- Next: cache management (module 21), starting with the settings page.

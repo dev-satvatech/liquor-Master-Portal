@@ -129,6 +129,7 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/products/{family}/items/{item}/images` | Images of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/search` | Search by name, UPC or GTIN | `catalog.view` (Staff, Admin) |
 | `/portal/api-clients` | Client websites and their API keys | `clients.manage` (Admin); only a Super Admin can delete a website |
+| `/portal/api-logs` | API request log with filters | `clients.manage` (Admin) |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 
@@ -156,7 +157,7 @@ Read-only, under `/api/v1`. The full contract is in [`KNOWLEDGE_BASE.md`](KNOWLE
 | `/api/v1/brands/{id}`, `/api/v1/departments/{id}`, `/api/v1/categories/{id}` | One record |
 
 - Only published products are sent. Limits: `api` in `config/portal.php`.
-- Every request is logged in `api_request_logs`. The daily cleanup deletes logs older than 90 days. It needs the Laravel scheduler, so add this to the server's cron:
+- Every request is logged in `api_request_logs` and shown in the portal under Request log. The daily cleanup deletes logs older than 90 days. It needs the Laravel scheduler, so add this to the server's cron:
 
   ```text
   * * * * * cd /path/to/master-laravel && php artisan schedule:run >> /dev/null 2>&1

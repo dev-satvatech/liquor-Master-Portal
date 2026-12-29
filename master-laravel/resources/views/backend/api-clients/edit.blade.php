@@ -6,6 +6,9 @@
     <x-backend::page-head :title="'Edit '.$client->name">
         <x-backend::status :tone="$client->state()->tone()">{{ $client->state()->label() }}</x-backend::status>
         Last changed: <x-backend::datetime :value="$client->updated_at" />
+        <x-slot:actions>
+            <x-backend::button variant="secondary" :href="route('portal.api-logs.index', ['website' => $client->id])">View requests</x-backend::button>
+        </x-slot:actions>
     </x-backend::page-head>
 
     @if ($newKey)
