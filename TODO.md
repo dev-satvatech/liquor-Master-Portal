@@ -53,12 +53,14 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 3.1 | `[x]` | Inspect the supplied template | 2026-12-29 | 4 pages (login, dashboard, orders, order), one logo, `ADMIN-PANEL-HANDOFF.md` |
-| 3.2 | `[!]` | Agree how the template maps to this portal | — | Blocked: the template is designed for store orders, POS and delivery, not a master catalog. Handoff uses `resources/views/admin`; project rules require `resources/views/backend` |
-| 3.3 | `[!]` | Confirm which logo to use | — | Blocked: handoff names `franklins-logo.png`, which was deleted; only `satva-logo.png` exists |
-| 3.4 | `[ ]` | Move shared CSS into one stylesheet | — | Copy from the template; never edit the source |
-| 3.5 | `[ ]` | Build the shared layout (sidebar, top bar, page head) | — | `resources/views/backend/`; depends on 3.2 |
-| 3.6 | `[ ]` | Convert login and dashboard pages to Blade | — | Depends on 3.5 |
-| 3.7 | `[ ]` | Design reusable list, form, alert and pagination components | — | No catalog page designs were supplied |
+| 3.2 | `[-]` | Agree how the template maps to this portal | — | Working version built, waiting for owner confirmation. Menu: Dashboard, Products, Departments, Categories, Brands, Client websites, Request log, Users & roles, Settings (`config/portal.php`). Store orders, POS sync, promotions and storefront pages are left out. Views are in `resources/views/backend/`, as the project rules require |
+| 3.3 | `[-]` | Confirm which logo to use | — | `satva-logo.png` is used for now, copied to `public/images/portal-logo.png`; waiting for owner confirmation. Change it with `PORTAL_LOGO` in `.env` or by replacing the file |
+| 3.4 | `[x]` | Move shared CSS into one stylesheet | 2026-12-29 | `resources/css/backend.css` and `resources/js/backend.js`, built with Vite. Inter and Instrument Sans now come from npm packages instead of an external font service. Template source not changed |
+| 3.5 | `[x]` | Build the shared layout (sidebar, top bar, page head) | 2026-12-29 | `resources/views/backend/components/layouts/`, `sidebar`, `topbar`, `page-head`. Menu entries become links when their named route exists. Checked at 1440px and 390px |
+| 3.6 | `[x]` | Convert login and dashboard pages to Blade | 2026-12-29 | `resources/views/backend/auth/login.blade.php`, `resources/views/backend/dashboard.blade.php`. The sign-in button stays disabled until 4.1; dashboard numbers show "Not connected yet". `/admin` requires sign-in |
+| 3.7 | `[x]` | Design reusable list, form, alert and pagination components | 2026-12-29 | `<x-backend::...>` in `resources/views/backend/components/`: alert, button, input, select, textarea, checkbox, filters, status, empty, pagination, kpi. Sample page at `/admin/preview`, local only. Tests: `tests/Feature/PortalTemplateTest.php` |
+| 3.8 | `[ ]` | Connect dashboard numbers and lists | — | Depends on modules 9, 10, 11, 14 and 20 |
+| 3.9 | `[ ]` | Portal search in the top bar | — | Shown as unavailable until the `portal.search` route exists; see 12.3 |
 
 ## 4. Authentication & User Management
 
@@ -288,3 +290,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed 2.6 to 2.8: separate route files, backend and frontend folders, explicit InnoDB and UTC database settings.
 - No portal pages or API endpoints were added.
 - Next: confirm the logo and catalog page designs (3.2, 3.3). The database decisions (6.1, 6.2) can be settled in parallel.
+
+### 2026-12-29 — Admin template integration
+- Completed 3.4 to 3.7: styles, layout, login and dashboard pages, and reusable components.
+- Items 3.2 and 3.3 use working choices that the owner still needs to confirm.
+- Next: module 4, starting with portal login and the first Super Admin.

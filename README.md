@@ -72,7 +72,7 @@ The supplied template source stays in `html template/Admin-panel/` at the reposi
 10. MySQL tables use InnoDB.
 
 ## Local setup
-Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions, Composer 2, and MySQL 8. Tests use an in-memory SQLite database.
+Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions, Composer 2, Node.js 22, and MySQL 8. Tests use an in-memory SQLite database.
 
 1. Create an empty MySQL database, for example:
 
@@ -87,6 +87,8 @@ Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions,
    composer install
    cp .env.example .env
    php artisan key:generate
+   npm install
+   npm run build
    ```
 
 3. Set `DB_USERNAME` and `DB_PASSWORD` in `master-laravel/.env`. Never commit this file.
@@ -99,7 +101,20 @@ Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions,
 
    Open http://localhost:8000. The health check is at `/up`.
 
-The default Laravel page does not need a frontend build. When a later module uses Vite assets, run `npm install` and `npm run build`.
+Run `npm run build` again after changing files in `resources/css` or `resources/js`, or keep `npm run dev` running while you work.
+
+## Admin portal pages
+
+| URL | Page | Access |
+|---|---|---|
+| `/admin/login` | Sign-in page. Signing in is added with module 4 | Guests |
+| `/admin` | Dashboard | Signed-in users |
+| `/admin/preview` | Component samples | `APP_ENV=local` only |
+| `/admin/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
+
+- Styles and scripts: `resources/css/backend.css`, `resources/js/backend.js`.
+- Reusable Blade components: `resources/views/backend/components/`, used as `<x-backend::name>`.
+- Side menu and logo: `config/portal.php`. Set `PORTAL_LOGO` in `.env` to use another image from `public/`.
 
 ## Development commands
 Run these from `master-laravel/`:
