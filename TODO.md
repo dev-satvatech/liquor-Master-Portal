@@ -314,7 +314,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 25.2 | `[ ]` | Production environment checklist | — | Debug off, HTTPS with HSTS, `SESSION_SECURE_COOKIE=true`, trusted proxies when there is a load balancer (sign-in limits and logs use the visitor's IP address), PHP upload limits (README, local setup step 5) |
 | 25.3 | `[ ]` | Queue worker, scheduler and storage link | — | `php artisan storage:link` is needed for images |
 | 25.4 | `[ ]` | Backup and restore procedure | — | Database and media: `storage/app/public` and `storage/app/private` |
-| 25.5 | `[ ]` | Deployment and rollback guide | — | Clear the catalog cache after every update, because kept responses can have the older format |
+| 25.5 | `[-]` | Deployment and rollback guide | — | Clear the catalog cache after every update, because kept responses can have the older format. Update steps are in the README, Updating a server. Rollback is still to do |
 
 ## Session log
 
@@ -478,6 +478,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed 24.1 to 24.7. No migrations and no new permissions. After the update, run `php artisan portal:protect-originals` once.
 - All 496 tests pass on a temporary MySQL 8.0 server; on SQLite 493 pass and the 3 MySQL-only tests are skipped. Checked 20 portal pages in a browser on MySQL: no page is broken by the new headers.
 - Next: the owner's choice 24.8, then deployment preparation (25).
+
+### 2026-12-29 — Update steps for the server
+- `portal:protect-originals` stopped with a type error on the owner's server, because its configuration was cached before the update. It now says what to do, and the README has the update steps. No migrations.
 
 ### 2026-12-29 — Unlimited API keys and key deletion
 - Completed 14.8 and 14.9. Existing databases need `php artisan migrate`. No new permissions.
