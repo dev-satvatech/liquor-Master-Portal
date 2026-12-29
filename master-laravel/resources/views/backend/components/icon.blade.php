@@ -15,6 +15,8 @@
         @case('menu')<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>@break
         @case('search')<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>@break
         @case('arrow-right')<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>@break
+        @case('chevron-left')<path d="M15 6l-6 6 6 6"/>@break
+        @case('chevron-down')<path d="M6 9l6 6 6-6"/>@break
         @case('plus')<path d="M12 5v14"/><path d="M5 12h14"/>@break
         @case('lock')<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>@break
         @case('eye')<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>@break

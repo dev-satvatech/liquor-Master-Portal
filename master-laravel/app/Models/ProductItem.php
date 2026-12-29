@@ -118,6 +118,21 @@ class ProductItem extends Model implements HasMedia
     }
 
     /**
+     * Name of the size next to other sizes of the same product, such as "4-pack · 12 oz" or "750 ml".
+     */
+    public function sizeName(): string
+    {
+        $total = $this->volumeLabel($this->product_item_volume, $this->product_item_volume_unit);
+        $single = $this->volumeLabel($this->product_item_single_volume, $this->product_item_single_volume_unit);
+        $isPack = $this->product_item_pack_count > 1;
+
+        return implode(' · ', array_unique(array_filter([
+            $this->product_item_pack_note ?? ($isPack ? "{$this->product_item_pack_count}-pack" : null),
+            $isPack ? $single ?? $total : $total ?? $single,
+        ]))) ?: 'No size entered';
+    }
+
+    /**
      * The web title, or the family name and size when there is none.
      */
     public function title(): string

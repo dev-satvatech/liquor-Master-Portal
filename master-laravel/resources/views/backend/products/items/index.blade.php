@@ -9,6 +9,7 @@
         @endcan
         <x-slot:actions>
             <x-backend::button variant="secondary" :href="route('portal.products.index')">All product families</x-backend::button>
+            <x-backend::button variant="secondary" :href="route('portal.products.show', $family)">Product page</x-backend::button>
             @can('create', ProductItem::class)
                 <x-backend::button :href="route('portal.products.items.create', $family)"><x-backend::icon name="plus" /> Add item</x-backend::button>
             @endcan

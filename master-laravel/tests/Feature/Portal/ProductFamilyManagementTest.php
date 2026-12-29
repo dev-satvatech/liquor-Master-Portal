@@ -74,7 +74,8 @@ class ProductFamilyManagementTest extends TestCase
         $this->assertDatabaseHas('product_families', $this->data());
 
         $url = $this->url(ProductFamily::sole());
-        $this->get("{$url}/edit")->assertOk()->assertSee('Rye &amp; Co', false);
+        $this->get("{$url}/edit")->assertRedirect($url);
+        $this->get($url)->assertOk()->assertSee('Rye &amp; Co', false);
         $changed = $this->data(['product_family_name' => 'Renamed', 'product_family_status' => 'published']);
         $this->put($url, $changed)->assertRedirect('/portal/products');
         $this->assertDatabaseHas('product_families', $changed);
@@ -142,8 +143,8 @@ class ProductFamilyManagementTest extends TestCase
         $this->actingAsSuperAdmin();
         $family = ProductFamily::factory()->has(ProductItem::factory(), 'items')->create();
 
-        $this->get($this->url($family).'/edit')->assertSee('cannot be deleted')->assertDontSee('data-confirm', false);
-        $this->delete($this->url($family))->assertRedirect($this->url($family).'/edit')->assertSessionHas('error');
+        $this->get($this->url($family))->assertSee('cannot be deleted')->assertDontSee('data-confirm', false);
+        $this->delete($this->url($family))->assertRedirect($this->url($family))->assertSessionHas('error');
         $this->assertModelExists($family);
     }
 

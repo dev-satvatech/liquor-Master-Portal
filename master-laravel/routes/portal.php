@@ -94,7 +94,9 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::get('products', [ProductFamilyController::class, 'index'])->can('viewAny', ProductFamily::class)->name('products.index');
         Route::get('products/create', [ProductFamilyController::class, 'create'])->can('create', ProductFamily::class)->name('products.create');
         Route::post('products', [ProductFamilyController::class, 'store'])->can('create', ProductFamily::class)->name('products.store');
-        Route::get('products/{family}/edit', [ProductFamilyController::class, 'edit'])->can('update', 'family')->name('products.edit');
+        Route::get('products/{family}', [ProductFamilyController::class, 'show'])->can('viewAny', ProductFamily::class)->name('products.show');
+        // Earlier address of the product page.
+        Route::get('products/{family}/edit', fn (ProductFamily $family) => redirect()->route('portal.products.show', $family))->can('update', 'family')->name('products.edit');
         Route::put('products/{family}', [ProductFamilyController::class, 'update'])->can('update', 'family')->name('products.update');
         Route::delete('products/{family}', [ProductFamilyController::class, 'destroy'])->can('delete', 'family')->name('products.destroy');
 

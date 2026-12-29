@@ -8,9 +8,11 @@ use App\Http\Requests\Backend\MoveRequest;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Services\ImageService;
+use App\Support\ProductPage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class ProductItemImageController extends Controller
@@ -32,7 +34,7 @@ class ProductItemImageController extends Controller
         ]);
     }
 
-    public function store(ImageUploadRequest $request, ProductFamily $family, ProductItem $item): RedirectResponse
+    public function store(ImageUploadRequest $request, ProductFamily $family, ProductItem $item): JsonResponse|RedirectResponse
     {
         $files = $request->validated('images');
 
@@ -40,7 +42,7 @@ class ProductItemImageController extends Controller
             $this->images->add($item, $file, 'images', $item->title());
         }
 
-        return $this->toList($family, $item, count($files) === 1 ? 'The image was added.' : count($files).' images were added.');
+        return $this->changed($request, $family, $item, count($files) === 1 ? 'The image was added.' : count($files).' images were added.');
     }
 
     /**
@@ -53,15 +55,22 @@ class ProductItemImageController extends Controller
         return response()->json(['message' => "{$image->name} was moved.", 'orders' => $orders]);
     }
 
-    public function destroy(ProductFamily $family, ProductItem $item, Media $image): RedirectResponse
+    public function destroy(Request $request, ProductFamily $family, ProductItem $item, Media $image): JsonResponse|RedirectResponse
     {
         $image->delete();
 
-        return $this->toList($family, $item, "{$image->name} was deleted.");
+        return $this->changed($request, $family, $item, "{$image->name} was deleted.");
     }
 
-    private function toList(ProductFamily $family, ProductItem $item, string $status): RedirectResponse
+    /**
+     * The product page changes images without a page reload.
+     */
+    private function changed(Request $request, ProductFamily $family, ProductItem $item, string $status): JsonResponse|RedirectResponse
     {
+        if ($request->expectsJson()) {
+            return response()->json(ProductPage::imagesChanged($family, $item, $status));
+        }
+
         return redirect()->route('portal.products.items.images.index', [$family, $item])->with('status', $status);
     }
 }
