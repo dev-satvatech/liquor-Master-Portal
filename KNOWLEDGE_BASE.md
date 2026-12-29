@@ -360,8 +360,8 @@ The owner supplied `ProductSeeder.php` on 2026-12-29. It was written for another
 How it works (2026-12-29), `app/Services/Catalog/CatalogCache.php`:
 - Only successful catalog responses of the API are kept. They are the same for every website, so nothing about a website, key or user is in them. If a response ever depends on the website, the website must become part of the cache key.
 - The key, status and dates of the website and the request limit are checked before the cache is used, and accounts are never cached. An account change therefore needs no clearing.
-- Options: `cache_enabled` (`1` or `0`) and `cache_version` (random text). Without `cache_enabled`, `portal.cache.enabled` in the config counts.
-- Clearing starts a new `cache_version`. Older responses are never used again and are deleted after they expire.
+- Options: `cache_enabled` (`1` or `0`), `cache_seconds` (how long a response is kept at most, 1 to 31536000) and `cache_version` (random text). Without the first two, `portal.cache` in the config counts: off, and 86400 seconds.
+- Clearing and saving the settings start a new `cache_version`, so a new time counts for every response at once. Older responses are never used again. With the `database` store, `portal:prune-cache` deletes them every hour.
 - Every change to a department, category, brand, family, item, barcode, extra detail or image clears the cache after the database transaction, also when the cache is off. Code that changes these without model events, such as a bulk update or delete, must call `CatalogCache::catalogChanged()`.
 - Super Admin and Admin (`settings.manage`) change settings and clear the cache (owner decision).
 

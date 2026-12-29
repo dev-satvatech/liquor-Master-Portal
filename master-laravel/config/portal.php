@@ -70,14 +70,32 @@ return [
     |--------------------------------------------------------------------------
     |
     | Keeps catalog responses of the API. "enabled" counts until the switch on
-    | the Settings page is saved for the first time. "minutes" is how long a
-    | response is kept at most. Catalog changes clear the cache at once.
+    | the Settings page is saved for the first time, and so does "seconds", how
+    | long a response is kept at most. Catalog changes clear the cache at once.
     |
     */
 
     'cache' => [
         'enabled' => env('PORTAL_CACHE_ENABLED', false),
-        'minutes' => 60,
+        'seconds' => 86400,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Automatic cleanup of the sign-in logs
+    |--------------------------------------------------------------------------
+    |
+    | These count until the cleanup is saved on the Settings page. "frequency"
+    | is daily, weekly or monthly, "time" is in the portal timezone, and "days"
+    | is how long a sign-in log is kept. See App\Support\LoginLogCleanup.
+    |
+    */
+
+    'login_log_cleanup' => [
+        'enabled' => false,
+        'frequency' => 'monthly',
+        'time' => '03:30',
+        'days' => 365,
     ],
 
     /*
@@ -86,7 +104,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | An entry becomes a link as soon as its named route exists. Until then it
-    | is shown as "Soon". "active" is the route name pattern to highlight.
+    | is shown as "Soon". "active" is the route name pattern to highlight,
+    | or a list of them.
     | "permission" hides the entry from users who do not have it. With a list,
     | one of them is enough.
     |
@@ -107,7 +126,8 @@ return [
             ['label' => 'Request log', 'icon' => 'activity', 'route' => 'portal.api-logs.index', 'active' => 'portal.api-logs.*', 'permission' => PortalPermission::ManageClients->value],
         ],
         'System' => [
-            ['label' => 'Users & roles', 'icon' => 'users', 'route' => 'portal.users.index', 'active' => 'portal.users.*', 'permission' => PortalPermission::ManageUsers->value],
+            ['label' => 'Users & roles', 'icon' => 'users', 'route' => 'portal.users.index', 'active' => ['portal.users.index', 'portal.users.create', 'portal.users.edit'], 'permission' => PortalPermission::ManageUsers->value],
+            ['label' => 'Sign-in logs', 'icon' => 'sign-in', 'route' => 'portal.users.sign-ins', 'active' => 'portal.users.sign-ins', 'permission' => PortalPermission::ManageUsers->value],
             ['label' => 'Settings', 'icon' => 'settings', 'route' => 'portal.settings.edit', 'active' => 'portal.settings.*', 'permission' => PortalPermission::ManageSettings->value],
         ],
     ],

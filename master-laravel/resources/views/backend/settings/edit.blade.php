@@ -1,4 +1,8 @@
+@use('App\Enums\CleanupFrequency')
+@use('App\Http\Requests\Backend\LoginLogCleanupRequest')
+@use('App\Http\Requests\Backend\SettingsRequest')
 @use('App\Http\Requests\Backend\TimezoneRequest')
+@use('App\Models\User')
 @use('App\Support\PortalTimezone')
 
 @php
@@ -18,9 +22,9 @@
     <section class="card" aria-labelledby="timezone-title">
         <div>
             <h2 class="card__title" id="timezone-title">Timezone</h2>
-            <p class="card__sub">Used for all dates and times in the portal. Current time: <span data-current-time><x-backend::datetime :value="now()" /></span></p>
+            <p class="card__sub">Used for all dates and times in the portal. Current time: <span data-text="current-time"><x-backend::datetime :value="now()" /></span></p>
         </div>
-        <form class="form" method="post" action="{{ route('portal.settings.timezone.update') }}" data-timezone-form>
+        <form class="form" method="post" action="{{ route('portal.settings.timezone.update') }}" data-settings-form data-timezone-form>
             @csrf
             @method('put')
             <x-backend::select name="timezone" label="Portal timezone" :options="[TimezoneRequest::MANUAL => 'Manual UTC Offset'] + $timezones" :value="$selected" :placeholder="$known ? null : 'Choose a timezone'" hint="The start and end dates of client websites follow this timezone too, so a change can move the hour their access starts or stops." required />
@@ -37,26 +41,59 @@
 
     <section class="card" aria-labelledby="cache-title">
         <div>
-            <h2 class="card__title" id="cache-title">Cache</h2>
-            <p class="card__sub">Keeps API responses ready, so client websites get them faster. A change to the catalog in the portal clears the cache automatically.</p>
+            <h2 class="card__title" id="cache-title">Cache management</h2>
+            <p class="card__sub">Keeps API responses ready, so client websites get them faster. A change to the catalog in the portal clears the cache automatically. Clear it yourself only when the catalog was changed outside the portal, such as directly in the database.</p>
         </div>
-        <form class="form" method="post" action="{{ route('portal.settings.update') }}">
+        <x-backend::alert><span data-text="cache">{{ $cacheSummary }}</span></x-backend::alert>
+        <form class="form" method="post" action="{{ route('portal.settings.update') }}" data-settings-form>
             @csrf
             @method('put')
-            <x-backend::switch scope="settings" name="cache_enabled" label="Cache for API responses" on="1" off="0" on-label="On" off-label="Off" :checked="$cacheEnabled" />
-            <div class="form__actions"><x-backend::button>Save settings</x-backend::button></div>
+            <div class="form__grid">
+                <x-backend::switch scope="settings" name="cache_enabled" label="Cache for API responses" on="1" off="0" on-label="On" off-label="Off" :checked="$cacheEnabled" />
+                <x-backend::input name="cache_seconds" label="Keep data for (seconds)" type="number" min="1" :max="SettingsRequest::MAX_SECONDS" step="1" inputmode="numeric" :value="$cacheSeconds" hint="86400 seconds is 1 day, 3600 seconds is 1 hour." required />
+            </div>
+            <div class="form__actions">
+                <x-backend::button variant="secondary" form="clear-cache">Clear cache</x-backend::button>
+                <x-backend::button>Save cache settings</x-backend::button>
+            </div>
+        </form>
+        <form id="clear-cache" method="post" action="{{ route('portal.settings.cache.clear') }}" data-settings-form data-busy="Clearing…" hidden>
+            @csrf
+            @method('delete')
         </form>
     </section>
 
-    <section class="card" aria-labelledby="clear-cache-title">
+    <section class="card" aria-labelledby="cleanup-title">
         <div>
-            <h2 class="card__title" id="clear-cache-title">Clear the cache</h2>
-            <p class="card__sub">Only needed when the catalog was changed outside the portal, such as directly in the database. The next requests are answered from the database.@unless ($cacheEnabled) The cache is off now, so nothing is kept.@endunless</p>
+            <h2 class="card__title" id="cleanup-title">Automatic log cleanup</h2>
+            <p class="card__sub">Deletes @can('viewAny', User::class)<a href="{{ route('portal.users.sign-ins') }}">sign-in logs</a>@else sign-in logs @endcan older than <span data-text="cleanup-days">{{ $cleanupTexts['cleanup-days'] }}</span>. Newer ones are kept.</p>
         </div>
-        <form method="post" action="{{ route('portal.settings.cache.clear') }}">
+        <form class="form" method="post" action="{{ route('portal.settings.login-log-cleanup.update') }}" data-settings-form>
             @csrf
-            @method('delete')
-            <x-backend::button variant="secondary">Clear cache</x-backend::button>
+            @method('put')
+            <x-backend::switch scope="settings" name="cleanup_enabled" label="Automatic cleanup" on="1" off="0" on-label="On" off-label="Off" :checked="$cleanup['enabled']" />
+            <div class="form__grid">
+                <x-backend::select name="cleanup_frequency" label="How often" :options="collect(CleanupFrequency::cases())->mapWithKeys(fn ($frequency) => [$frequency->value => $frequency->label()])->all()" :value="$cleanup['frequency']->value" required />
+                <x-backend::input name="cleanup_time" label="Time (portal time)" type="time" :value="$cleanup['time']" required />
+                <x-backend::input name="cleanup_days" label="Delete logs older than (days)" type="number" min="1" :max="LoginLogCleanupRequest::MAX_DAYS" step="1" inputmode="numeric" :value="$cleanup['days']" hint="365 is one year. A lower number deletes more logs at the next cleanup." required />
+            </div>
+            <dl class="facts">
+                <div><dt>Next cleanup</dt><dd data-text="cleanup-next">{{ $cleanupTexts['cleanup-next'] }}</dd></div>
+                <div><dt>Last cleanup</dt><dd data-text="cleanup-last">{{ $cleanupTexts['cleanup-last'] }}</dd></div>
+                <div><dt>Logs now</dt><dd data-text="cleanup-count">{{ $cleanupTexts['cleanup-count'] }}</dd></div>
+            </dl>
+            <div class="form__actions">
+                @can('viewAny', User::class)
+                    <x-backend::button variant="danger-outline" form="flush-logs"><x-backend::icon name="trash" /> Flush logs</x-backend::button>
+                @endcan
+                <x-backend::button>Save cleanup settings</x-backend::button>
+            </div>
         </form>
+        @can('viewAny', User::class)
+            <form id="flush-logs" method="post" action="{{ route('portal.settings.login-logs.flush') }}" data-settings-form data-busy="Deleting…" data-ask="Delete all sign-in logs, also the new ones? This cannot be undone." hidden>
+                @csrf
+                @method('delete')
+            </form>
+        @endcan
     </section>
 </x-backend::layouts.app>

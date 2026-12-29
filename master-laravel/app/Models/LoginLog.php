@@ -3,7 +3,10 @@
 namespace App\Models;
 
 use App\Enums\LoginResult;
+use App\Support\LoginLogCleanup;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
@@ -12,6 +15,8 @@ use Illuminate\Support\Str;
 #[Fillable(['user_id', 'email', 'result', 'ip_address', 'user_agent'])]
 class LoginLog extends Model
 {
+    use MassPrunable;
+
     public const UPDATED_AT = null;
 
     /**
@@ -26,6 +31,20 @@ class LoginLog extends Model
             'ip_address' => $request->ip(),
             'user_agent' => Str::limit((string) $request->userAgent(), 497) ?: null,
         ]);
+    }
+
+    /**
+     * What the cleanup deletes, see App\Support\LoginLogCleanup. Nothing while it is turned off.
+     *
+     * @return Builder<self>
+     */
+    public function prunable(): Builder
+    {
+        $cleanup = app(LoginLogCleanup::class)->settings();
+
+        return $cleanup['enabled']
+            ? self::where('created_at', '<', now()->subDays($cleanup['days']))
+            : self::whereRaw('1 = 0');
     }
 
     /**

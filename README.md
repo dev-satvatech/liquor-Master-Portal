@@ -117,7 +117,7 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal` | Dashboard: catalog numbers, what needs attention, active client websites and newest API requests | Signed-in users; catalog parts need `catalog.view`, website and request parts `clients.manage` (Admin) |
 | `/portal/profile` | Own name and password | Signed-in users |
 | `/portal/users` | Users and roles | `users.manage` (Super Admin) |
-| `/portal/users/sign-ins` | Sign-in log | `users.manage` (Super Admin) |
+| `/portal/users/sign-ins` | Sign-in logs | `users.manage` (Super Admin) |
 | `/portal/departments` | Departments | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/categories` | Categories | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/brands` | Brands and their logos | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
@@ -130,7 +130,7 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/search` | Search by name, UPC or GTIN | `catalog.view` (Staff, Admin) |
 | `/portal/api-clients` | Client websites and their API keys | `clients.manage` (Admin); only a Super Admin can delete a website |
 | `/portal/api-logs` | API request log with filters | `clients.manage` (Admin) |
-| `/portal/settings` | Timezone, cache switch and clearing the cache | `settings.manage` (Admin) |
+| `/portal/settings` | Timezone, cache management and automatic cleanup of the sign-in logs | `settings.manage` (Admin) |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 
@@ -165,14 +165,20 @@ Read-only, under `/api/v1`. The full contract is in [`KNOWLEDGE_BASE.md`](KNOWLE
   * * * * * cd /path/to/master-laravel && php artisan schedule:run >> /dev/null 2>&1
   ```
 
+## Sign-in log cleanup
+
+Sign-in logs hold email and IP addresses. Under Settings, Automatic log cleanup deletes the ones older than the chosen number of days: every day, every Monday or on the 1st of every month, at a time in the portal timezone. It is off until it is turned on there. The first values are the 1st of every month, 3:30 AM and 365 days (`login_log_cleanup` in `config/portal.php`).
+
+It needs the same cron line as the API request logs above. The Settings page shows the next and last cleanup, and says so when a cleanup did not run. Flush logs deletes all sign-in logs at once; only a Super Admin sees it.
+
 ## Cache
 
 API responses can be kept ready, so client websites get them faster. It is off by default. Turn it on in the portal under Settings. Until that is saved, `PORTAL_CACHE_ENABLED` in `.env` counts.
 
 - Keys, access dates and the request limit are still checked on every request, and every request is logged.
-- A catalog change in the portal clears the cache. A response is kept for 60 minutes at most (`cache` in `config/portal.php`).
+- A catalog change in the portal clears the cache. A response is kept for 86400 seconds (1 day) at most. Change that under Settings; until it is saved, `cache` in `config/portal.php` counts.
 - After a change directly in the database, a change of `APP_URL` or `MEDIA_DISK`, or an update of the application, use Clear cache on the Settings page.
-- Responses are kept in `CACHE_STORE`, by default the `cache` table. The scheduler (see the cron line above) deletes expired ones every hour.
+- Responses are kept in `CACHE_STORE`, by default the `cache` table. The scheduler (see the cron line above) deletes expired and cleared ones every hour.
 
 ## Timezone
 
