@@ -51,7 +51,13 @@ master-laravel/
     └── seeders/                     # Department, category, brand, product and demo seeders
 ```
 
-These are required destinations, created as each module is built. The supplied template source stays in `html template/Admin-panel/` at the repository root; register the separate route files using the mechanism supported by the installed Laravel version.
+The supplied template source stays in `html template/Admin-panel/` at the repository root. The route files are registered in `master-laravel/bootstrap/app.php`:
+
+| File | URL prefix | Route names | Middleware |
+|---|---|---|---|
+| `routes/portal.php` | `/admin` | `portal.*` | `web` |
+| `routes/frontend.php` | none | `frontend.*` | `web` |
+| `routes/api.php` | `/api` | set with the API contract | `api` |
 
 ## Main requirements
 1. Catalog resources: departments, categories, brands, product families, product items, barcodes, and product item metadata.
