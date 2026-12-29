@@ -190,7 +190,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 15.1 | `[ ]` | Propose the full API contract | — | Authentication, URLs, versioning, JSON shape, limits; needs owner approval |
+| 15.1 | `[-]` | Propose the full API contract | — | Authentication, URLs, versioning, JSON shape, limits; proposed on 2026-12-29, waiting for owner approval. Also covers 12.5, 13.7, 16.7, 19.5 and 20.1 |
 | 15.2 | `[ ]` | Authentication middleware | — | Depends on 15.1. Header `Authorization: Bearer <key>`. Look the key up with `ApiKey::hash()`, refuse a cancelled key, and fill `last_used_at` |
 | 15.3 | `[ ]` | Check status and expiry on every request | — | Use `ApiClient::state()` |
 | 15.4 | `[ ]` | Rate limiting per account | — | — |
