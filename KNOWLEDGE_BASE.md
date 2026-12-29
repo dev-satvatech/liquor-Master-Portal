@@ -223,8 +223,16 @@ Use Spatie Media Library as the centralized media source of truth.
 - Multiple images can be attached to each product family.
 - Multiple images can be attached to each product item.
 - Brand logo media should also be managed consistently through the media library.
-- The legacy `brand_logo_img` column exists in the supplied schema. Decide whether it remains as a compatibility field, is populated from media, or is deprecated through a documented migration.
+- The `brand_logo_img` column stays in the table but is not used: the portal does not read, fill or change it. The logo is in the media library, and the API must take it from there (2026-12-29).
 - API product payloads must include the relevant product-family and product-item images, plus brand image where available.
+
+How it is stored (2026-12-29):
+- Table `media` of the package. `model_type` is `product_family`, `product_item` or `brand`. The collection is `images` for products and `logo` for brands.
+- One file per image, on one public disk (`MEDIA_DISK`), shared by every client website.
+- Each image also has a `thumb` (up to 300 pixels) and a `large` (up to 1200 pixels) WebP version.
+- The order is `order_column`. The first image is the main one.
+- Allowed: JPG, PNG and WebP, up to 10 MB and 5000 by 5000 pixels, 20 per product family or item. The limits are in `config/portal.php`.
+- The file name has a random part and does not change when the product is renamed, so its address is stable. Images of drafts are not listed anywhere public, but anyone with the address can open them.
 
 ## 7. Initial dummy reference data
 
@@ -350,6 +358,6 @@ These items are not defined by the supplied brief and need confirmation/design:
 5. Whether draft/inactive catalog data can ever be exposed to a client.
 6. Resolved, see section 5.9: unique constraints for UPC/raw barcode/GTIN, slugs, and metadata keys.
 7. Resolved, see section 5.9: brand-to-department association.
-8. Brand image migration strategy from `brand_logo_img` to Spatie Media Library.
+8. Resolved, see section 6: `brand_logo_img` is kept but not used.
 9. Exact records in the missing `ProductSeeder.php`.
 10. Detailed permissions for Super Admin, Admin, and Staff.

@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Enums\ProductStatus;
+use App\Models\Concerns\HasImages;
 use Database\Factories\ProductItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\MediaLibrary\HasMedia;
 
 #[Fillable([
     'product_family_id',
@@ -36,10 +38,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'product_item_status',
     'product_item_sort_order',
 ])]
-class ProductItem extends Model
+class ProductItem extends Model implements HasMedia
 {
     /** @use HasFactory<ProductItemFactory> */
     use HasFactory;
+
+    use HasImages;
 
     public const CREATED_AT = 'product_item_created_at';
 

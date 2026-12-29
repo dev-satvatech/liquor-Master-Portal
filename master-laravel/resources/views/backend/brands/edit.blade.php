@@ -4,7 +4,7 @@
     </x-backend::page-head>
 
     <section class="card">
-        <form class="form" method="post" action="{{ route('portal.brands.update', $brand) }}" novalidate>
+        <form class="form" method="post" action="{{ route('portal.brands.update', $brand) }}" enctype="multipart/form-data" novalidate>
             @method('put')
             @include('backend.brands._form')
         </form>

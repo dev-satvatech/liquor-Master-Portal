@@ -31,6 +31,7 @@
                             @can('create', ProductItem::class)
                                 <th scope="col" class="col-drag"><span class="sr-only">Move</span></th>
                             @endcan
+                            <th scope="col" class="col-thumb">Images</th>
                             <th scope="col">Item</th>
                             <th scope="col">Size</th>
                             <th scope="col">Container</th>
@@ -48,6 +49,7 @@
                                 @can('update', $item)
                                     <x-backend::drag-handle :label="$item->title()" :data-url="route('portal.products.items.move', [$family, $item])" />
                                 @endcan
+                                <td data-label="Images" class="col-thumb"><a class="thumb-link" href="{{ route('portal.products.items.images.index', [$family, $item]) }}" aria-label="Images of {{ $item->title() }} ({{ $item->images_count }})"><x-backend::thumb :media="$item->mainImage" /><span>{{ $item->images_count }}</span></a></td>
                                 <td data-label="Item"><span class="cell-strong">{{ $item->title() }}</span></td>
                                 <td data-label="Size">{{ $item->sizeLabel() ?? '—' }}</td>
                                 <td data-label="Container">{{ $item->product_item_container ?? '—' }}</td>

@@ -4,13 +4,14 @@ namespace App\Http\Requests\Backend;
 
 use App\Models\Brand;
 use App\Support\CatalogSlug;
+use App\Support\ImageUpload;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
  * Used to add and to edit a brand. The route checks BrandPolicy.
  *
- * brand_logo_img is left out on purpose: logos are added with the media library.
+ * brand_logo_img is left out on purpose: the logo is stored in the media library.
  */
 class BrandRequest extends FormRequest
 {
@@ -31,6 +32,8 @@ class BrandRequest extends FormRequest
             'brand_description' => ['nullable', 'string', 'max:10000'],
             'brand_license' => ['nullable', 'string', 'max:10000'],
             'brand_is_active' => ['required', 'boolean'],
+            'logo' => ['nullable', ...ImageUpload::rules()],
+            'remove_logo' => ['nullable', 'boolean'],
         ];
     }
 
@@ -40,6 +43,7 @@ class BrandRequest extends FormRequest
     public function messages(): array
     {
         return [
+            ...ImageUpload::messages('logo'),
             'brand_slug.regex' => 'Use only lowercase letters, numbers and single hyphens, such as stella-artois.',
             'brand_website.url' => 'Enter a full web address, such as https://www.example.com.',
         ];
@@ -59,7 +63,16 @@ class BrandRequest extends FormRequest
             'brand_description' => 'description',
             'brand_license' => 'license',
             'brand_is_active' => 'status',
+            'logo' => 'The logo',
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function brandAttributes(): array
+    {
+        return $this->safe()->except(['logo', 'remove_logo']);
     }
 
     /**

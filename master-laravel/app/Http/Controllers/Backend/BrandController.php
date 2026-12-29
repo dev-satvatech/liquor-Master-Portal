@@ -13,6 +13,8 @@ use Illuminate\Http\Request;
 
 class BrandController extends Controller
 {
+    public function __construct(private BrandService $brands) {}
+
     public function index(Request $request): View
     {
         $search = $request->string('q')->trim()->toString();
@@ -20,6 +22,7 @@ class BrandController extends Controller
 
         return view('backend.brands.index', [
             'brands' => Brand::query()
+                ->with('logo')
                 ->withCount('productFamilies')
                 ->when($search !== '', fn ($query) => $query->whereAny(['brand_name', 'brand_slug'], 'like', "%{$search}%"))
                 ->when(in_array($status, ['active', 'inactive'], true), fn ($query) => $query->where('brand_is_active', $status === 'active'))
@@ -37,7 +40,7 @@ class BrandController extends Controller
 
     public function store(BrandRequest $request): RedirectResponse
     {
-        $brand = Brand::create($request->validated());
+        $brand = $this->brands->save(new Brand, $request->brandAttributes(), $request->file('logo'), removeLogo: false);
 
         return redirect()->route('portal.brands.index')->with('status', "{$brand->brand_name} was added.");
     }
@@ -49,14 +52,14 @@ class BrandController extends Controller
 
     public function update(BrandRequest $request, Brand $brand): RedirectResponse
     {
-        $brand->update($request->validated());
+        $this->brands->save($brand, $request->brandAttributes(), $request->file('logo'), $request->boolean('remove_logo'));
 
         return redirect()->route('portal.brands.index')->with('status', "{$brand->brand_name} was saved.");
     }
 
-    public function destroy(Brand $brand, BrandService $brands): RedirectResponse
+    public function destroy(Brand $brand): RedirectResponse
     {
-        if (! $brands->delete($brand)) {
+        if (! $this->brands->delete($brand)) {
             return redirect()->route('portal.brands.edit', $brand)
                 ->with('error', "{$brand->brand_name} was not deleted because product families still use it.");
         }

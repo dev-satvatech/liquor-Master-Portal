@@ -22,6 +22,7 @@
         @case('check')<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>@break
         @case('warning')<path d="M12 3L2 20h20z"/><path d="M12 10v4"/><path d="M12 17h.01"/>@break
         @case('grip')<path d="M9 5h.01"/><path d="M15 5h.01"/><path d="M9 12h.01"/><path d="M15 12h.01"/><path d="M9 19h.01"/><path d="M15 19h.01"/>@break
+        @case('image')<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-9 9"/>@break
         @case('info')<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>@break
     @endswitch
 </svg>

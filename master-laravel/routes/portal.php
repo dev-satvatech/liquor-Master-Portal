@@ -11,7 +11,9 @@ use App\Http\Controllers\Backend\LoginLogController;
 use App\Http\Controllers\Backend\PreviewController;
 use App\Http\Controllers\Backend\ProductBarcodeController;
 use App\Http\Controllers\Backend\ProductFamilyController;
+use App\Http\Controllers\Backend\ProductFamilyImageController;
 use App\Http\Controllers\Backend\ProductItemController;
+use App\Http\Controllers\Backend\ProductItemImageController;
 use App\Http\Controllers\Backend\ProfileController;
 use App\Http\Controllers\Backend\SearchController;
 use App\Http\Controllers\Backend\UserController;
@@ -93,6 +95,14 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::put('products/{family}', [ProductFamilyController::class, 'update'])->can('update', 'family')->name('products.update');
         Route::delete('products/{family}', [ProductFamilyController::class, 'destroy'])->can('delete', 'family')->name('products.destroy');
 
+        // An image is only found under its own product family or item.
+        Route::prefix('products/{family}/images')->name('products.images.')->scopeBindings()->group(function (): void {
+            Route::get('/', [ProductFamilyImageController::class, 'index'])->can('viewAny', ProductFamily::class)->name('index');
+            Route::post('/', [ProductFamilyImageController::class, 'store'])->can('update', 'family')->name('store');
+            Route::put('{image}/position', [ProductFamilyImageController::class, 'move'])->can('update', 'family')->name('move');
+            Route::delete('{image}', [ProductFamilyImageController::class, 'destroy'])->can('update', 'family')->name('destroy');
+        });
+
         // An item is only found under its own product family.
         Route::prefix('products/{family}/items')->name('products.items.')->scopeBindings()->group(function (): void {
             Route::get('/', [ProductItemController::class, 'index'])->can('viewAny', ProductItem::class)->name('index');
@@ -102,6 +112,13 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
             Route::put('{item}', [ProductItemController::class, 'update'])->can('update', 'item')->name('update');
             Route::put('{item}/position', [ProductItemController::class, 'move'])->can('update', 'item')->name('move');
             Route::delete('{item}', [ProductItemController::class, 'destroy'])->can('delete', 'item')->name('destroy');
+
+            Route::prefix('{item}/images')->name('images.')->group(function (): void {
+                Route::get('/', [ProductItemImageController::class, 'index'])->can('viewAny', ProductItem::class)->name('index');
+                Route::post('/', [ProductItemImageController::class, 'store'])->can('update', 'item')->name('store');
+                Route::put('{image}/position', [ProductItemImageController::class, 'move'])->can('update', 'item')->name('move');
+                Route::delete('{image}', [ProductItemImageController::class, 'destroy'])->can('update', 'item')->name('destroy');
+            });
 
             // A barcode is only found under its own item.
             Route::prefix('{item}/barcodes')->name('barcodes.')->group(function (): void {

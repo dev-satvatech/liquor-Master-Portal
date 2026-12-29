@@ -28,6 +28,7 @@
                 <table class="table table--stack">
                     <thead>
                         <tr>
+                            <th scope="col" class="col-thumb">Images</th>
                             <th scope="col">Name</th>
                             <th scope="col">Department</th>
                             <th scope="col">Category</th>
@@ -40,6 +41,7 @@
                     <tbody>
                         @foreach ($families as $family)
                             <tr>
+                                <td data-label="Images" class="col-thumb"><a class="thumb-link" href="{{ route('portal.products.images.index', $family) }}" aria-label="Images of {{ $family->product_family_name }} ({{ $family->images_count }})"><x-backend::thumb :media="$family->mainImage" /><span>{{ $family->images_count }}</span></a></td>
                                 <td data-label="Name">
                                     <span class="cell-stack">
                                         <span class="cell-strong">{{ $family->product_family_name }}</span>

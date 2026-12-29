@@ -3,8 +3,12 @@
 namespace App\Providers;
 
 use App\Enums\PortalRole;
+use App\Models\Brand;
+use App\Models\ProductFamily;
+use App\Models\ProductItem;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +31,13 @@ class AppServiceProvider extends ServiceProvider
     {
         // Portal components are used as <x-backend::name>.
         Blade::anonymousComponentPath(resource_path('views/backend/components'), 'backend');
+
+        // Short names in the media table, so moving a model class does not break its images.
+        Relation::morphMap([
+            'brand' => Brand::class,
+            'product_family' => ProductFamily::class,
+            'product_item' => ProductItem::class,
+        ]);
 
         Gate::before(fn (User $user): ?bool => $user->hasRole(PortalRole::SuperAdmin) ? true : null);
 
