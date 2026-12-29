@@ -25,6 +25,7 @@ class ProductItemController extends Controller
         return view('backend.products.items.index', [
             'family' => $family,
             'items' => $family->items()->chaperone('family')
+                ->withCount('barcodes')
                 ->orderBy('product_item_sort_order')
                 ->orderBy('product_item_id')
                 ->paginate(PerPage::from($request))

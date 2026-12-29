@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BarcodeKind;
 use Database\Factories\ProductBarcodeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -41,5 +42,13 @@ class ProductBarcode extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(ProductItem::class, 'product_item_id', 'product_item_id');
+    }
+
+    /**
+     * An imported barcode can have a kind that the portal does not offer.
+     */
+    public function kindLabel(): string
+    {
+        return BarcodeKind::tryFrom($this->product_barcode_kind)?->label() ?? $this->product_barcode_kind;
     }
 }

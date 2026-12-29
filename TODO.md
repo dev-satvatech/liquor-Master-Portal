@@ -63,7 +63,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 3.6 | `[x]` | Convert login and dashboard pages to Blade | 2026-12-29 | `resources/views/backend/auth/login.blade.php`, `resources/views/backend/dashboard.blade.php`. The sign-in button stays disabled until 4.1; dashboard numbers show "Not connected yet". `/portal` requires sign-in |
 | 3.7 | `[x]` | Design reusable list, form, alert and pagination components | 2026-12-29 | `<x-backend::...>` in `resources/views/backend/components/`: alert, button, input, select, textarea, checkbox, filters, status, empty, pagination, kpi. Sample page at `/portal/preview`, local only. Tests: `tests/Feature/PortalTemplateTest.php` |
 | 3.8 | `[ ]` | Connect dashboard numbers and lists | — | Depends on modules 9, 10, 11, 14 and 20 |
-| 3.9 | `[ ]` | Portal search in the top bar | — | Shown as unavailable until the `portal.search` route exists; see 12.3 |
+| 3.9 | `[x]` | Portal search in the top bar | 2026-12-29 | See 12.3 |
 
 ## 4. Authentication & User Management
 
@@ -85,7 +85,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 5.1 | `[x]` | Install Spatie Laravel Permission | 2026-12-29 | `spatie/laravel-permission` 8.x; migration `2026_12_29_000100_create_permission_tables.php` |
 | 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. For departments, categories, brands and products, Admin has `catalog.manage` (add, edit, delete) and Staff has `catalog.view`. API client and settings permissions are proposed with their modules |
 | 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles, `users.manage`, `catalog.view` and `catalog.manage`, repeatable, and gives Admin and Staff their catalog access. Existing databases need `php artisan db:seed` again. Rest depends on 5.2 |
-| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families, product items and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
+| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families, product items, barcodes, search and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
 
 ## 6. Database Architecture & Models
 
@@ -158,10 +158,11 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 12.1 | `[ ]` | UPC/GTIN normalizer and check-digit validation | — | The supplied seeder expects `App\Services\Catalog\GtinNormalizer` |
-| 12.2 | `[ ]` | Add, edit and remove barcodes on an item | — | Depends on module 11. Also refuse a barcode that is another item's `product_item_gtin`; the database checks each table separately. `product_item_gtin` must be entered here, through the normalizer of 12.1 |
-| 12.3 | `[ ]` | Portal barcode search | — | — |
-| 12.4 | `[ ]` | Unit and feature tests | — | UPC-A, UPC-E, EAN-13, GTIN-14, invalid codes |
+| 12.1 | `[x]` | UPC/GTIN normalizer and check-digit validation | 2026-12-29 | `app/Services/Catalog/GtinNormalizer.php`, the name the supplied seeder expects. UPC-A, UPC-E, EAN-8, EAN-13 and GTIN-14 become one 14-digit GTIN. A missing check digit or leading zero is refused, not guessed. 8 digits starting with 0 are read as UPC-E. Use the same class in 16.1 |
+| 12.2 | `[x]` | Add, edit and remove barcodes on an item | 2026-12-29 | `/portal/products/{family}/items/{item}/barcodes`, `ProductBarcodeController`, `ProductBarcodeRequest`, `ProductBarcodeService`, `ProductBarcodePolicy`. Owner decisions: one item per UPC/GTIN, checked in both tables; Admin changes, Staff views. The main barcode is `product_item_gtin`; save barcodes through the service, which keeps it in step. The first UPC/GTIN of the item itself becomes the main one. A store code has no GTIN and can repeat on other items. Kinds are `unit` and `case` (`app/Enums/BarcodeKind.php`). Codes entered here have the source `portal` |
+| 12.3 | `[x]` | Portal barcode search | 2026-12-29 | `/portal/search`, `SearchController`, `app/Services/Catalog/PortalSearch.php`. A complete code is found in every form, or 4 digits or more of it. Also finds products and brands by name. Up to 25 results of each type |
+| 12.4 | `[x]` | Unit and feature tests | 2026-12-29 | `tests/Unit/Catalog/GtinNormalizerTest.php`, `tests/Feature/Portal/BarcodeManagementTest.php`, `tests/Feature/Portal/PortalSearchTest.php` |
+| 12.5 | `[ ]` | Decide if a case barcode finds the item in the product API | — | Needs owner decision with 15.1; the portal stores which barcodes are for a case |
 
 ## 13. Centralized Media Management
 
@@ -269,7 +270,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 23.1 | `[x]` | Department, category and brand seeders | 2026-12-29 | `DepartmentSeeder`, `CategorySeeder`, `BrandSeeder`: 5 departments, 25 categories, 25 brands from `KNOWLEDGE_BASE.md` section 7. Part of `php artisan db:seed` |
-| 23.2 | `[!]` | Integrate the supplied `ProductSeeder.php` | — | Blocked: it needs `PosItem`, `GtinNormalizer`, the `SeedsDummyData` trait, and family columns `meta_title`, `meta_description`, `og_image`, none of which are in the schema baseline |
+| 23.2 | `[!]` | Integrate the supplied `ProductSeeder.php` | — | Blocked: it needs `PosItem`, the `SeedsDummyData` trait, and family columns `meta_title`, `meta_description`, `og_image`, none of which are in the schema baseline |
 | 23.3 | `[ ]` | Barcode and item meta demo data | — | Clearly labelled as test data |
 | 23.4 | `[-]` | Verify seeders can run repeatedly | — | Done for roles, departments, categories and brands: a second run adds nothing and keeps portal edits, except that a brand whose slug was changed, or a category moved to another department, is added again. Test: `tests/Feature/CatalogSeederTest.php`. Continue with 23.3 |
 
@@ -361,3 +362,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 132 tests pass on a temporary MySQL 8.0 server; on SQLite 130 pass and the 2 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px.
 - Added 11.7, a read-only item page for Staff.
 - Next: barcode and UPC management (module 12).
+
+### 2026-12-29 — Barcode and UPC management
+- Completed 12.1 to 12.4 and 3.9: barcode list, add, edit and delete pages, UPC/GTIN checks, and search in the top bar.
+- All 188 tests pass on a temporary MySQL 8.0 server; on SQLite 186 pass and the 2 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px.
+- Added 12.5, an owner decision for the product API.
+- Next: centralized media management (module 13). 13.4 and 13.6 need owner decisions.
