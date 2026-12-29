@@ -149,6 +149,108 @@ class TimezoneTest extends TestCase
         }
     }
 
+    #[TestWith(['-', '12', '0', '-12:00', 'Jan 15, 2026 6:00 AM UTC-12:00'])]
+    #[TestWith(['-', '8', '0', '-08:00', 'Jan 15, 2026 10:00 AM UTC-08:00'])]
+    #[TestWith(['-', '05', '30', '-05:30', 'Jan 15, 2026 12:30 PM UTC-05:30'])]
+    #[TestWith(['-', '0', '30', '-00:30', 'Jan 15, 2026 5:30 PM UTC-00:30'])]
+    #[TestWith(['-', '0', '0', '+00:00', 'Jan 15, 2026 6:00 PM UTC+00:00'])]
+    #[TestWith(['+', '5', '30', '+05:30', 'Jan 15, 2026 11:30 PM UTC+05:30'])]
+    #[TestWith(['+', '8', '0', '+08:00', 'Jan 16, 2026 2:00 AM UTC+08:00'])]
+    #[TestWith(['+', '12', '0', '+12:00', 'Jan 16, 2026 6:00 AM UTC+12:00'])]
+    #[TestWith(['+', '14', '0', '+14:00', 'Jan 16, 2026 8:00 AM UTC+14:00'])]
+    public function test_a_manual_offset_is_saved_and_shown_again(string $sign, string $hours, string $minutes, string $saved, string $shown): void
+    {
+        $this->signIn();
+        $this->travelTo('2026-01-15 18:00:00');
+
+        $this->putJson('/portal/settings/timezone', $this->offset($sign, $hours, $minutes))
+            ->assertOk()->assertExactJson(['message' => 'The timezone was saved.', 'current_time' => $shown]);
+
+        $this->assertSame($saved, Option::values(['timezone'])['timezone']);
+        $this->assertSame($saved, $this->timezoneOfNextRequest());
+        $page = $this->get('/portal/settings')->assertOk()
+            ->assertSee($shown)
+            ->assertSee('<option value="manual" selected>', false)
+            ->assertSee('<option value="'.$saved[0].'" selected>', false);
+        $this->assertMatchesRegularExpression('/name="offset_hours"[^>]* value="'.(int) $hours.'"/', $page->getContent());
+        $this->assertMatchesRegularExpression('/name="offset_minutes"[^>]* value="'.(int) $minutes.'"/', $page->getContent());
+    }
+
+    public function test_wrong_offsets_change_nothing(): void
+    {
+        $this->signIn();
+
+        foreach ([
+            [['', '5', '30'], 'offset_sign'],
+            [['x', '5', '30'], 'offset_sign'],
+            [[['+'], '5', '30'], 'offset_sign'],
+            [['+', '', '30'], 'offset_hours'],
+            [['+', '15', '0'], 'offset_hours'],
+            [['+', '-5', '0'], 'offset_hours'],
+            [['+', '5.5', '0'], 'offset_hours'],
+            [['+', 'five', '0'], 'offset_hours'],
+            [['+', '14', '1'], 'offset_hours'],
+            [['-', '12', '1'], 'offset_hours'],
+            [['+', '5', ''], 'offset_minutes'],
+            [['+', '5', '60'], 'offset_minutes'],
+            [['+', '5', '-1'], 'offset_minutes'],
+        ] as [$parts, $field]) {
+            $this->putJson('/portal/settings/timezone', $this->offset(...$parts))->assertUnprocessable()->assertOnlyJsonValidationErrors($field);
+        }
+        $this->putJson('/portal/settings/timezone', ['timezone' => '+05:30'])->assertOnlyJsonValidationErrors('timezone');
+
+        $this->assertDatabaseMissing('options', ['option_key' => 'timezone']);
+    }
+
+    public function test_a_named_timezone_replaces_an_offset_and_ignores_the_offset_fields(): void
+    {
+        $this->signIn();
+        app(PortalTimezone::class)->save('+05:30');
+
+        $this->put('/portal/settings/timezone', ['timezone' => 'Asia/Tokyo', 'offset_sign' => 'x', 'offset_hours' => '99'])
+            ->assertSessionHasNoErrors()->assertRedirect('/portal/settings');
+
+        $this->assertSame('Asia/Tokyo', $this->timezoneOfNextRequest());
+    }
+
+    #[TestWith(['+15:00'])]
+    #[TestWith(['-12:01'])]
+    #[TestWith(['-00:00'])]
+    #[TestWith(["+05:30\n"])]
+    public function test_a_wrong_saved_offset_is_not_used(string $saved): void
+    {
+        Option::store(['timezone' => $saved]);
+
+        $this->assertSame('America/Chicago', $this->timezoneOfNextRequest());
+    }
+
+    public function test_access_dates_and_days_follow_a_manual_offset(): void
+    {
+        $this->signIn();
+        app(PortalTimezone::class)->save('+05:30');
+        $client = ApiClient::factory()->create(['starts_on' => '2026-06-10', 'ends_on' => '2026-06-20']);
+
+        foreach ([
+            '2026-06-09 18:29:59' => ApiClientState::Scheduled,
+            '2026-06-09 18:30:00' => ApiClientState::Active,
+            '2026-06-20 18:29:59' => ApiClientState::Active,
+            '2026-06-20 18:30:00' => ApiClientState::Expired,
+        ] as $utc => $state) {
+            $this->travelTo(Carbon::parse($utc, 'UTC'));
+            $this->assertSame($state, $client->state(), $utc);
+        }
+        $this->assertSame('2026-06-09 18:30:00', PortalDay::start('2026-06-10')->toDateTimeString());
+        $this->assertSame('2026-06-10 18:30:00', PortalDay::end('2026-06-10')->toDateTimeString());
+
+        $this->get("/portal/api-clients/{$client->id}/edit")
+            ->assertSee('value="2026-06-10"', false)->assertSee('value="2026-06-20"', false)->assertSee('UTC+05:30 time');
+    }
+
+    private function offset(mixed $sign, string $hours, string $minutes): array
+    {
+        return ['timezone' => 'manual', 'offset_sign' => $sign, 'offset_hours' => $hours, 'offset_minutes' => $minutes];
+    }
+
     private function timezoneOfNextRequest(): string
     {
         $this->app->forgetScopedInstances();
