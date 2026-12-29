@@ -23,6 +23,14 @@ class ApiException extends HttpException
         return new self(401, 'invalid_key', 'The API key is missing, wrong or cancelled.', ['WWW-Authenticate' => 'Bearer']);
     }
 
+    /**
+     * Not 401, because the key is correct and works again after it is resumed.
+     */
+    public static function keyPaused(): self
+    {
+        return new self(403, 'key_paused', 'This API key is paused.');
+    }
+
     public static function noAccess(ApiClientState $state): self
     {
         return match ($state) {

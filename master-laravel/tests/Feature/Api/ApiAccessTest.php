@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\ApiKeyAction;
 use App\Models\ApiClient;
 use App\Models\ApiKey;
 use App\Models\Department;
+use App\Models\Option;
+use App\Models\User;
 use App\Services\ApiKeyService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +44,31 @@ class ApiAccessTest extends ApiTestCase
 
         $this->withToken($old)->get('/api/v1/brands')->assertUnauthorized()->assertJsonPath('error.code', 'invalid_key');
         $this->withToken($new)->get('/api/v1/brands')->assertOk();
+    }
+
+    public function test_a_paused_key_is_refused_until_it_is_resumed(): void
+    {
+        Option::store(['cache_enabled' => '1']);
+        $client = ApiClient::factory()->create();
+        $admin = User::factory()->create();
+        [$paused, $other] = [app(ApiKeyService::class)->create($client), app(ApiKeyService::class)->create($client)];
+        $key = $client->keys()->oldest('id')->first();
+
+        // Also refused when the key was just used and the response is still in the cache.
+        $this->withToken($paused)->get('/api/v1/brands')->assertOk();
+        app(ApiKeyService::class)->change($key, ApiKeyAction::Paused, $admin);
+        $this->travel(5)->minutes();
+
+        foreach (['products', 'products/012345678905', 'brands', 'brands/1', 'departments', 'departments/1', 'categories', 'categories/1', 'other'] as $path) {
+            $this->withToken($paused)->get("/api/v1/{$path}")->assertForbidden()
+                ->assertExactJson(['error' => ['code' => 'key_paused', 'message' => 'This API key is paused.']]);
+        }
+        $this->assertTrue($key->fresh()->last_used_at->lt(now()->subMinute()));
+        $this->assertDatabaseHas('api_request_logs', ['api_client_id' => $client->id, 'key_start' => $key->key_start, 'status' => 403]);
+        $this->withToken($other)->get('/api/v1/brands')->assertOk();
+
+        app(ApiKeyService::class)->change($key, ApiKeyAction::Resumed, $admin);
+        $this->withToken($paused)->get('/api/v1/brands')->assertOk();
     }
 
     #[TestWith(['suspended', 'access_suspended'])]

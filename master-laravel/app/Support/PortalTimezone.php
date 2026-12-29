@@ -69,9 +69,25 @@ class PortalTimezone
      */
     public function format(CarbonInterface $date, bool $seconds = false): string
     {
+        return $this->day($date).' '.$this->time($date, $seconds);
+    }
+
+    /**
+     * Only the day of format(), such as Dec 29, 2026.
+     */
+    public function day(CarbonInterface $date): string
+    {
+        return $date->copy()->setTimezone($this->name())->format('M j, Y');
+    }
+
+    /**
+     * Only the time of format(), such as 3:26 AM CST.
+     */
+    public function time(CarbonInterface $date, bool $seconds = false): string
+    {
         $local = $date->copy()->setTimezone($this->name());
 
-        return $local->format($seconds ? 'M j, Y g:i:s A ' : 'M j, Y g:i A ').(self::isOffset($this->name()) ? $this->label() : $local->format('T'));
+        return $local->format($seconds ? 'g:i:s A ' : 'g:i A ').(self::isOffset($this->name()) ? $this->label() : $local->format('T'));
     }
 
     /**

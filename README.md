@@ -129,12 +129,13 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/products/{family}/items/{item}/images` | Images of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/search` | Search by name, UPC or GTIN | `catalog.view` (Staff, Admin) |
 | `/portal/api-clients` | Client websites and their API keys | `clients.manage` (Admin); only a Super Admin can delete a website |
+| `/portal/api-keys` | API keys of all client websites: search by label, filter by status, edit labels, pause and resume | `clients.manage` (Admin) |
 | `/portal/api-logs` | API request log with filters | `clients.manage` (Admin) |
 | `/portal/settings` | Timezone, cache management and automatic cleanup of the sign-in logs | `settings.manage` (Admin) |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 
-- Styles and scripts: `public/css/backend.css`, `public/js/backend.js`, `public/js/product-page.js` on the product page, `public/js/editor.js` for the text editor, `public/js/settings.js` on the Settings page, and `public/js/live-list.js` on lists with live search. The Settings page and these lists use jQuery, from `public/js/vendor/`. The Coming Soon page uses `public/css/frontend.css`. Fonts are in `public/fonts/`.
+- Styles and scripts: `public/css/backend.css`, `public/js/backend.js`, `public/js/product-page.js` on the product page, `public/js/editor.js` for the text editor, `public/js/settings.js` on the Settings page, `public/js/api-keys.js` where API keys are listed, and `public/js/live-list.js` on lists with live search. The Settings page and these lists use jQuery, from `public/js/vendor/`. The Coming Soon page uses `public/css/frontend.css`. Fonts are in `public/fonts/`.
 - Live search: departments, categories, brands, product families, client websites, the request log, users and the sign-in log update without a page reload. For a new list, give `<x-backend::filters>` a `suggestions` address, put the rows in a `_results` view inside `<x-backend::list-results>`, and use the `RespondsWithLists` trait with a request class from `app/Http/Requests/Backend/Lists/`.
 - Reusable Blade components: `resources/views/backend/components/`, used as `<x-backend::name>`.
 - Images and brand logos are in the `media` table and in `storage/app/public`; include that folder in backups. Limits: `images` in `config/portal.php`. Set `MEDIA_DISK` in `.env` to use another public disk from `config/filesystems.php`. That applies to new images only.
@@ -144,7 +145,7 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 
 Read-only, under `/api/v1`. The full contract is in [`KNOWLEDGE_BASE.md`](KNOWLEDGE_BASE.md) section 12.
 
-1. Add the website in the portal under Client websites and create an API key.
+1. Add the website in the portal under Client websites and create an API key with a label. A key can be paused and resumed later; a paused key gets the error `key_paused` (403).
 2. Send the key from the website's own server:
 
    ```bash

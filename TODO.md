@@ -191,6 +191,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 14.3 | `[x]` | Portal list, create, edit, suspend | 2026-12-29 | `/portal/api-clients`, `ApiClientController`, `ApiClientRequest`, `ApiClientPolicy`, `resources/views/backend/api-clients/`. Permission `clients.manage` |
 | 14.4 | `[x]` | Create and rotate credentials | 2026-12-29 | `ApiKeyController`, `ApiKeyService`. Stored as a SHA-256 hash and shown once. At most two working keys. A cancelled key stays in the list |
 | 14.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/ApiClientManagementTest.php` |
+| 14.6 | `[x]` | Labels for API keys | 2026-12-29 | Owner request. Migration `2026_12_29_000800_add_label_and_paused_at_to_api_keys_table.php`, `ApiKeyRequest`. Required for a new key; earlier keys show No label and keep working. `/portal/api-keys` lists the keys of all websites with live search by label, key start or website. `ApiKeyController`, `resources/views/backend/api-keys/`, `public/js/api-keys.js`. Tests: `tests/Feature/Portal/ApiKeyManagementTest.php` |
+| 14.7 | `[x]` | Pause and resume API keys | 2026-12-29 | Owner request. `ApiKeyService::change()`, `ApiKeyStatus`, without a page reload. Each change is stored in `api_key_events` (migration `2026_12_29_000810_create_api_key_events_table.php`) and shown on the website's page. Paused keys count toward the two keys a website can have |
 
 ## 15. API Authentication & Expiry Validation
 
@@ -201,6 +203,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 15.3 | `[x]` | Check status and expiry on every request | 2026-12-29 | In the same middleware, with `ApiClient::state()` |
 | 15.4 | `[x]` | Rate limiting per account | 2026-12-29 | 120 a minute per website, shared by its keys. Limiter `api` in `AppServiceProvider`, limit in `config/portal.php`. Uses `CACHE_STORE`, separate from the catalog cache switch of module 21 |
 | 15.5 | `[x]` | Tests for missing, invalid, inactive and expired accounts | 2026-12-29 | `tests/Feature/Api/ApiAccessTest.php` |
+| 15.6 | `[x]` | Refuse paused keys | 2026-12-29 | `AuthenticateApiClient`, new error code `key_paused` (403), also when the response is in the cache. Test: `tests/Feature/Api/ApiAccessTest.php` |
 
 ## 16. Product API
 
@@ -252,6 +255,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 20.4 | `[x]` | Scheduled cleanup | 2026-12-29 | `model:prune` daily in `routes/console.php`. The server must run the scheduler (README) |
 | 20.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Api/ApiRequestLogTest.php` covers logging and cleanup, `tests/Feature/Portal/ApiRequestLogPageTest.php` the page |
 | 20.6 | `[x]` | Confirm who may see the request log | 2026-12-29 | Owner confirmed: Super Admin and Admin, not Staff (`clients.manage`) |
+| 20.7 | `[x]` | Date column with the time below it | 2026-12-29 | Owner request. `<x-backend::datetime stacked>`. The dashboard table keeps its one-line time |
 
 ## 21. Cache Management
 
@@ -460,3 +464,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 ### 2026-12-29 — Cache time, sign-in log cleanup and menu
 - Completed 3.11, 4.8 to 4.10 and 21.7. No migrations and no new permissions.
 - All 461 tests pass on a temporary MySQL 8.0 server; on SQLite 458 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1720px and 390px.
+
+### 2026-12-29 — API key labels, pausing and request log dates
+- Completed 14.6, 14.7, 15.6 and 20.7. Existing databases need `php artisan migrate`. No new permissions.
+- All 474 tests pass on a temporary MySQL 8.0 server; on SQLite 471 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px, and with real API requests using a key from before the update.

@@ -25,7 +25,7 @@ class ApiClientController extends Controller
     {
         return $this->listResponse($request, 'backend.api-clients.index', 'backend.api-clients._results', [
             'clients' => $this->filtered($request)
-                ->withCount('workingKeys')
+                ->withCount('activeKeys')
                 ->orderBy('name')
                 ->orderBy('id')
                 ->paginate(PerPage::from($request))
@@ -67,6 +67,7 @@ class ApiClientController extends Controller
             ->view('backend.api-clients.edit', [
                 'client' => $client,
                 'keys' => $client->keys()->orderByRaw('cancelled_at is not null')->orderByDesc('id')->get(),
+                'events' => $client->recentKeyEvents(),
                 'newKey' => $newKey ? Crypt::decryptString($newKey) : null,
             ])
             // Keeps the key out of the browser cache and the back button.
@@ -104,7 +105,7 @@ class ApiClientController extends Controller
             ->when($search !== '', fn ($query) => $query->whereAny(['name', 'website_url', 'contact_name', 'contact_email'], 'like', "%{$search}%"))
             ->when($state, fn ($query) => $query->inState($state))
             ->when($status === ApiClient::ENDING_SOON, fn ($query) => $query->endingSoon())
-            ->when($keys === 'yes', fn ($query) => $query->whereHas('workingKeys'))
-            ->when($keys === 'no', fn ($query) => $query->whereDoesntHave('workingKeys'));
+            ->when($keys === 'yes', fn ($query) => $query->whereHas('activeKeys'))
+            ->when($keys === 'no', fn ($query) => $query->whereDoesntHave('activeKeys'));
     }
 }

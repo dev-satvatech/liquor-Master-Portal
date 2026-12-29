@@ -4,11 +4,13 @@ namespace App\Models;
 
 use App\Enums\ApiClientState;
 use App\Enums\ApiClientStatus;
+use App\Enums\ApiKeyStatus;
 use App\Support\PortalTimezone;
 use Carbon\CarbonImmutable;
 use Database\Factories\ApiClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,6 +29,8 @@ class ApiClient extends Model
     public const ENDING_SOON = 'ending_soon';
 
     public const ENDING_SOON_DAYS = 30;
+
+    public const RECENT_KEY_EVENTS = 20;
 
     /**
      * Today in the portal timezone, as Y-m-d.
@@ -92,13 +96,34 @@ class ApiClient extends Model
     }
 
     /**
-     * Keys that were not cancelled.
+     * Keys that were not cancelled. Paused keys are included.
      *
      * @return HasMany<ApiKey, $this>
      */
-    public function workingKeys(): HasMany
+    public function openKeys(): HasMany
     {
         return $this->keys()->whereNull('cancelled_at');
+    }
+
+    /**
+     * Keys that were not paused or cancelled.
+     *
+     * @return HasMany<ApiKey, $this>
+     */
+    public function activeKeys(): HasMany
+    {
+        return $this->keys()->inStatus(ApiKeyStatus::Active);
+    }
+
+    /**
+     * The newest times a key of this website was paused or resumed.
+     *
+     * @return Collection<int, ApiKeyEvent>
+     */
+    public function recentKeyEvents(): Collection
+    {
+        return ApiKeyEvent::with('key')->whereIn('api_key_id', $this->keys()->select('id'))
+            ->latest('id')->limit(self::RECENT_KEY_EVENTS)->get();
     }
 
     /**

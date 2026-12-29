@@ -12,7 +12,7 @@
     <section class="card card--table" aria-label="Client websites">
         <x-backend::filters :action="route('portal.api-clients.index')" :suggestions="route('portal.api-clients.suggestions')" placeholder="Search name, address or contact">
             <x-backend::filter-select name="status" label="Status" :options="['' => 'All statuses'] + ApiClientState::options() + [ApiClient::ENDING_SOON => 'Ending within '.ApiClient::ENDING_SOON_DAYS.' days']" />
-            <x-backend::filter-select name="keys" label="Working keys" :options="['' => 'With or without key', 'yes' => 'With a working key', 'no' => 'Without a working key']" />
+            <x-backend::filter-select name="keys" label="Active keys" :options="['' => 'With or without key', 'yes' => 'With an active key', 'no' => 'Without an active key']" />
         </x-backend::filters>
 
         <x-backend::list-results>

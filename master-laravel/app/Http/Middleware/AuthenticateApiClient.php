@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Only a website with a working key and access today gets through.
+ * Only a website with an active key and access today gets through.
  */
 class AuthenticateApiClient
 {
@@ -33,6 +33,10 @@ class AuthenticateApiClient
 
         if ($key === null || $key->cancelled_at !== null) {
             throw ApiException::invalidKey();
+        }
+
+        if ($key->paused_at !== null) {
+            throw ApiException::keyPaused();
         }
 
         $state = $key->client->state();

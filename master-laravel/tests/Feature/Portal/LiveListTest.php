@@ -36,6 +36,7 @@ class LiveListTest extends TestCase
             'brands' => ['/portal/brands', true],
             'products' => ['/portal/products', true],
             'client websites' => ['/portal/api-clients', false],
+            'API keys' => ['/portal/api-keys', false],
             'request log' => ['/portal/api-logs', false],
             'users' => ['/portal/users', false],
             'sign-ins' => ['/portal/users/sign-ins', false],

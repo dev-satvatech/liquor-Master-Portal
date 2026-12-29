@@ -45,7 +45,7 @@ class ApiClientManagementTest extends TestCase
         $this->get("{$url}/edit")->assertForbidden();
         $this->put($url, $this->data())->assertForbidden();
         $this->delete($url)->assertForbidden();
-        $this->post("{$url}/keys")->assertForbidden();
+        $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertForbidden();
         $this->delete("{$url}/keys/".ApiKey::sole()->id)->assertForbidden();
 
         $this->assertDatabaseCount('api_clients', 1);
@@ -71,7 +71,7 @@ class ApiClientManagementTest extends TestCase
         $this->put($url, $this->data(['name' => 'Renamed', 'status' => 'suspended']))->assertRedirect('/portal/api-clients');
         $this->assertDatabaseHas('api_clients', $this->storedData(['name' => 'Renamed', 'status' => 'suspended']));
 
-        $this->post("{$url}/keys")->assertRedirect("{$url}/edit")->assertSessionHas('new_api_key');
+        $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertRedirect("{$url}/edit")->assertSessionHas('new_api_key');
         $this->delete("{$url}/keys/".ApiKey::sole()->id)->assertRedirect("{$url}/edit");
         $this->assertNotNull(ApiKey::sole()->cancelled_at);
 
@@ -159,7 +159,7 @@ class ApiClientManagementTest extends TestCase
         $this->actingAsSuperAdmin();
         $url = '/portal/api-clients/'.ApiClient::factory()->create()->id;
 
-        $response = $this->followingRedirects()->post("{$url}/keys")->assertOk();
+        $response = $this->followingRedirects()->post("{$url}/keys", ['label' => 'Mobile App'])->assertOk();
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(1, preg_match('/value="(lmp_[A-Za-z0-9]{48})"/', $response->getContent(), $match));
 
@@ -177,7 +177,7 @@ class ApiClientManagementTest extends TestCase
         $this->actingAsSuperAdmin();
         $client = ApiClient::factory()->create();
 
-        $this->post("/portal/api-clients/{$client->id}/keys");
+        $this->post("/portal/api-clients/{$client->id}/keys", ['label' => 'Mobile App']);
 
         $this->assertStringNotContainsString('lmp_', json_encode(session()->all()));
     }
@@ -187,16 +187,16 @@ class ApiClientManagementTest extends TestCase
         $this->actingAsSuperAdmin();
         $url = '/portal/api-clients/'.ApiClient::factory()->create()->id;
 
-        $this->post("{$url}/keys");
-        $this->post("{$url}/keys")->assertSessionHas('new_api_key');
+        $this->post("{$url}/keys", ['label' => 'Mobile App']);
+        $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertSessionHas('new_api_key');
         $this->get("{$url}/edit"); // Uses up the flashed key
         $this->get("{$url}/edit")->assertDontSee('Create key');
-        $this->post("{$url}/keys")->assertSessionHas('error')->assertSessionMissing('new_api_key');
+        $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertSessionHas('error')->assertSessionMissing('new_api_key');
         $this->assertDatabaseCount('api_keys', 2);
 
         $this->delete("{$url}/keys/".ApiKey::first()->id);
         $this->get("{$url}/edit")->assertSee('Create key')->assertSee('Cancelled');
-        $this->post("{$url}/keys")->assertSessionHas('new_api_key');
+        $this->post("{$url}/keys", ['label' => 'Mobile App'])->assertSessionHas('new_api_key');
         $this->assertSame([3, 2], [ApiKey::count(), ApiKey::whereNull('cancelled_at')->count()]);
     }
 

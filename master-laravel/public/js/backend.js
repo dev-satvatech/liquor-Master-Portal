@@ -45,11 +45,10 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
     });
 });
 
-// Ask before a form that cannot be undone is sent
-document.querySelectorAll('form[data-confirm]').forEach((form) => {
-    form.addEventListener('submit', (event) => {
-        if (!window.confirm(form.dataset.confirm)) event.preventDefault();
-    });
+// Ask before a form that cannot be undone is sent, also a form that was added to the page later
+document.addEventListener('submit', (event) => {
+    const question = event.target.dataset.confirm;
+    if (question && !window.confirm(question)) event.preventDefault();
 });
 
 // Check chosen files before the upload: the server cannot show a message when the total is too large
