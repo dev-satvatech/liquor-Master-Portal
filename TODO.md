@@ -269,6 +269,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 22.3 | `[x]` | Portal setting stored in `options` | 2026-12-29 | Timezone card on `/portal/settings`, `app/Support/PortalTimezone.php`, `TimezoneRequest`. Same access as the cache switch (`settings.manage`). Rules: `KNOWLEDGE_BASE.md` section 10 |
 | 22.4 | `[x]` | Convert dates only for display | 2026-12-29 | `<x-backend::datetime>` shows UTC dates in the portal timezone; use it for every date. Calendar days (access dates, log filter) use the same timezone through `ApiClient::today()` and `PortalDay` |
 | 22.5 | `[x]` | Tests including daylight saving changes | 2026-12-29 | `tests/Feature/Portal/TimezoneTest.php` |
+| 22.6 | `[x]` | Manual UTC offset in the timezone dropdown | 2026-12-29 | Owner request. UTC-12:00 to UTC+14:00, to the minute, saved as `+05:30` in the same option. Saved without a page reload with jQuery: `public/js/settings.js`, `public/js/vendor/jquery-4.1.0.min.js`. Tests: `tests/Feature/Portal/TimezoneTest.php` |
 
 ## 23. Seeders & Demo Data
 
@@ -431,4 +432,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed module 22: the portal timezone is chosen on the Settings page and stored in `options`.
 - All 371 tests pass on a temporary MySQL 8.0 server; on SQLite 368 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px.
 - No migrations and no new permissions.
+- Next: the dashboard numbers (3.8).
+
+### 2026-12-29 — Manual UTC offset
+- Completed 22.6: the timezone dropdown also takes a manual UTC offset. No migrations.
+- All 387 tests pass on a temporary MySQL 8.0 server; on SQLite 384 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px.
 - Next: the dashboard numbers (3.8).

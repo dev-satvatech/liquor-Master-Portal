@@ -8,6 +8,7 @@ use App\Http\Requests\Backend\TimezoneRequest;
 use App\Services\Catalog\CatalogCache;
 use App\Support\PortalTimezone;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
 class SettingsController extends Controller
@@ -30,9 +31,13 @@ class SettingsController extends Controller
         return redirect()->route('portal.settings.edit')->with('status', 'The settings were saved.');
     }
 
-    public function updateTimezone(TimezoneRequest $request, PortalTimezone $timezone): RedirectResponse
+    public function updateTimezone(TimezoneRequest $request, PortalTimezone $timezone): JsonResponse|RedirectResponse
     {
-        $timezone->save($request->validated('timezone'));
+        $timezone->save($request->timezone());
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'The timezone was saved.', 'current_time' => $timezone->format(now())]);
+        }
 
         return redirect()->route('portal.settings.edit')->with('status', 'The timezone was saved.');
     }

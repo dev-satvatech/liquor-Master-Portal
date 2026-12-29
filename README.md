@@ -134,7 +134,7 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 
-- Styles and scripts: `public/css/backend.css`, `public/js/backend.js`, `public/js/product-page.js` on the product page, and `public/js/editor.js` for the text editor. The Coming Soon page uses `public/css/frontend.css`. Fonts are in `public/fonts/`.
+- Styles and scripts: `public/css/backend.css`, `public/js/backend.js`, `public/js/product-page.js` on the product page, `public/js/editor.js` for the text editor, and `public/js/settings.js` on the Settings page. Only the Settings page uses jQuery, from `public/js/vendor/`. The Coming Soon page uses `public/css/frontend.css`. Fonts are in `public/fonts/`.
 - Reusable Blade components: `resources/views/backend/components/`, used as `<x-backend::name>`.
 - Images and brand logos are in the `media` table and in `storage/app/public`; include that folder in backups. Limits: `images` in `config/portal.php`. Set `MEDIA_DISK` in `.env` to use another public disk from `config/filesystems.php`. That applies to new images only.
 - Side menu and logo: `config/portal.php`. Set `PORTAL_LOGO` in `.env` to use another image from `public/`.
@@ -176,6 +176,8 @@ API responses can be kept ready, so client websites get them faster. It is off b
 ## Timezone
 
 The database always stores UTC. The portal shows dates in the timezone chosen under Settings. Until one is saved, `PORTAL_TIMEZONE` in `.env` counts, by default `America/Chicago`. The start and end dates of client websites follow the same timezone.
+
+Choose Manual UTC Offset for a fixed offset from UTC-12:00 to UTC+14:00. A manual offset does not change for daylight saving time, so a named timezone is better for a place that has it.
 
 ## Development commands
 Run these from `master-laravel/`:

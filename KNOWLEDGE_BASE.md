@@ -374,9 +374,9 @@ How it works (2026-12-29), `app/Services/Catalog/CatalogCache.php`:
 - Do not change database storage timezone when an administrator changes the display timezone.
 
 How it works (2026-12-29), `app/Support/PortalTimezone.php`:
-- Option: `timezone`, a name from PHP's timezone list, such as `America/Chicago`. Without it, or when PHP does not know the saved name, `portal.timezone` in the config counts.
+- Option: `timezone`, a name from PHP's timezone list, such as `America/Chicago`, or a manual offset, such as `+05:30` (owner request). Offsets go from `-12:00` to `+14:00`, to the minute, and have no daylight saving time. Without the option, or when the saved value is not valid, `portal.timezone` in the config counts.
 - Code must use `app(PortalTimezone::class)->name()`, not the config value. It is read from the database once per request.
-- Dates are shown with `<x-backend::datetime>`. API responses stay in UTC.
+- Dates are shown with `<x-backend::datetime>`. To show the timezone itself, use `label()`, which writes an offset as `UTC+05:30`. API responses stay in UTC.
 - The access dates of client websites and the day filter of the request log are calendar days in this timezone. A change of timezone moves the hour access starts and stops, from the next request on. The saved dates do not change.
 
 ## 11. Outstanding design decisions
