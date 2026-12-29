@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ListRequest;
+use App\Services\Catalog\CatalogCache;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +17,21 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 abstract class ApiController extends Controller
 {
+    public function __construct(private CatalogCache $cache) {}
+
+    /**
+     * Uses the catalog cache when it is on. A refused request is not kept, because it throws.
+     *
+     * @param  array<int|string, mixed>  $key  every checked value of the request that changes the response
+     * @param  Closure(): JsonResponse  $response
+     */
+    protected function cached(array $key, Closure $response): JsonResponse
+    {
+        return JsonResponse::fromJsonString(
+            $this->cache->remember([static::class, $key], fn (): string => $response()->getContent()),
+        );
+    }
+
     /**
      * @param  Builder<*>  $query
      * @param  class-string<JsonResource>  $resource
@@ -44,7 +61,7 @@ abstract class ApiController extends Controller
             return $this->batch($records, $resource, array_values(array_diff($ids, $records->modelKeys())));
         }
 
-        $page = $query->paginate($request->perPage());
+        $page = $query->paginate($request->perPage(), page: $request->page());
 
         return $this->list($page->getCollection(), $resource, [
             'page' => $page->currentPage(),

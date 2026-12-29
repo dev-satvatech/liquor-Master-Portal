@@ -12,4 +12,7 @@ enum PortalPermission: string
 
     // Client websites and their API keys. Only a Super Admin can delete a website.
     case ManageClients = 'clients.manage';
+
+    // Portal settings, such as the cache switch, and clearing the cache.
+    case ManageSettings = 'settings.manage';
 }

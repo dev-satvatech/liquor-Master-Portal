@@ -83,9 +83,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 5.1 | `[x]` | Install Spatie Laravel Permission | 2026-12-29 | `spatie/laravel-permission` 8.x; migration `2026_12_29_000100_create_permission_tables.php` |
-| 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. For departments, categories, brands and products, Admin has `catalog.manage` (add, edit, delete) and Staff has `catalog.view`. Admin also has `clients.manage` (client websites and API keys), but only a Super Admin can delete a client website; Staff has no access. Settings permissions are proposed with module 21 |
-| 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles, `users.manage`, `catalog.view`, `catalog.manage` and `clients.manage`, repeatable, and gives Admin and Staff their access. Existing databases need `php artisan db:seed` again. Rest depends on 5.2 |
-| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families, product items, barcodes, images, search, client websites, the request log and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
+| 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. For departments, categories, brands and products, Admin has `catalog.manage` (add, edit, delete) and Staff has `catalog.view`. Admin also has `clients.manage` (client websites and API keys), but only a Super Admin can delete a client website; Staff has no access. Admin also has `settings.manage` (portal settings and clearing the cache); Staff has no access |
+| 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles, `users.manage`, `catalog.view`, `catalog.manage`, `clients.manage` and `settings.manage`, repeatable, and gives Admin and Staff their access. Existing databases need `php artisan db:seed` again. Rest depends on 5.2 |
+| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families, product items, barcodes, images, search, client websites, the request log, settings and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
 
 ## 6. Database Architecture & Models
 
@@ -247,17 +247,18 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 20.3 | `[x]` | Portal log viewer with filters | 2026-12-29 | `/portal/api-logs`, `ApiRequestLogController`, `ApiRequestLogPolicy`, `app/Enums/ApiRequestResult.php`, `resources/views/backend/api-logs/`. Filters: website (also deleted and unknown), result, days in the portal timezone (`app/Support/PortalDay.php`), and search by address, key start or IP. The log is not counted, because it can hold millions of rows. Who may see it: 20.6 |
 | 20.4 | `[x]` | Scheduled cleanup | 2026-12-29 | `model:prune` daily in `routes/console.php`. The server must run the scheduler (README) |
 | 20.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Api/ApiRequestLogTest.php` covers logging and cleanup, `tests/Feature/Portal/ApiRequestLogPageTest.php` the page |
-| 20.6 | `[-]` | Confirm who may see the request log | — | Built with `clients.manage`: Super Admin and Admin, not Staff, the same as client websites. Waiting for owner confirmation |
+| 20.6 | `[x]` | Confirm who may see the request log | 2026-12-29 | Owner confirmed: Super Admin and Admin, not Staff (`clients.manage`) |
 
 ## 21. Cache Management
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 21.1 | `[ ]` | Config default: disabled | — | — |
-| 21.2 | `[ ]` | Portal switch stored in `options` | — | Depends on 6.5 |
-| 21.3 | `[ ]` | Catalog cache with safe invalidation | — | Must never bypass account checks |
-| 21.4 | `[ ]` | Cache flush action | — | — |
-| 21.5 | `[ ]` | Tests for enable, disable, flush and stale data | — | — |
+| 21.1 | `[x]` | Config default: disabled | 2026-12-29 | `portal.cache` in `config/portal.php`, `PORTAL_CACHE_ENABLED` in `.env` |
+| 21.2 | `[x]` | Portal switch stored in `options` | 2026-12-29 | `/portal/settings`, `SettingsController`, `resources/views/backend/settings/edit.blade.php`, `Option::values()` and `Option::store()` |
+| 21.3 | `[x]` | Catalog cache with safe invalidation | 2026-12-29 | `app/Services/Catalog/CatalogCache.php`, used by `Api/V1/ApiController::cached()` after the account checks. Rules: `KNOWLEDGE_BASE.md` section 9. `portal:prune-cache` deletes expired responses every hour |
+| 21.4 | `[x]` | Cache flush action | 2026-12-29 | Clear cache on the Settings page, shown when the cache is on |
+| 21.5 | `[x]` | Tests for enable, disable, flush and stale data | 2026-12-29 | `tests/Feature/Api/CatalogCacheTest.php`, `tests/Feature/Portal/SettingsTest.php` |
+| 21.6 | `[x]` | Decide who may change settings and clear the cache | 2026-12-29 | Owner decided: Super Admin and Admin, not Staff. `settings.manage` in `RoleSeeder`. Existing databases need `php artisan db:seed` |
 
 ## 22. Timezone Management
 
@@ -297,7 +298,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 25.2 | `[ ]` | Production environment checklist | — | Debug off, HTTPS, secure cookies, PHP upload limits (README, local setup step 5) |
 | 25.3 | `[ ]` | Queue worker, scheduler and storage link | — | `php artisan storage:link` is needed for images |
 | 25.4 | `[ ]` | Backup and restore procedure | — | Database and media |
-| 25.5 | `[ ]` | Deployment and rollback guide | — | — |
+| 25.5 | `[ ]` | Deployment and rollback guide | — | Clear the catalog cache after every update, because kept responses can have the older format |
 
 ## Session log
 
@@ -414,3 +415,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 313 tests pass on a temporary MySQL 8.0 server; on SQLite 310 pass and the 3 MySQL-only tests are skipped. This also covers 10.7 and 10.8, which had not run on MySQL before. Checked in a browser at 1440px, 1024px and 390px, and with 500,000 log rows on MySQL.
 - No database changes.
 - Next: cache management (module 21), starting with the settings page.
+
+### 2026-12-29 — Settings page and cache
+- Completed module 21 and 20.6: the Settings page, the catalog cache for the API with automatic clearing, and the Clear cache action. The cache is off by default.
+- All 351 tests pass on a temporary MySQL 8.0 server; on SQLite 348 pass and the 3 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px, and with real API requests on MySQL.
+- No new migrations. Existing databases need `php artisan db:seed` to give Admin access to the Settings page.
+- Next: the timezone setting on the same page (module 22).

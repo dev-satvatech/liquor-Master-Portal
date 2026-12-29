@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\PortalPermission;
 use App\Http\Controllers\Backend\ApiClientController;
 use App\Http\Controllers\Backend\ApiKeyController;
 use App\Http\Controllers\Backend\ApiRequestLogController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Backend\ProductItemController;
 use App\Http\Controllers\Backend\ProductItemImageController;
 use App\Http\Controllers\Backend\ProfileController;
 use App\Http\Controllers\Backend\SearchController;
+use App\Http\Controllers\Backend\SettingsController;
 use App\Http\Controllers\Backend\UserController;
 use App\Http\Middleware\EnsureLocalEnvironment;
 use App\Http\Middleware\EnsurePortalAccess;
@@ -31,6 +33,7 @@ use App\Models\ProductBarcode;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\User;
+use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -151,6 +154,12 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         });
 
         Route::get('api-logs', ApiRequestLogController::class)->can('viewAny', ApiRequestLog::class)->name('api-logs.index');
+
+        Route::middleware(Authorize::using(PortalPermission::ManageSettings))->prefix('settings')->name('settings.')->group(function (): void {
+            Route::get('/', [SettingsController::class, 'edit'])->name('edit');
+            Route::put('/', [SettingsController::class, 'update'])->name('update');
+            Route::delete('cache', [SettingsController::class, 'clearCache'])->name('cache.clear');
+        });
 
         Route::get('users/sign-ins', LoginLogController::class)->can('viewAny', User::class)->name('users.sign-ins');
         Route::get('users', [UserController::class, 'index'])->can('viewAny', User::class)->name('users.index');

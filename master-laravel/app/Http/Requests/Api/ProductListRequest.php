@@ -49,4 +49,12 @@ class ProductListRequest extends ListRequest
     {
         return array_map(intval(...), $this->safe(self::FILTERS));
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function parameters(): array
+    {
+        return parent::parameters() + ['codes' => $this->codes(), 'filters' => $this->filters()];
+    }
 }

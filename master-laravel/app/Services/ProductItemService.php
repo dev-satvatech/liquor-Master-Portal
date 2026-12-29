@@ -6,6 +6,7 @@ use App\Enums\MetaValueType;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\ProductItemMeta;
+use App\Services\Catalog\CatalogCache;
 use App\Support\SortOrder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class ProductItemService
 {
+    public function __construct(private CatalogCache $cache) {}
+
     /**
      * Adds or changes an item together with its extra details.
      *
@@ -87,7 +90,9 @@ class ProductItemService
             return;
         }
 
+        // Deletes in one query, without model events.
         $item->meta()->delete();
+        $this->cache->catalogChanged();
         $item->meta()->saveMany($new);
     }
 }
