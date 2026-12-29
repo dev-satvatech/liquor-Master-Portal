@@ -344,7 +344,7 @@ The brand seed reference maps each brand to a department slug. The department as
 
 ## 8. Product seeder source status
 
-The source note says: `ProductSeeder.php — file attached.` However, the supplied upload contains only `single-info.txt`; no separate `ProductSeeder.php` was included in the available materials. Request the missing file before recreating or relying on its exact product records. Dummy product family/item/barcode seeders can be created separately using clearly marked demo data.
+The owner supplied `ProductSeeder.php` on 2026-12-29. It was written for another schema, so `database/seeders/ProductSeeder.php` keeps its structure, brand products, test barcodes and labels, and leaves out what this schema does not have: store prices and stock (`PosItem`), the SEO fields of a family, and image paths. The generic "Sample IPA 01" names were replaced with product types, such as "Sample West Coast IPA".
 
 ## 9. Cache requirements
 
@@ -375,7 +375,7 @@ These items are not defined by the supplied brief and need confirmation/design:
 6. Resolved, see section 5.9: unique constraints for UPC/raw barcode/GTIN, slugs, and metadata keys.
 7. Resolved, see section 5.9: brand-to-department association.
 8. Resolved, see section 6: `brand_logo_img` is kept but not used.
-9. Exact records in the missing `ProductSeeder.php`.
+9. Resolved, see section 8: records in `ProductSeeder.php`.
 10. Detailed permissions for Super Admin, Admin, and Staff.
 
 ## 12. API contract, version 1

@@ -101,7 +101,7 @@ Requirements: PHP 8.3 or newer with the `pdo_mysql`, `pdo_sqlite`, `gd` (with We
    php artisan serve
    ```
 
-   `db:seed` creates the roles with their permissions and the initial departments, categories and brands. Running it again adds only what is missing and keeps your changes. `portal:create-super-admin` asks for a name, email and password; there is no default account. Sign in at http://localhost:8000/portal. The health check is at `/up`.
+   `db:seed` creates the roles with their permissions and the initial departments, categories and brands. Running it again adds only what is missing and keeps your changes. For 162 sample products, also run `php artisan db:seed --class=ProductSeeder`; see Sample products below. `portal:create-super-admin` asks for a name, email and password; there is no default account. Sign in at http://localhost:8000/portal. The health check is at `/up`.
    `storage:link` makes uploaded images reachable at `/storage`. Run it once on every server.
 5. For images larger than PHP's default of 2 MB, set `upload_max_filesize = 10M`, `post_max_size = 64M` and `memory_limit = 256M` in `php.ini`, then restart PHP. The upload pages show the limit that applies.
 6. Password reset emails are written to `storage/logs/laravel.log` until the `MAIL_*` values in `.env` point to a mail server. Reset links use `APP_URL`.
@@ -174,8 +174,12 @@ vendor/bin/pint --test
 
 Do not run destructive commands such as `migrate:fresh`, `db:wipe`, or production seeding against a live database without explicit approval and a verified backup.
 
-## Important source note
-`ProductSeeder.php` has been supplied separately and is not in the application yet. It uses classes, a table and columns that `KNOWLEDGE_BASE.md` does not define. See module 23 in [`TODO.md`](TODO.md) before using it.
+## Sample products
+`php artisan db:seed --class=ProductSeeder` adds 162 product families with 216 items and their barcodes. It adds missing departments, categories and brands first. Running it again adds only what is missing.
+
+- Slugs start with `test-`, descriptions with `[Test data]`, and barcodes with `20`, a range that is never given to real products.
+- The products are published, so the API sends them to client websites.
+- It is not part of `db:seed`, and it does nothing when `APP_ENV=production`.
 
 ## Documentation
 See:
