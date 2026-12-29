@@ -193,6 +193,9 @@ class ImageManagementTest extends TestCase
 
         config(['portal.images.originals_disk' => 'public']);
         $this->artisan('portal:protect-originals')->assertFailed();
+
+        config(['portal.images.originals_disk' => null]);
+        $this->artisan('portal:protect-originals')->expectsOutputToContain('optimize:clear')->assertFailed();
     }
 
     public function test_the_stored_file_type_follows_the_contents(): void

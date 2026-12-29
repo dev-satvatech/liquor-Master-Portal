@@ -20,6 +20,13 @@ class ProtectOriginals extends Command
     {
         $private = config('portal.images.originals_disk');
 
+        // The configuration was cached before the update that added this disk.
+        if ($private === null) {
+            $this->components->error('The saved configuration is from an earlier version. Run "php artisan optimize:clear" and try again.');
+
+            return self::FAILURE;
+        }
+
         if ($private === config('media-library.disk_name')) {
             $this->components->error('MEDIA_ORIGINALS_DISK and MEDIA_DISK are the same disk, so originals would stay public.');
 

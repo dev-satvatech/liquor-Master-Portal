@@ -108,6 +108,21 @@ Requirements: PHP 8.3 or newer with the `pdo_mysql`, `pdo_sqlite`, `gd` (with We
 
 Styles and scripts are plain files in `public/css` and `public/js`. Changes show after a page reload. If you installed an earlier version, you can delete the leftover `node_modules/` and `public/build/` folders.
 
+## Updating a server
+The web address must point to `master-laravel/public`, never to a folder above it. Otherwise visitors can open `.env`.
+
+After getting the new code, run in `master-laravel/`:
+
+```bash
+composer install --no-dev --optimize-autoloader
+php artisan optimize:clear
+php artisan migrate --force
+php artisan db:seed --class=RoleSeeder --force
+php artisan optimize
+```
+
+`optimize:clear` must come first: with a configuration saved before the update, new settings are missing. Run other commands that an update asks for just before `optimize`. Then use Clear cache on the Settings page.
+
 ## Admin portal pages
 
 | URL | Page | Access |
