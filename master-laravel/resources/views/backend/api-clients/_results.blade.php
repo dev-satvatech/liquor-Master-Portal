@@ -11,7 +11,7 @@
                     <th scope="col">Contact</th>
                     <th scope="col">Start date</th>
                     <th scope="col">End date</th>
-                    <th scope="col">Working keys</th>
+                    <th scope="col">Active keys</th>
                     <th scope="col">Status</th>
                     <th scope="col" class="col-action"><span class="sr-only">Actions</span></th>
                 </tr>
@@ -33,7 +33,7 @@
                         </td>
                         <td data-label="Start date">{{ $client->starts_on->format('M j, Y') }}</td>
                         <td data-label="End date">{{ $client->ends_on->format('M j, Y') }}</td>
-                        <td data-label="Working keys">{{ $client->working_keys_count }}</td>
+                        <td data-label="Active keys">{{ $client->active_keys_count }}</td>
                         <td data-label="Status"><x-backend::status :tone="$client->state()->tone()">{{ $client->state()->label() }}</x-backend::status></td>
                         <td class="col-action">
                             <div class="actions"><x-backend::button variant="secondary" size="sm" :href="route('portal.api-clients.edit', $client)" :aria-label="'Edit '.$client->name">Edit</x-backend::button></div>

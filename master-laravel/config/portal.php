@@ -123,6 +123,7 @@ return [
         ],
         'API' => [
             ['label' => 'Client websites', 'icon' => 'globe', 'route' => 'portal.api-clients.index', 'active' => 'portal.api-clients.*', 'permission' => PortalPermission::ManageClients->value],
+            ['label' => 'API keys', 'icon' => 'key', 'route' => 'portal.api-keys.index', 'active' => 'portal.api-keys.*', 'permission' => PortalPermission::ManageClients->value],
             ['label' => 'Request log', 'icon' => 'activity', 'route' => 'portal.api-logs.index', 'active' => 'portal.api-logs.*', 'permission' => PortalPermission::ManageClients->value],
         ],
         'System' => [

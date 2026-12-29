@@ -155,8 +155,15 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
 
             // A key is only found under its own client website.
             Route::post('{client}/keys', [ApiKeyController::class, 'store'])->can('update', 'client')->name('keys.store');
+            Route::put('{client}/keys/{key}', [ApiKeyController::class, 'update'])->can('update', 'client')->name('keys.update');
+            Route::post('{client}/keys/{key}/pause', [ApiKeyController::class, 'pause'])->can('update', 'client')->name('keys.pause');
+            Route::post('{client}/keys/{key}/resume', [ApiKeyController::class, 'resume'])->can('update', 'client')->name('keys.resume');
             Route::delete('{client}/keys/{key}', [ApiKeyController::class, 'destroy'])->can('update', 'client')->name('keys.destroy');
         });
+
+        // Keys are created and changed under their own website, see above.
+        Route::get('api-keys', [ApiKeyController::class, 'index'])->can('viewAny', ApiClient::class)->name('api-keys.index');
+        Route::get('api-keys/suggestions', [ApiKeyController::class, 'suggestions'])->can('viewAny', ApiClient::class)->name('api-keys.suggestions');
 
         Route::get('api-logs', [ApiRequestLogController::class, 'index'])->can('viewAny', ApiRequestLog::class)->name('api-logs.index');
         Route::get('api-logs/suggestions', [ApiRequestLogController::class, 'suggestions'])->can('viewAny', ApiRequestLog::class)->name('api-logs.suggestions');

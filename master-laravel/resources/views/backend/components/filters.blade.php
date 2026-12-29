@@ -27,8 +27,10 @@
     </div>
     <p class="sr-only" role="status" data-list-status></p>
 
-    @pushOnce('scripts', 'live-list')
+    @pushOnce('scripts', 'jquery')
         <script src="{{ asset('js/vendor/jquery-4.1.0.min.js') }}" defer></script>
+    @endPushOnce
+    @pushOnce('scripts', 'live-list')
         <script src="{{ asset('js/live-list.js') }}?v={{ filemtime(public_path('js/live-list.js')) }}" defer></script>
     @endPushOnce
 @endif

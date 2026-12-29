@@ -1,4 +1,4 @@
-{{-- Rows of the request log. "short" leaves out the seconds, duration and IP address. --}}
+{{-- Rows of the request log. "short", for the dashboard, leaves out the seconds, duration and IP address. --}}
 @use('App\Enums\ApiRequestResult')
 @props(['logs', 'short' => false])
 
@@ -6,7 +6,7 @@
     <table @class(['table table--stack table--log', 'table--short' => $short])>
         <thead>
             <tr>
-                <th scope="col">Time</th>
+                <th scope="col">{{ $short ? 'Time' : 'Date' }}</th>
                 <th scope="col">Website</th>
                 <th scope="col">Request</th>
                 <th scope="col">Result</th>
@@ -20,7 +20,7 @@
             @foreach ($logs as $log)
                 @php($result = ApiRequestResult::fromStatus($log->status))
                 <tr>
-                    <td data-label="Time"><x-backend::datetime :value="$log->created_at" :seconds="! $short" /></td>
+                    <td data-label="{{ $short ? 'Time' : 'Date' }}"><x-backend::datetime :value="$log->created_at" :seconds="! $short" :stacked="! $short" /></td>
                     <td data-label="Website">
                         <span class="cell-stack">
                             @if ($log->client)

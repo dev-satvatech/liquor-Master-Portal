@@ -7,6 +7,7 @@ use App\Enums\PortalRole;
 use App\Models\ApiClient;
 use App\Models\ApiRequestLog;
 use App\Models\User;
+use App\Support\PortalTimezone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -51,8 +52,8 @@ class ApiRequestLogPageTest extends TestCase
         $this->get('/portal')->assertSee(route('portal.api-logs.index'));
         $this->get('/portal/api-logs')->assertOk()
             ->assertSeeInOrder([
-                'Jul 1, 2026 12:00:01 AM CDT', 'Smith & Sons', 'Key lmp_abcd…', 'GET /api/v1/<b>newer</b>', '429 Too many requests', '1,234 ms', '203.0.113.9',
-                'Jun 30, 2026 11:59:58 PM CDT', 'Unknown', 'No valid key', 'GET /api/v1/older', '200 Successful',
+                'Jul 1, 2026', '12:00:01 AM CDT', 'Smith & Sons', 'Key lmp_abcd…', 'GET /api/v1/<b>newer</b>', '429 Too many requests', '1,234 ms', '203.0.113.9',
+                'Jun 30, 2026', '11:59:58 PM CDT', 'Unknown', 'No valid key', 'GET /api/v1/older', '200 Successful',
             ])
             ->assertDontSee('Earlier name')
             ->assertSee(route('portal.api-clients.edit', $client));
@@ -164,6 +165,18 @@ class ApiRequestLogPageTest extends TestCase
         (new ApiRequestLog)->forceFill([
             'method' => 'GET', 'address' => $address, 'status' => 200, 'duration_ms' => 12, 'created_at' => now(), ...$values,
         ])->save();
+    }
+
+    public function test_the_time_is_below_the_date_in_the_portal_timezone(): void
+    {
+        $this->actingAs(User::factory()->portal(PortalRole::SuperAdmin)->create());
+        (new ApiRequestLog)->forceFill(['method' => 'GET', 'address' => '/api/v1/brands', 'status' => 200, 'duration_ms' => 1, 'created_at' => '2026-12-30 05:26:02'])->save();
+
+        $this->get('/portal/api-logs')->assertOk()->assertSee('<th scope="col">Date</th>', false)->assertDontSee('<th scope="col">Time</th>', false)
+            ->assertSee('<span class="cell-strong">Dec 29, 2026</span> <small>11:26:02 PM CST</small>', false);
+
+        app(PortalTimezone::class)->save('+05:30');
+        $this->get('/portal/api-logs')->assertSee('<span class="cell-strong">Dec 30, 2026</span> <small>10:56:02 AM UTC+05:30</small>', false);
     }
 
     /**
