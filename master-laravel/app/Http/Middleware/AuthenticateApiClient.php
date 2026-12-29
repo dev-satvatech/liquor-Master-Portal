@@ -7,6 +7,7 @@ use App\Exceptions\ApiException;
 use App\Models\ApiKey;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -32,7 +33,7 @@ class AuthenticateApiClient
         }
 
         if ($key === null || $key->cancelled_at !== null) {
-            throw ApiException::invalidKey();
+            throw $this->wrongKey($request);
         }
 
         if ($key->paused_at !== null) {
@@ -48,6 +49,26 @@ class AuthenticateApiClient
         $this->markAsUsed($key);
 
         return $next($request);
+    }
+
+    /**
+     * Requests without a correct key are limited per IP address. A correct key from the
+     * same address keeps working, because only refused requests are counted and stopped.
+     */
+    private function wrongKey(Request $request): ApiException
+    {
+        $limiterKey = 'api-wrong-key:'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($limiterKey, config('portal.api.wrong_key_requests_per_minute'))) {
+            // Not logged, so that nobody can fill the request log.
+            $request->attributes->set(LogApiRequest::SKIP, true);
+
+            return ApiException::tooManyRequests(RateLimiter::availableIn($limiterKey));
+        }
+
+        RateLimiter::hit($limiterKey);
+
+        return ApiException::invalidKey();
     }
 
     /**

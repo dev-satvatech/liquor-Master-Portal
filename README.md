@@ -138,7 +138,9 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 - Styles and scripts: `public/css/backend.css`, `public/js/backend.js`, `public/js/product-page.js` on the product page, `public/js/editor.js` for the text editor, `public/js/settings.js` on the Settings page, `public/js/api-keys.js` where API keys are listed, and `public/js/live-list.js` on lists with live search. The Settings page and these lists use jQuery, from `public/js/vendor/`. The Coming Soon page uses `public/css/frontend.css`. Fonts are in `public/fonts/`.
 - Live search: departments, categories, brands, product families, client websites, the request log, users and the sign-in log update without a page reload. For a new list, give `<x-backend::filters>` a `suggestions` address, put the rows in a `_results` view inside `<x-backend::list-results>`, and use the `RespondsWithLists` trait with a request class from `app/Http/Requests/Backend/Lists/`.
 - Reusable Blade components: `resources/views/backend/components/`, used as `<x-backend::name>`.
-- Images and brand logos are in the `media` table and in `storage/app/public`; include that folder in backups. Limits: `images` in `config/portal.php`. Set `MEDIA_DISK` in `.env` to use another public disk from `config/filesystems.php`. That applies to new images only.
+- Images and brand logos are in the `media` table. Their smaller versions, which websites get, are in `storage/app/public`. The uploaded originals are in `storage/app/private`, because a photo can contain the location where it was taken. Include both folders in backups. Limits: `images` in `config/portal.php`. Set `MEDIA_DISK` in `.env` to use another public disk from `config/filesystems.php`. That applies to new images only. `MEDIA_ORIGINALS_DISK` is the disk for the originals and must not be public. After an update from a version that kept originals in `storage/app/public`, run `php artisan portal:protect-originals` once.
+- Browsers refuse inline scripts and `onclick` attributes on every page (`app/Http/Middleware/SecurityHeaders.php`), so put scripts in `public/js/`. A script, style or font from another website must be added there first.
+- A new portal route must be added to `tests/Feature/Portal/RoleAccessTest.php`, which requests every route as every role.
 - Side menu and logo: `config/portal.php`. Set `PORTAL_LOGO` in `.env` to use another image from `public/`.
 
 ## API for client websites
@@ -160,7 +162,7 @@ Read-only, under `/api/v1`. The full contract is in [`KNOWLEDGE_BASE.md`](KNOWLE
 | `/api/v1/brands/{id}`, `/api/v1/departments/{id}`, `/api/v1/categories/{id}` | One record |
 
 - Only published products are sent. Limits: `api` in `config/portal.php`.
-- Every request is logged in `api_request_logs` and shown in the portal under Request log. The daily cleanup deletes logs older than 90 days. It needs the Laravel scheduler, so add this to the server's cron:
+- Every request, except those above the limit for wrong keys, is logged in `api_request_logs` and shown in the portal under Request log. The daily cleanup deletes logs older than 90 days. It needs the Laravel scheduler, so add this to the server's cron:
 
   ```text
   * * * * * cd /path/to/master-laravel && php artisan schedule:run >> /dev/null 2>&1
@@ -196,7 +198,10 @@ php artisan route:list
 php artisan migrate:status
 php artisan test
 vendor/bin/pint --test
+composer audit
 ```
+
+GitHub runs these tests on SQLite and MySQL, the code style check and `composer audit` for every pull request, after every merge and every Monday (`.github/workflows/tests.yml`).
 
 Do not run destructive commands such as `migrate:fresh`, `db:wipe`, or production seeding against a live database without explicit approval and a verified backup.
 

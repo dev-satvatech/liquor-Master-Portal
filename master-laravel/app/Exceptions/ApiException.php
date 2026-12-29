@@ -23,6 +23,11 @@ class ApiException extends HttpException
         return new self(401, 'invalid_key', 'The API key is missing, wrong or cancelled.', ['WWW-Authenticate' => 'Bearer']);
     }
 
+    public static function tooManyRequests(int $seconds): self
+    {
+        return new self(429, 'too_many_requests', 'Too many requests. Wait before trying again.', ['Retry-After' => (string) $seconds]);
+    }
+
     /**
      * Not 401, because the key is correct and works again after it is resumed.
      */

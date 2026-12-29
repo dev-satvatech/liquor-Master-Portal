@@ -39,6 +39,7 @@ class CatalogCacheTest extends ApiTestCase
         parent::setUp();
 
         Storage::fake('public');
+        Storage::fake('local');
         $this->category = Category::factory()->create();
         $this->brand = Brand::factory()->create(['brand_name' => 'Before']);
         $this->family = ProductFamily::factory()->published()->inCategory($this->category)->create(['brand_id' => $this->brand->brand_id]);

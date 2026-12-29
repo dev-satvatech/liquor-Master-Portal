@@ -82,6 +82,7 @@ class DashboardTest extends TestCase
     public function test_attention_counts_match_the_linked_lists(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         $complete = ProductFamily::factory()->create();
         $complete->addMedia(UploadedFile::fake()->image('a.png', 20, 20))->toMediaCollection('images');
         ProductBarcode::factory()->for(ProductItem::factory()->for($complete, 'family'), 'item')->create();

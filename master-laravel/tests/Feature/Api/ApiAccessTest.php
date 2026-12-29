@@ -138,6 +138,29 @@ class ApiAccessTest extends ApiTestCase
         $this->get('/api/v1/brands')->assertOk()->assertHeader('X-RateLimit-Limit', 120)->assertHeader('X-RateLimit-Remaining', 119);
     }
 
+    public function test_requests_with_a_wrong_key_are_limited_per_address_and_then_not_logged(): void
+    {
+        $this->assertSame(60, config('portal.api.wrong_key_requests_per_minute'));
+        config(['portal.api.wrong_key_requests_per_minute' => 2]);
+        $this->freezeTime();
+
+        $this->getJson('/api/v1/brands')->assertUnauthorized();
+        $this->withToken('lmp_wrong')->getJson('/api/v1/brands')->assertUnauthorized();
+        $this->getJson('/api/v1/brands')->assertTooManyRequests()
+            ->assertHeader('Retry-After', '60')->assertJsonPath('error.code', 'too_many_requests');
+        $this->assertDatabaseCount('api_request_logs', 2);
+
+        // Another address, and a correct key from the same address, are not affected.
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->getJson('/api/v1/brands')->assertUnauthorized();
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
+        $this->actingAsWebsite();
+        $this->getJson('/api/v1/brands')->assertOk();
+        $this->assertDatabaseCount('api_request_logs', 4);
+
+        $this->travel(61)->seconds();
+        $this->withToken('lmp_wrong')->getJson('/api/v1/brands')->assertUnauthorized();
+    }
+
     public function test_the_api_is_read_only_and_every_error_has_the_same_form(): void
     {
         $this->actingAsWebsite();

@@ -249,7 +249,7 @@ Use Spatie Media Library as the centralized media source of truth.
 
 How it is stored (2026-12-29):
 - Table `media` of the package. `model_type` is `product_family`, `product_item` or `brand`. The collection is `images` for products and `logo` for brands.
-- One file per image, on one public disk (`MEDIA_DISK`), shared by every client website.
+- One file per image, shared by every client website. The smaller versions are on one public disk (`MEDIA_DISK`). The uploaded original is on a private disk (`MEDIA_ORIGINALS_DISK`), because its public address could be worked out from theirs and a photo can contain the location where it was taken.
 - Each image also has a `thumb` (up to 300 pixels) and a `large` (up to 1200 pixels) WebP version.
 - The order is `order_column`. The first image is the main one.
 - Allowed: JPG, PNG and WebP, up to 10 MB and 5000 by 5000 pixels, 20 per product family or item. The limits are in `config/portal.php`.
@@ -405,6 +405,7 @@ Approved by the owner on 2026-12-29. Client websites depend on it: fields may be
 - Header `Authorization: Bearer <key>`, sent from the website's own server. Keys are not accepted in the address. Web pages of other sites cannot call the API (no CORS headers).
 - Every request checks the key and the status and dates of the website (section 5.10).
 - 120 requests a minute for each website, shared by its keys. Refused requests with a correct key count too.
+- 60 requests a minute for each IP address with a missing, wrong or cancelled key (added on 2026-12-29). After that they get `too_many_requests`. Requests with a correct key from the same address are not affected.
 
 ### 12.2 Addresses
 All are `GET` and start with `/api/v1`.
@@ -454,6 +455,6 @@ Always `{"error": {"code", "message"}}`.
 
 ### 12.6 Request log
 - Table `api_request_logs`: `id`, `api_client_id`, `client_name`, `key_start`, `method`, `address`, `status`, `duration_ms`, `ip_address`, `created_at`.
-- Refused requests are logged too. A full key is never stored, also not when it was put in the address.
+- Refused requests are logged too, except the ones above the limit for wrong keys. A full key is never stored, also not when it was put in the address.
 - Kept for 90 days, also after the website is deleted. The website name stays in the log.
 - Shown in the portal at `/portal/api-logs` to users with `clients.manage`. Days in its filter are in the portal timezone.
