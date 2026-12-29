@@ -33,7 +33,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 1.3 | `[x]` | Place `CLAUDE.md`, `KNOWLEDGE_BASE.md`, `README.md` in the root | 2026-12-29 | `CLAUDE.md` was not supplied as a file; created from the project instructions |
 | 1.4 | `[x]` | Create `TODO.md` | 2026-12-29 | `TODO.md` |
 | 1.5 | `[x]` | Commit the initialization work | 2026-12-29 | Branch `claude/project-thread-awwzx5`, message `Initial Laravel project setup` |
-| 1.6 | `[!]` | Push the initialization commit | — | Blocked: waiting for owner to confirm repository and branch |
+| 1.6 | `[x]` | Push the initialization commit | 2026-12-29 | Owner approved; branch `claude/project-thread-awwzx5`, pull request into `main` |
 
 ## 2. Laravel Setup
 
