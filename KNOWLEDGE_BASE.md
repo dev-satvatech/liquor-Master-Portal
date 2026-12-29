@@ -209,6 +209,8 @@ The supplied columns indicate these intended relationships:
 
 Unique rules (2026-12-29):
 - `product_items.product_item_gtin` and `product_barcodes.product_barcode_gtin14` are unique: one product per UPC/GTIN (owner decision). Both may be empty.
+- `product_item_gtin` is the main barcode of an item. It is one of the item's `product_barcodes` with the kind `unit`. No other item may use the same GTIN in either table.
+- A GTIN is stored with 14 digits, including leading zeros.
 - `product_barcode_code_raw` is indexed but not unique, because store codes without a GTIN can repeat.
 - `department_slug`, `brand_slug`, `product_family_slug` and `option_key` are unique. `category_path` is unique within a department.
 - Metadata keys may repeat on an item.

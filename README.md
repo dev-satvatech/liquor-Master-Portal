@@ -120,6 +120,8 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/brands` | Brands | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/products` | Product families | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/products/{family}/items` | Items (sizes and packs) of a product family | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
+| `/portal/products/{family}/items/{item}/barcodes` | Barcodes of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
+| `/portal/search` | Search by name, UPC or GTIN | `catalog.view` (Staff, Admin) |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 

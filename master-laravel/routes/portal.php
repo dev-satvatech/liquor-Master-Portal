@@ -9,15 +9,18 @@ use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\DepartmentController;
 use App\Http\Controllers\Backend\LoginLogController;
 use App\Http\Controllers\Backend\PreviewController;
+use App\Http\Controllers\Backend\ProductBarcodeController;
 use App\Http\Controllers\Backend\ProductFamilyController;
 use App\Http\Controllers\Backend\ProductItemController;
 use App\Http\Controllers\Backend\ProfileController;
+use App\Http\Controllers\Backend\SearchController;
 use App\Http\Controllers\Backend\UserController;
 use App\Http\Middleware\EnsureLocalEnvironment;
 use App\Http\Middleware\EnsurePortalAccess;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Department;
+use App\Models\ProductBarcode;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\User;
@@ -58,6 +61,8 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::put('profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1')->name('profile.password');
 
+        Route::get('search', SearchController::class)->can('viewAny', ProductItem::class)->name('search');
+
         Route::get('departments', [DepartmentController::class, 'index'])->can('viewAny', Department::class)->name('departments.index');
         Route::get('departments/create', [DepartmentController::class, 'create'])->can('create', Department::class)->name('departments.create');
         Route::post('departments', [DepartmentController::class, 'store'])->can('create', Department::class)->name('departments.store');
@@ -97,6 +102,15 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
             Route::put('{item}', [ProductItemController::class, 'update'])->can('update', 'item')->name('update');
             Route::put('{item}/position', [ProductItemController::class, 'move'])->can('update', 'item')->name('move');
             Route::delete('{item}', [ProductItemController::class, 'destroy'])->can('delete', 'item')->name('destroy');
+
+            // A barcode is only found under its own item.
+            Route::prefix('{item}/barcodes')->name('barcodes.')->group(function (): void {
+                Route::get('/', [ProductBarcodeController::class, 'index'])->can('viewAny', ProductBarcode::class)->name('index');
+                Route::post('/', [ProductBarcodeController::class, 'store'])->can('create', ProductBarcode::class)->name('store');
+                Route::get('{barcode}/edit', [ProductBarcodeController::class, 'edit'])->can('update', 'barcode')->name('edit');
+                Route::put('{barcode}', [ProductBarcodeController::class, 'update'])->can('update', 'barcode')->name('update');
+                Route::delete('{barcode}', [ProductBarcodeController::class, 'destroy'])->can('delete', 'barcode')->name('destroy');
+            });
         });
 
         Route::get('users/sign-ins', LoginLogController::class)->can('viewAny', User::class)->name('users.sign-ins');

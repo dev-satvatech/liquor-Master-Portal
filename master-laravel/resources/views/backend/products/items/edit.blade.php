@@ -1,6 +1,9 @@
 <x-backend::layouts.app :title="'Edit '.$item->title()">
     <x-backend::page-head :title="'Edit '.$item->title()">
         Product family: {{ $family->product_family_name }}. Last changed: <x-backend::datetime :value="$item->product_item_updated_at" />
+        <x-slot:actions>
+            <x-backend::button variant="secondary" :href="route('portal.products.items.barcodes.index', [$family, $item])">Barcodes ({{ $item->barcodes_count }})</x-backend::button>
+        </x-slot:actions>
     </x-backend::page-head>
 
     <section class="card">
