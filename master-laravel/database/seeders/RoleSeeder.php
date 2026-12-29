@@ -11,9 +11,9 @@ use Spatie\Permission\Models\Role;
 /**
  * Creates the portal roles and permissions. Safe to run again.
  *
- * No permission is given to Admin or Staff until the owner approves the
- * permission matrix (TODO.md 5.2). Super Admin passes every check through
- * Gate::before in AppServiceProvider.
+ * Only permissions approved by the owner are given to Admin and Staff
+ * (TODO.md 5.2). Super Admin passes every check through Gate::before in
+ * AppServiceProvider.
  */
 class RoleSeeder extends Seeder
 {
@@ -26,5 +26,8 @@ class RoleSeeder extends Seeder
         foreach (PortalRole::cases() as $role) {
             Role::findOrCreate($role->value, 'web');
         }
+
+        Role::findByName(PortalRole::Admin->value, 'web')->givePermissionTo(PortalPermission::ManageCatalog);
+        Role::findByName(PortalRole::Staff->value, 'web')->givePermissionTo(PortalPermission::ViewCatalog);
     }
 }

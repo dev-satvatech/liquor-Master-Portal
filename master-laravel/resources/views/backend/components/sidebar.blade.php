@@ -2,7 +2,7 @@
     <x-backend::brand />
 
     @foreach (config('portal.navigation') as $group => $items)
-        @php($items = array_filter($items, fn ($item) => ! isset($item['permission']) || auth()->user()?->can($item['permission'])))
+        @php($items = array_filter($items, fn ($item) => ! isset($item['permission']) || auth()->user()?->canAny((array) $item['permission'])))
         @continue($items === [])
         <nav class="nav-group" aria-label="{{ $group }}">
             <span class="nav-group__label">{{ $group }}</span>
