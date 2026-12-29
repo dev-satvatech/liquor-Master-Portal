@@ -48,6 +48,25 @@ document.querySelectorAll('select[data-groups-from]').forEach((select) => {
     update();
 });
 
+// Add and remove groups of fields. A new group is a copy of the <template>, with the next number in its field names.
+document.querySelectorAll('[data-rows]').forEach((section) => {
+    const list = section.querySelector('[data-rows-list]');
+    const add = section.querySelector('[data-row-add]');
+    let next = Number(section.dataset.rows);
+
+    add.hidden = false;
+    add.addEventListener('click', () => {
+        list.insertAdjacentHTML('beforeend', section.querySelector('template').innerHTML.replaceAll('__INDEX__', next++));
+        list.lastElementChild.querySelector('input').focus();
+    });
+    list.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-row-remove]');
+        if (!button) return;
+        button.closest('[data-row]').remove();
+        add.focus();
+    });
+});
+
 // Rows per page: apply a listed number at once, and ask for the number after "Custom"
 document.querySelectorAll('form[data-per-page]').forEach((form) => {
     const select = form.querySelector('select');

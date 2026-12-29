@@ -349,7 +349,15 @@ h1, h2, p { margin: 0; }
    ========================================================== */
 .form { display: flex; flex-direction: column; gap: 20px; }
 .form__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 20px; }
+.form__grid--pairs { grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); }
 .form__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+.form__section { display: flex; flex-direction: column; gap: 16px; min-width: 0; margin: 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--border); }
+.form__section:first-of-type { padding-top: 0; border-top: 0; }
+.form__section legend { float: left; padding: 0; font-size: 16px; font-weight: 600; }
+.form__rows { display: flex; flex-direction: column; gap: 16px; }
+.form__row { display: grid; grid-template-columns: minmax(0, 1fr) 190px minmax(0, 2fr) auto; gap: 12px; align-items: start; }
+.form__row textarea.input { min-height: 44px; }
+.form__row-remove { margin-top: 23px; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field__row { display: flex; justify-content: space-between; align-items: baseline; }
 .field__row a { font-size: 14px; font-weight: 500; }
@@ -490,6 +498,8 @@ textarea.input { height: auto; min-height: 112px; padding: 11px 14px; line-heigh
 
 /* Table → stacked cards on phones */
 @media (max-width: 760px) {
+  .form__row { grid-template-columns: minmax(0, 1fr); padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); }
+  .form__row-remove { margin-top: 0; }
   .filters { padding: 14px 16px; }
   .filters__search { max-width: none; flex-basis: 100%; }
   .select { flex: 1 1 140px; }

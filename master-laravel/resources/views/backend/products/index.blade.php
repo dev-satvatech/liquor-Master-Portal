@@ -49,7 +49,7 @@
                                 <td data-label="Department">{{ $family->department->department_name }}</td>
                                 <td data-label="Category">{{ $tree->label($family->category_id) ?? '—' }}</td>
                                 <td data-label="Brand">{{ $family->brand?->brand_name ?? '—' }}</td>
-                                <td data-label="Items">{{ $family->items_count }}</td>
+                                <td data-label="Items"><a class="cell-link" href="{{ route('portal.products.items.index', $family) }}" aria-label="Items of {{ $family->product_family_name }}">{{ $family->items_count }} {{ Str::plural('item', $family->items_count) }}</a></td>
                                 <td data-label="Status"><x-backend::status :tone="$family->product_family_status === ProductStatus::Published ? 'success' : 'neutral'">{{ $family->product_family_status->name }}</x-backend::status></td>
                                 <td class="col-action">
                                     @can('update', $family)

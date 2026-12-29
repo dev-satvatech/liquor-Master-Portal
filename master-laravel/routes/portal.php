@@ -10,6 +10,7 @@ use App\Http\Controllers\Backend\DepartmentController;
 use App\Http\Controllers\Backend\LoginLogController;
 use App\Http\Controllers\Backend\PreviewController;
 use App\Http\Controllers\Backend\ProductFamilyController;
+use App\Http\Controllers\Backend\ProductItemController;
 use App\Http\Controllers\Backend\ProfileController;
 use App\Http\Controllers\Backend\UserController;
 use App\Http\Middleware\EnsureLocalEnvironment;
@@ -18,6 +19,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\ProductFamily;
+use App\Models\ProductItem;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -85,6 +87,17 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::get('products/{family}/edit', [ProductFamilyController::class, 'edit'])->can('update', 'family')->name('products.edit');
         Route::put('products/{family}', [ProductFamilyController::class, 'update'])->can('update', 'family')->name('products.update');
         Route::delete('products/{family}', [ProductFamilyController::class, 'destroy'])->can('delete', 'family')->name('products.destroy');
+
+        // An item is only found under its own product family.
+        Route::prefix('products/{family}/items')->name('products.items.')->scopeBindings()->group(function (): void {
+            Route::get('/', [ProductItemController::class, 'index'])->can('viewAny', ProductItem::class)->name('index');
+            Route::get('create', [ProductItemController::class, 'create'])->can('create', ProductItem::class)->name('create');
+            Route::post('/', [ProductItemController::class, 'store'])->can('create', ProductItem::class)->name('store');
+            Route::get('{item}/edit', [ProductItemController::class, 'edit'])->can('update', 'item')->name('edit');
+            Route::put('{item}', [ProductItemController::class, 'update'])->can('update', 'item')->name('update');
+            Route::put('{item}/position', [ProductItemController::class, 'move'])->can('update', 'item')->name('move');
+            Route::delete('{item}', [ProductItemController::class, 'destroy'])->can('delete', 'item')->name('destroy');
+        });
 
         Route::get('users/sign-ins', LoginLogController::class)->can('viewAny', User::class)->name('users.sign-ins');
         Route::get('users', [UserController::class, 'index'])->can('viewAny', User::class)->name('users.index');
