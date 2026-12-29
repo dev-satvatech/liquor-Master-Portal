@@ -18,7 +18,7 @@ class PortalDay
             return null;
         }
 
-        return CarbonImmutable::parse($day, config('portal.timezone'))->utc();
+        return CarbonImmutable::parse($day, app(PortalTimezone::class)->name())->utc();
     }
 
     /**
@@ -26,6 +26,6 @@ class PortalDay
      */
     public static function end(string $day): ?CarbonImmutable
     {
-        return self::start($day)?->setTimezone(config('portal.timezone'))->addDay()->startOfDay()->utc();
+        return self::start($day)?->setTimezone(app(PortalTimezone::class)->name())->addDay()->startOfDay()->utc();
     }
 }

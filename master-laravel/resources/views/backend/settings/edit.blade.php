@@ -1,6 +1,19 @@
 <x-backend::layouts.app title="Settings">
     <x-backend::page-head title="Settings">Settings for the whole portal and the API.</x-backend::page-head>
 
+    <section class="card" aria-labelledby="timezone-title">
+        <div>
+            <h2 class="card__title" id="timezone-title">Timezone</h2>
+            <p class="card__sub">Used for all dates and times in the portal. Current time: <x-backend::datetime :value="now()" /></p>
+        </div>
+        <form class="form" method="post" action="{{ route('portal.settings.timezone.update') }}">
+            @csrf
+            @method('put')
+            <x-backend::select name="timezone" label="Portal timezone" :options="$timezones" :value="$timezone" :placeholder="in_array($timezone, timezone_identifiers_list(), true) ? null : 'Choose a timezone'" hint="The start and end dates of client websites follow this timezone too, so a change can move the hour their access starts or stops." required />
+            <div class="form__actions"><x-backend::button>Save timezone</x-backend::button></div>
+        </form>
+    </section>
+
     <section class="card" aria-labelledby="cache-title">
         <div>
             <h2 class="card__title" id="cache-title">Cache</h2>

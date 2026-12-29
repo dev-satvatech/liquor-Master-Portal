@@ -373,6 +373,12 @@ How it works (2026-12-29), `app/Services/Catalog/CatalogCache.php`:
 - Convert UTC timestamps to the configured timezone for portal display.
 - Do not change database storage timezone when an administrator changes the display timezone.
 
+How it works (2026-12-29), `app/Support/PortalTimezone.php`:
+- Option: `timezone`, a name from PHP's timezone list, such as `America/Chicago`. Without it, or when PHP does not know the saved name, `portal.timezone` in the config counts.
+- Code must use `app(PortalTimezone::class)->name()`, not the config value. It is read from the database once per request.
+- Dates are shown with `<x-backend::datetime>`. API responses stay in UTC.
+- The access dates of client websites and the day filter of the request log are calendar days in this timezone. A change of timezone moves the hour access starts and stops, from the next request on. The saved dates do not change.
+
 ## 11. Outstanding design decisions
 
 These items are not defined by the supplied brief and need confirmation/design:
