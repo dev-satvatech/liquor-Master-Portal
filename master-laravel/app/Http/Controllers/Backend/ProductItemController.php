@@ -25,7 +25,8 @@ class ProductItemController extends Controller
         return view('backend.products.items.index', [
             'family' => $family,
             'items' => $family->items()->chaperone('family')
-                ->withCount('barcodes')
+                ->with('mainImage')
+                ->withCount(['barcodes', 'images'])
                 ->orderBy('product_item_sort_order')
                 ->orderBy('product_item_id')
                 ->paginate(PerPage::from($request))
@@ -53,7 +54,7 @@ class ProductItemController extends Controller
     {
         return view('backend.products.items.edit', [
             'family' => $family,
-            'item' => $item->loadCount('barcodes'),
+            'item' => $item->loadCount(['barcodes', 'images']),
             'metaRows' => $this->metaRows($item),
         ]);
     }

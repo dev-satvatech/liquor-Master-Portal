@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Enums\ProductStatus;
+use App\Models\Concerns\HasImages;
 use Database\Factories\ProductFamilyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\MediaLibrary\HasMedia;
 
 #[Fillable([
     'department_id',
@@ -20,10 +22,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'product_family_tasting_notes',
     'product_family_status',
 ])]
-class ProductFamily extends Model
+class ProductFamily extends Model implements HasMedia
 {
     /** @use HasFactory<ProductFamilyFactory> */
     use HasFactory;
+
+    use HasImages;
 
     public const CREATED_AT = 'product_family_created_at';
 

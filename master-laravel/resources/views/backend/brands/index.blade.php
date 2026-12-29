@@ -24,6 +24,7 @@
                 <table class="table table--stack">
                     <thead>
                         <tr>
+                            <th scope="col" class="col-thumb">Logo</th>
                             <th scope="col">Name</th>
                             <th scope="col">Slug</th>
                             <th scope="col">Year founded</th>
@@ -36,6 +37,7 @@
                     <tbody>
                         @foreach ($brands as $brand)
                             <tr>
+                                <td data-label="Logo" class="col-thumb"><x-backend::thumb :media="$brand->logo" :alt="$brand->logo ? 'Logo of '.$brand->brand_name : 'No logo'" /></td>
                                 <td data-label="Name">
                                     <span class="cell-stack">
                                         <span class="cell-strong">{{ $brand->brand_name }}</span>

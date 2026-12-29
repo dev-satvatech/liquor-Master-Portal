@@ -34,6 +34,31 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
     });
 });
 
+// Check chosen files before the upload: the server cannot show a message when the total is too large
+document.querySelectorAll('input[type="file"][data-max-total]').forEach((input) => {
+    const errors = document.getElementById(`${input.id}-error`);
+
+    input.addEventListener('change', () => {
+        const files = [...input.files];
+        const maxFiles = Number(input.dataset.maxFiles);
+        const maxTotal = Number(input.dataset.maxTotal);
+        const total = files.reduce((sum, file) => sum + file.size, 0);
+        let text = '';
+
+        if (files.length > maxFiles) text = `Choose up to ${maxFiles} images at a time.`;
+        else if (maxTotal && total > maxTotal) text = `These files are too large together. Choose up to ${Math.floor(maxTotal / 1048576)} MB at a time.`;
+
+        errors.replaceChildren();
+        input.toggleAttribute('aria-invalid', false);
+        if (!text) return;
+        const message = document.createElement('span');
+        message.textContent = text;
+        errors.append(message);
+        input.setAttribute('aria-invalid', 'true');
+        input.value = '';
+    });
+});
+
 // Offer only the groups that belong to the value of another select, such as parent categories in the chosen department
 document.querySelectorAll('select[data-groups-from]').forEach((select) => {
     const source = document.getElementById(select.dataset.groupsFrom);

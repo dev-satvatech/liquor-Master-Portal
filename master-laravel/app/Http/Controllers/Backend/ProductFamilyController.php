@@ -24,8 +24,8 @@ class ProductFamilyController extends Controller
     {
         return view('backend.products.index', [
             'families' => $this->filtered($request)
-                ->with(['department', 'brand'])
-                ->withCount('items')
+                ->with(['department', 'brand', 'mainImage'])
+                ->withCount(['items', 'images'])
                 ->orderBy('product_family_name')
                 ->orderBy('product_family_id')
                 ->paginate(PerPage::from($request))
@@ -48,7 +48,7 @@ class ProductFamilyController extends Controller
 
     public function edit(ProductFamily $family): View
     {
-        return view('backend.products.edit', ['family' => $family->loadCount('items'), ...$this->choices()]);
+        return view('backend.products.edit', ['family' => $family->loadCount(['items', 'images']), ...$this->choices()]);
     }
 
     public function update(ProductFamilyRequest $request, ProductFamily $family): RedirectResponse

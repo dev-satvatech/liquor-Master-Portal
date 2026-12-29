@@ -73,7 +73,7 @@ The supplied template source stays in `html template/Admin-panel/` at the reposi
 10. MySQL tables use InnoDB.
 
 ## Local setup
-Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions, Composer 2, and MySQL 8. Tests use an in-memory SQLite database.
+Requirements: PHP 8.3 or newer with the `pdo_mysql`, `pdo_sqlite`, `gd` (with WebP), `exif` and `fileinfo` extensions, Composer 2, and MySQL 8. Tests use an in-memory SQLite database.
 
 1. Create an empty MySQL database, for example:
 
@@ -96,12 +96,15 @@ Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions,
    ```bash
    php artisan migrate
    php artisan db:seed
+   php artisan storage:link
    php artisan portal:create-super-admin
    php artisan serve
    ```
 
    `db:seed` creates the roles with their permissions and the initial departments, categories and brands. Running it again adds only what is missing and keeps your changes. `portal:create-super-admin` asks for a name, email and password; there is no default account. Sign in at http://localhost:8000/portal. The health check is at `/up`.
-5. Password reset emails are written to `storage/logs/laravel.log` until the `MAIL_*` values in `.env` point to a mail server. Reset links use `APP_URL`.
+   `storage:link` makes uploaded images reachable at `/storage`. Run it once on every server.
+5. For images larger than PHP's default of 2 MB, set `upload_max_filesize = 10M`, `post_max_size = 64M` and `memory_limit = 256M` in `php.ini`, then restart PHP. The upload pages show the limit that applies.
+6. Password reset emails are written to `storage/logs/laravel.log` until the `MAIL_*` values in `.env` point to a mail server. Reset links use `APP_URL`.
 
 Styles and scripts are plain files in `public/css` and `public/js`. Changes show after a page reload. If you installed an earlier version, you can delete the leftover `node_modules/` and `public/build/` folders.
 
@@ -117,16 +120,19 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 | `/portal/users/sign-ins` | Sign-in log | `users.manage` (Super Admin) |
 | `/portal/departments` | Departments | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/categories` | Categories | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
-| `/portal/brands` | Brands | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
+| `/portal/brands` | Brands and their logos | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/products` | Product families | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
+| `/portal/products/{family}/images` | Images of a product family | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/products/{family}/items` | Items (sizes and packs) of a product family | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/products/{family}/items/{item}/barcodes` | Barcodes of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
+| `/portal/products/{family}/items/{item}/images` | Images of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/search` | Search by name, UPC or GTIN | `catalog.view` (Staff, Admin) |
 | `/portal/preview` | Component samples | `APP_ENV=local` only |
 | `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 
 - Styles and scripts: `public/css/backend.css`, `public/js/backend.js`. The Coming Soon page uses `public/css/frontend.css`. Fonts are in `public/fonts/`.
 - Reusable Blade components: `resources/views/backend/components/`, used as `<x-backend::name>`.
+- Images and brand logos are in the `media` table and in `storage/app/public`; include that folder in backups. Limits: `images` in `config/portal.php`. Set `MEDIA_DISK` in `.env` to use another public disk from `config/filesystems.php`. That applies to new images only.
 - Side menu and logo: `config/portal.php`. Set `PORTAL_LOGO` in `.env` to use another image from `public/`.
 
 ## Development commands

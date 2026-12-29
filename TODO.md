@@ -85,7 +85,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 5.1 | `[x]` | Install Spatie Laravel Permission | 2026-12-29 | `spatie/laravel-permission` 8.x; migration `2026_12_29_000100_create_permission_tables.php` |
 | 5.2 | `[-]` | Propose the permission matrix for approval | — | Owner decided on 2026-12-29: user management (`users.manage`) is Super Admin only. For departments, categories, brands and products, Admin has `catalog.manage` (add, edit, delete) and Staff has `catalog.view`. API client and settings permissions are proposed with their modules |
 | 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles, `users.manage`, `catalog.view` and `catalog.manage`, repeatable, and gives Admin and Staff their catalog access. Existing databases need `php artisan db:seed` again. Rest depends on 5.2 |
-| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families, product items, barcodes, search and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
+| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log, departments, categories, brands, product families, product items, barcodes, images, search and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
 
 ## 6. Database Architecture & Models
 
@@ -127,7 +127,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 |---|---|---|---|---|
 | 9.1 | `[x]` | List, search and pagination | 2026-12-29 | `/portal/brands`, `BrandController`, `resources/views/backend/brands/`. Search by name or slug, status filter, rows per page as in 7.6. Sorted by name: the schema has no sort order for brands, so there is no drag-and-drop |
 | 9.2 | `[x]` | Create, edit and activate | 2026-12-29 | `BrandRequest`, `BrandPolicy`. An empty slug is made from the name. The website must start with http or https. The meaning of `brand_license` is not defined in the schema baseline; it is a free text field |
-| 9.3 | `[ ]` | Brand logo through media library | — | Depends on 13.1 to 13.4. Until then the portal does not show or change `brand_logo_img` |
+| 9.3 | `[x]` | Brand logo through media library | 2026-12-29 | On the add and edit pages, and in the brand list. A new logo replaces the old one. `BrandService::save()`, `Brand::logo()`. `brand_logo_img` is not used, see 13.4 |
 | 9.4 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/BrandManagementTest.php` |
 | 9.5 | `[x]` | Safe delete rules | 2026-12-29 | `BrandService`. Refused when product families exist; the database refuses it too |
 
@@ -138,7 +138,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 10.1 | `[x]` | List with department, category, brand and status filters | 2026-12-29 | `/portal/products`, `ProductFamilyController`, `resources/views/backend/products/`. Search by name or slug, rows per page as in 7.6. A category also finds the families of its subcategories. Sorted by name: the schema has no sort order for families |
 | 10.2 | `[x]` | Create and edit | 2026-12-29 | `ProductFamilyRequest`, `ProductFamilyService`, `ProductFamilyPolicy`. The service refuses a category from another department; the database does not check this, so save families through the service. Category and brand are optional. An empty slug is made from the name |
 | 10.3 | `[x]` | Draft and published status rules | 2026-12-29 | `ProductStatus` has draft and published. A new family starts as a draft and can be published or made a draft again at any time, also without items. 16.5 must keep drafts out of the API |
-| 10.4 | `[ ]` | Multiple images per family | — | Depends on module 13 |
+| 10.4 | `[x]` | Multiple images per family | 2026-12-29 | `/portal/products/{family}/images`, see 13.5 |
 | 10.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/ProductFamilyManagementTest.php` |
 | 10.6 | `[x]` | Safe delete rules | 2026-12-29 | `ProductFamilyService`. Refused when items exist; the database refuses it too |
 
@@ -149,7 +149,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 11.1 | `[x]` | Item list within a family | 2026-12-29 | `/portal/products/{family}/items`, `ProductItemController`, `resources/views/backend/products/items/`. Opened from the item count in the product family list. Drag-and-drop order as in 7.5, rows per page as in 7.6 |
 | 11.2 | `[x]` | Create and edit with size, pack, origin and strength fields | 2026-12-29 | `ProductItemRequest`, `ProductItemService`, `ProductItemPolicy`. Volumes are in ml, l or oz, the units named in `ProductSeeder.php`. The total volume of a pack is calculated when left empty, and refused when it does not match the pack. An empty web title is shown as the family name and size (`ProductItem::title()`); use the same method in 16.4. `product_item_gtin` is not on the form, see 12.2 |
 | 11.3 | `[x]` | Item meta management | 2026-12-29 | "Extra details" on the item form, up to 50 per item. Text, list or JSON (`app/Enums/MetaValueType.php`). Names are saved like `serving_suggestion` and may repeat |
-| 11.4 | `[ ]` | Multiple images per item | — | Depends on module 13 |
+| 11.4 | `[x]` | Multiple images per item | 2026-12-29 | `/portal/products/{family}/items/{item}/images`, see 13.5 |
 | 11.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/ProductItemManagementTest.php` |
 | 11.6 | `[x]` | Delete rules | 2026-12-29 | Deleting an item also deletes its barcodes and extra details; the page says so first |
 | 11.7 | `[ ]` | Read-only item page for Staff | — | Staff see the list columns only; origin, type and extra details are on the edit page, which needs `catalog.manage` |
@@ -168,12 +168,13 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 13.1 | `[ ]` | Install Spatie Laravel Media Library | — | Version 11.25 supports Laravel 13 |
-| 13.2 | `[ ]` | Define collections and conversions | — | Family, item, brand |
-| 13.3 | `[ ]` | Validate upload type and size | — | — |
-| 13.4 | `[ ]` | Decide the `brand_logo_img` migration approach | — | Needs owner decision |
-| 13.5 | `[ ]` | Upload, order and delete images in the portal | — | — |
-| 13.6 | `[ ]` | Choose storage disk and stable public URLs | — | Needs hosting details |
+| 13.1 | `[x]` | Install Spatie Laravel Media Library | 2026-12-29 | `spatie/laravel-medialibrary` 11.25, migration `2026_12_29_000500_create_media_table.php`, `config/media-library.php`. Needs `php artisan storage:link` once per server |
+| 13.2 | `[x]` | Define collections and conversions | 2026-12-29 | `app/Models/Concerns/HasImages.php` (`images` of families and items), `HasCatalogMedia.php` (`thumb` 300 px and `large` 1200 px, WebP), `logo` in `Brand`. Made during the upload, so no queue worker is needed. Files are deleted only after their record is deleted |
+| 13.3 | `[x]` | Validate upload type and size | 2026-12-29 | `app/Support/ImageUpload.php`, `app/Rules/ReadableImage.php`. JPG, PNG and WebP by contents, no SVG or GIF; up to 10 MB, or the lower PHP limit of the server; up to 5000 by 5000 pixels; 10 per upload and 20 per product (`config/portal.php`). Damaged images are refused |
+| 13.4 | `[x]` | Decide the `brand_logo_img` migration approach | 2026-12-29 | The column is kept but not read, filled or changed. No existing data had to be moved. Chosen under the project rule that media is the single source; the owner can still change it. Use `Brand::logo()` in module 17 |
+| 13.5 | `[x]` | Upload, order and delete images in the portal | 2026-12-29 | `ProductFamilyImageController`, `ProductItemImageController`, `ImageService`, `ImageUploadRequest`, `resources/views/backend/products/images/`. Admin changes, Staff views. The first image is the main one. Drag-and-drop as in 7.5. Tests: `tests/Feature/Portal/ImageManagementTest.php` |
+| 13.6 | `[-]` | Choose storage disk and stable public URLs | — | Local public disk for now; addresses use `APP_URL` and stay the same when a product is renamed. Change with `MEDIA_DISK`. The production disk needs hosting details (25.1) |
+| 13.7 | `[ ]` | Decide if an item without images shows those of its family in the API | — | Needs owner decision with 15.1 |
 
 ## 14. API Client / Website Accounts
 
@@ -281,7 +282,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 24.1 | `[ ]` | Automated tests on every pull request | — | GitHub Actions |
 | 24.2 | `[ ]` | Run tests on MySQL as well as SQLite | — | JSON checks and foreign keys differ |
 | 24.3 | `[ ]` | Role authorization coverage | — | — |
-| 24.4 | `[ ]` | Upload, credential and log security review | — | — |
+| 24.4 | `[ ]` | Upload, credential and log security review | — | Original photos keep their camera data, which can include a location; the `thumb` and `large` versions do not. Decide if the original is sent to client websites |
 | 24.5 | `[ ]` | Dependency audit | — | `composer audit` |
 
 ## 25. Deployment Preparation
@@ -289,8 +290,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 25.1 | `[ ]` | Confirm hosting, domain and database | — | Needs owner details |
-| 25.2 | `[ ]` | Production environment checklist | — | Debug off, HTTPS, secure cookies |
-| 25.3 | `[ ]` | Queue worker, scheduler and storage link | — | — |
+| 25.2 | `[ ]` | Production environment checklist | — | Debug off, HTTPS, secure cookies, PHP upload limits (README, local setup step 5) |
+| 25.3 | `[ ]` | Queue worker, scheduler and storage link | — | `php artisan storage:link` is needed for images |
 | 25.4 | `[ ]` | Backup and restore procedure | — | Database and media |
 | 25.5 | `[ ]` | Deployment and rollback guide | — | — |
 
@@ -368,3 +369,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - All 188 tests pass on a temporary MySQL 8.0 server; on SQLite 186 pass and the 2 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px.
 - Added 12.5, an owner decision for the product API.
 - Next: centralized media management (module 13). 13.4 and 13.6 need owner decisions.
+
+### 2026-12-29 — Shared image library
+- Completed 13.1 to 13.5, 9.3, 10.4 and 11.4: images of product families and items, and brand logos.
+- All 205 tests pass on a temporary MySQL 8.0 server; on SQLite 202 pass and the 3 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px with real files.
+- Added 13.7, an owner decision for the product API. 13.6 waits for hosting details.
+- Next: API client accounts (module 14). 14.1 needs owner approval.

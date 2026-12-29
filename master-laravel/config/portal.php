@@ -29,6 +29,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Images
+    |--------------------------------------------------------------------------
+    |
+    | Limits for uploaded images. The PHP settings upload_max_filesize and
+    | post_max_size of the server can be lower, and then those count.
+    |
+    */
+
+    'images' => [
+        'max_kilobytes' => 10240,
+        'max_dimension' => 5000,
+        'max_per_upload' => 10,
+        'max_per_product' => 20,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Side menu
     |--------------------------------------------------------------------------
     |
