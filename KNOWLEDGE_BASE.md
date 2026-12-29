@@ -125,6 +125,8 @@ All tables must use **InnoDB**, `utf8mb4`, and `utf8mb4_unicode_ci` where applic
 | `option_created_at` | `TIMESTAMP NULL` |
 | `option_updated_at` | `TIMESTAMP NULL` |
 
+`scheduler_last_run` is not a setting: the scheduler saves there every minute that it ran, and `portal:check-server` reads it.
+
 Use this for portal-managed options such as cache enablement and configured timezone unless a dedicated settings approach is chosen and documented.
 
 ### 5.5 `product_barcodes`

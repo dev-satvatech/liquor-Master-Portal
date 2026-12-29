@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\ApiRequestLog;
+use App\Models\Option;
+use App\Support\ServerCheck;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -17,3 +19,7 @@ Schedule::command('portal:clean-login-logs')->everyMinute()->withoutOverlapping(
 
 // Needed for the catalog cache when CACHE_STORE is "database", which is the default.
 Schedule::command('portal:prune-cache')->hourly();
+
+// Shows portal:check-server that the server runs the scheduler.
+Schedule::call(fn () => Option::store([ServerCheck::SCHEDULER_LAST_RUN => now()->utc()->toDateTimeString()]))
+    ->everyMinute()->name('portal:scheduler-last-run');

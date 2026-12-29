@@ -17,6 +17,7 @@ Keep these documentation files at the repository root:
 ```text
 liquor-Master-Portal/
 ├── CLAUDE.md
+├── DEPLOYMENT.md
 ├── KNOWLEDGE_BASE.md
 ├── README.md
 ├── TODO.md
@@ -27,6 +28,7 @@ liquor-Master-Portal/
 
 - `CLAUDE.md` — instructions Claude must follow while working in this repository.
 - `KNOWLEDGE_BASE.md` — project requirements, schema baseline, seed reference data, and unresolved decisions.
+- `DEPLOYMENT.md` — installing, updating, backing up and restoring the live server.
 - `README.md` — human-facing project overview and setup/development guide.
 - `TODO.md` — central development checklist, updated in every development session.
 
@@ -108,22 +110,10 @@ Requirements: PHP 8.3 or newer with the `pdo_mysql`, `pdo_sqlite`, `gd` (with We
 
 Styles and scripts are plain files in `public/css` and `public/js`. Changes show after a page reload. If you installed an earlier version, you can delete the leftover `node_modules/` and `public/build/` folders.
 
-## Updating a server
-The web address must point to `master-laravel/public`, never to a folder above it. Otherwise visitors can open `.env`.
+## Live server
+Installation, updates, backups, going back to an earlier version and restoring: [`DEPLOYMENT.md`](DEPLOYMENT.md). `php artisan portal:check-server` shows what is not ready yet.
 
-After getting the new code, run in `master-laravel/`:
-
-```bash
-composer install --no-dev --optimize-autoloader
-php artisan optimize:clear
-php artisan migrate --force
-php artisan db:seed --class=RoleSeeder --force
-php artisan optimize
-```
-
-`optimize:clear` must come first: with a configuration saved before the update, new settings are missing. Run other commands that an update asks for just before `optimize`. Then use Clear cache on the Settings page.
-
-Keep `APP_KEY` in `.env` the same, and in your backups. It encrypts the API keys that the portal can show. After a change, client websites keep working, but Show key and Copy key no longer work for the keys made before it. To avoid that, put the old value in `APP_PREVIOUS_KEYS` in `.env`. If the old value has leaked, replace the API keys instead.
+Keep `APP_KEY` in `.env` the same. It encrypts the API keys that the portal can show. After a change, client websites keep working, but Show key and Copy key no longer work for the keys made before it. To avoid that, put the old value in `APP_PREVIOUS_KEYS` in `.env`. If the old value has leaked, replace the API keys instead.
 
 ## Admin portal pages
 
@@ -247,5 +237,6 @@ Do not run destructive commands such as `migrate:fresh`, `db:wipe`, or productio
 ## Documentation
 See:
 - [`CLAUDE.md`](CLAUDE.md)
+- [`DEPLOYMENT.md`](DEPLOYMENT.md)
 - [`KNOWLEDGE_BASE.md`](KNOWLEDGE_BASE.md)
 - [`TODO.md`](TODO.md)

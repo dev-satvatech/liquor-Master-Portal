@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
@@ -51,6 +52,26 @@ class SecurityHeadersTest extends TestCase
     {
         $this->get('/api/v1/products')->assertUnauthorized()
             ->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeaderMissing('Content-Security-Policy');
+    }
+
+    public function test_https_only_is_off_until_it_is_set_and_never_sent_without_https(): void
+    {
+        $this->get('https://localhost/')->assertHeaderMissing('Strict-Transport-Security');
+
+        config(['portal.hsts_seconds' => 31536000]);
+        $this->get('https://localhost/')->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+        $this->get('https://localhost/api/v1/products')->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+        $this->get('http://localhost/')->assertHeaderMissing('Strict-Transport-Security');
+    }
+
+    public function test_only_a_trusted_proxy_can_name_the_visitor(): void
+    {
+        Route::get('/visitor', fn (Request $request): string => $request->ip());
+        $headers = ['X-Forwarded-For' => '203.0.113.9'];
+
+        $this->get('/visitor', $headers)->assertContent('127.0.0.1');
+        config(['trustedproxy.proxies' => '10.0.0.0/8,127.0.0.1']);
+        $this->get('/visitor', $headers)->assertContent('203.0.113.9');
     }
 
     /**
