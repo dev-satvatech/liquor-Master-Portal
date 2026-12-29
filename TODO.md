@@ -66,21 +66,23 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 4.1 | `[ ]` | Portal login and logout | — | No public sign-up. Depends on 3.6 |
-| 4.2 | `[ ]` | Login throttling and sign-in log | — | Handoff requires every sign-in to be logged |
-| 4.3 | `[ ]` | Forgot and reset password | — | Needs mail settings |
-| 4.4 | `[ ]` | User list, create, edit, deactivate | — | Depends on module 5 |
-| 4.5 | `[ ]` | Profile and password change | — | — |
-| 4.6 | `[ ]` | Create the first Super Admin securely | — | No default password in the repository |
+| 4.1 | `[x]` | Portal login and logout | 2026-12-29 | `LoginController`, `LoginRequest`, `EnsurePortalAccess` middleware. Needs an active account with a portal role. No public sign-up. Tests: `tests/Feature/Portal/LoginTest.php` |
+| 4.2 | `[x]` | Login throttling and sign-in log | 2026-12-29 | 5 failed attempts per minute per account and address, 20 per address. Table `login_logs`, page `/admin/users/sign-ins`. Passwords are never logged. Attempts refused by the limit are not logged |
+| 4.3 | `[x]` | Forgot and reset password | 2026-12-29 | `/admin/forgot-password`. Links are built from `APP_URL` and last 60 minutes. Checked with the `log` mailer; real delivery needs 4.7. Tests: `tests/Feature/Portal/PasswordTest.php` |
+| 4.4 | `[x]` | User list, create, edit, deactivate | 2026-12-29 | `/admin/users`, `UserController`, `UserService`, `UserPolicy`. Users are deactivated, not deleted. Nobody can change their own role or deactivate themselves. Tests: `tests/Feature/Portal/UserManagementTest.php` |
+| 4.5 | `[x]` | Profile and password change | 2026-12-29 | `/admin/profile`. A password change signs out other devices. Email is changed by a user manager |
+| 4.6 | `[x]` | Create the first Super Admin securely | 2026-12-29 | `php artisan portal:create-super-admin`; the password is only read from a hidden prompt. The default test account was removed from `DatabaseSeeder` |
+| 4.7 | `[ ]` | Real mail delivery | — | Needs the owner's mail server settings in `.env`; until then reset emails go to `storage/logs/laravel.log` |
+| 4.8 | `[ ]` | Decide how long to keep the sign-in log | — | It holds emails and IP addresses; nothing is removed automatically yet |
 
 ## 5. Roles & Permissions
 
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
-| 5.1 | `[ ]` | Install Spatie Laravel Permission | — | Version 8 supports Laravel 13 and PHP 8.3 |
-| 5.2 | `[ ]` | Propose the permission matrix for approval | — | Super Admin, Admin, Staff; needs owner approval |
-| 5.3 | `[ ]` | Seed roles and permissions | — | Depends on 5.2 |
-| 5.4 | `[ ]` | Enforce permissions on portal routes and menus | — | Depends on 5.3 |
+| 5.1 | `[x]` | Install Spatie Laravel Permission | 2026-12-29 | `spatie/laravel-permission` 8.x; migration `2026_12_29_000100_create_permission_tables.php` |
+| 5.2 | `[-]` | Propose the permission matrix for approval | — | User management (`users.manage`) is Super Admin only until the owner decides whether Admins get it. Catalog, API client and settings permissions are proposed with their modules |
+| 5.3 | `[-]` | Seed roles and permissions | — | `RoleSeeder` creates the 3 roles and `users.manage`, repeatable. Admin and Staff have no permissions yet. Rest depends on 5.2 |
+| 5.4 | `[-]` | Enforce permissions on portal routes and menus | — | Done for users, sign-in log and the side menu (`permission` key in `config/portal.php`). Continue with each new module |
 
 ## 6. Database Architecture & Models
 
@@ -244,9 +246,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 22.1 | `[x]` | Keep the application timezone in UTC | 2026-12-29 | Laravel default, `config/app.php`; `php artisan about` shows UTC |
-| 22.2 | `[ ]` | Config default for display: `America/Chicago` | — | — |
+| 22.2 | `[x]` | Config default for display: `America/Chicago` | 2026-12-29 | `portal.timezone` in `config/portal.php`, `PORTAL_TIMEZONE` in `.env` |
 | 22.3 | `[ ]` | Portal setting stored in `options` | — | Depends on 6.5 |
-| 22.4 | `[ ]` | Convert dates only for display | — | — |
+| 22.4 | `[-]` | Convert dates only for display | — | `<x-backend::datetime>` shows UTC dates in the portal timezone; use it for every date |
 | 22.5 | `[ ]` | Tests including daylight saving changes | — | — |
 
 ## 23. Seeders & Demo Data
@@ -295,3 +297,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed 3.4 to 3.7: styles, layout, login and dashboard pages, and reusable components.
 - Items 3.2 and 3.3 use working choices that the owner still needs to confirm.
 - Next: module 4, starting with portal login and the first Super Admin.
+
+### 2026-12-29 — Portal login and user management
+- Completed 4.1 to 4.6, 5.1 and 22.2: sign-in, password reset, profile, user management, sign-in log, the three roles and the first Super Admin command.
+- Modules 5.2 to 5.4 are in progress; Admin and Staff can only open the dashboard and their own profile for now.
+- 34 tests pass on SQLite and on a temporary MySQL 8.0 server.
+- Next: owner decision on 5.2, then module 6. Its first steps (6.1, 6.2) need owner decisions.

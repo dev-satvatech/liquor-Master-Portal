@@ -2,7 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Enums\PortalRole;
 use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -31,6 +33,22 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /**
+     * A user who can use the portal. Creates the roles when they are missing.
+     */
+    public function portal(PortalRole $role = PortalRole::Staff): static
+    {
+        return $this->afterCreating(function (User $user) use ($role): void {
+            (new RoleSeeder)->run();
+            $user->assignRole($role);
+        });
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(['is_active' => false]);
     }
 
     /**

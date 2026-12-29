@@ -96,10 +96,13 @@ Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions,
 
    ```bash
    php artisan migrate
+   php artisan db:seed
+   php artisan portal:create-super-admin
    php artisan serve
    ```
 
-   Open http://localhost:8000. The health check is at `/up`.
+   `db:seed` creates the roles. `portal:create-super-admin` asks for a name, email and password; there is no default account. Sign in at http://localhost:8000/admin. The health check is at `/up`.
+5. Password reset emails are written to `storage/logs/laravel.log` until the `MAIL_*` values in `.env` point to a mail server. Reset links use `APP_URL`.
 
 Run `npm run build` again after changing files in `resources/css` or `resources/js`, or keep `npm run dev` running while you work.
 
@@ -107,8 +110,12 @@ Run `npm run build` again after changing files in `resources/css` or `resources/
 
 | URL | Page | Access |
 |---|---|---|
-| `/admin/login` | Sign-in page. Signing in is added with module 4 | Guests |
+| `/admin/login` | Sign-in page | Guests |
+| `/admin/forgot-password` | Request a password reset link | Guests |
 | `/admin` | Dashboard | Signed-in users |
+| `/admin/profile` | Own name and password | Signed-in users |
+| `/admin/users` | Users and roles | `users.manage` (Super Admin) |
+| `/admin/users/sign-ins` | Sign-in log | `users.manage` (Super Admin) |
 | `/admin/preview` | Component samples | `APP_ENV=local` only |
 | `/admin/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 

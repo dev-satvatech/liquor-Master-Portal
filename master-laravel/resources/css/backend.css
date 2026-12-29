@@ -120,7 +120,7 @@ h1, h2, p { margin: 0; }
   background: #E0E7FF; color: var(--accent-hover); font-size: 13px; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }
-.user__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.user__text { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--text); }
 .user__name { font-size: 14px; font-weight: 600; }
 .user__role { font-size: 12px; color: var(--subtle); }
 

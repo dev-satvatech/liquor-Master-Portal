@@ -3,22 +3,23 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class PortalTemplateTest extends TestCase
 {
-    public function test_login_page_renders_and_cannot_be_submitted_before_sign_in_exists(): void
+    use RefreshDatabase;
+
+    public function test_login_page_renders(): void
     {
         $this->get('/admin/login')
             ->assertOk()
             ->assertSee('Sign in · '.config('app.name'))
-            ->assertSee(asset(config('portal.logo')))
-            ->assertSee('Sign-in is not connected yet.');
+            ->assertSee(asset(config('portal.logo')));
 
         $this->assertFileExists(public_path(config('portal.logo')));
-        $this->post('/admin/login')->assertMethodNotAllowed();
     }
 
     public function test_guests_are_sent_from_the_dashboard_to_login(): void
@@ -28,7 +29,7 @@ class PortalTemplateTest extends TestCase
 
     public function test_signed_in_users_see_the_dashboard_and_skip_login(): void
     {
-        $user = User::factory()->make(['id' => 1, 'name' => '<b>Dana</b> Reyes']);
+        $user = User::factory()->portal()->create(['name' => '<b>Dana</b> Reyes']);
 
         $this->actingAs($user)->get('/admin')
             ->assertOk()
