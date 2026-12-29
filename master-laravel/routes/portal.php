@@ -1,9 +1,16 @@
 <?php
 
+use App\Http\Controllers\Backend\Auth\ForgotPasswordController;
 use App\Http\Controllers\Backend\Auth\LoginController;
+use App\Http\Controllers\Backend\Auth\ResetPasswordController;
 use App\Http\Controllers\Backend\DashboardController;
+use App\Http\Controllers\Backend\LoginLogController;
 use App\Http\Controllers\Backend\PreviewController;
+use App\Http\Controllers\Backend\ProfileController;
+use App\Http\Controllers\Backend\UserController;
 use App\Http\Middleware\EnsureLocalEnvironment;
+use App\Http\Middleware\EnsurePortalAccess;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,12 +29,31 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('portal.')->group(function (): void {
     Route::middleware('guest')->group(function (): void {
-        // The form submission is added with module 4 (Authentication).
         Route::get('login', [LoginController::class, 'create'])->name('login');
+        Route::post('login', [LoginController::class, 'store'])->name('login.store');
+
+        Route::get('forgot-password', [ForgotPasswordController::class, 'create'])->name('password.request');
+        Route::post('forgot-password', [ForgotPasswordController::class, 'store'])->middleware('throttle:6,1')->name('password.email');
+        Route::get('reset-password/{token}', [ResetPasswordController::class, 'create'])->name('password.reset');
+        Route::post('reset-password', [ResetPasswordController::class, 'store'])->middleware('throttle:6,1')->name('password.store');
     });
 
-    Route::middleware('auth')->group(function (): void {
+    // "auth.session" signs out other devices after a password change.
+    Route::middleware(['auth', 'auth.session', EnsurePortalAccess::class])->group(function (): void {
+        Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
         Route::get('/', DashboardController::class)->name('dashboard');
+
+        Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::put('profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1')->name('profile.password');
+
+        Route::get('users/sign-ins', LoginLogController::class)->can('viewAny', User::class)->name('users.sign-ins');
+        Route::get('users', [UserController::class, 'index'])->can('viewAny', User::class)->name('users.index');
+        Route::get('users/create', [UserController::class, 'create'])->can('create', User::class)->name('users.create');
+        Route::post('users', [UserController::class, 'store'])->can('create', User::class)->name('users.store');
+        Route::get('users/{user}/edit', [UserController::class, 'edit'])->can('update', 'user')->name('users.edit');
+        Route::put('users/{user}', [UserController::class, 'update'])->can('update', 'user')->name('users.update');
     });
 
     // Design previews. Return 404 unless APP_ENV is "local".

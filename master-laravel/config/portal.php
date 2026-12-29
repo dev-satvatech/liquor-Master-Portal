@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\PortalPermission;
+
 return [
 
     /*
@@ -16,11 +18,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Display timezone
+    |--------------------------------------------------------------------------
+    |
+    | Used only to show dates in the portal. The database always stores UTC.
+    |
+    */
+
+    'timezone' => env('PORTAL_TIMEZONE', 'America/Chicago'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Side menu
     |--------------------------------------------------------------------------
     |
     | An entry becomes a link as soon as its named route exists. Until then it
     | is shown as "Soon". "active" is the route name pattern to highlight.
+    | "permission" hides the entry from users who do not have it.
     |
     */
 
@@ -39,7 +53,7 @@ return [
             ['label' => 'Request log', 'icon' => 'activity', 'route' => 'portal.api-logs.index', 'active' => 'portal.api-logs.*'],
         ],
         'System' => [
-            ['label' => 'Users & roles', 'icon' => 'users', 'route' => 'portal.users.index', 'active' => 'portal.users.*'],
+            ['label' => 'Users & roles', 'icon' => 'users', 'route' => 'portal.users.index', 'active' => 'portal.users.*', 'permission' => PortalPermission::ManageUsers->value],
             ['label' => 'Settings', 'icon' => 'settings', 'route' => 'portal.settings.edit', 'active' => 'portal.settings.*'],
         ],
     ],
