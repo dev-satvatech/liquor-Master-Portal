@@ -46,6 +46,7 @@ class ProductApiTest extends ApiTestCase
     public function test_product_response(): void
     {
         Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
+        Storage::fake('local');
         $this->travelTo('2026-12-01 10:00:00');
         $this->family->update(['product_family_tasting_notes' => 'Crisp']);
         $this->travelTo('2026-12-02 10:00:00');
@@ -253,6 +254,7 @@ class ProductApiTest extends ApiTestCase
     public function test_the_number_of_queries_does_not_grow_with_the_number_of_products(): void
     {
         Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
+        Storage::fake('local');
         $addImage = fn (ProductItem $item) => $item->addMedia(UploadedFile::fake()->image('a.jpg', 40, 40))->toMediaCollection('images');
         $count = function (): int {
             DB::flushQueryLog();

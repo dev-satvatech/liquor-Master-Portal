@@ -249,7 +249,7 @@ Use Spatie Media Library as the centralized media source of truth.
 
 How it is stored (2026-12-29):
 - Table `media` of the package. `model_type` is `product_family`, `product_item` or `brand`. The collection is `images` for products and `logo` for brands.
-- One file per image, on one public disk (`MEDIA_DISK`), shared by every client website.
+- One file per image, shared by every client website. The smaller versions are on one public disk (`MEDIA_DISK`). The uploaded original is on a private disk (`MEDIA_ORIGINALS_DISK`), because its public address could be worked out from theirs and a photo can contain the location where it was taken.
 - Each image also has a `thumb` (up to 300 pixels) and a `large` (up to 1200 pixels) WebP version.
 - The order is `order_column`. The first image is the main one.
 - Allowed: JPG, PNG and WebP, up to 10 MB and 5000 by 5000 pixels, 20 per product family or item. The limits are in `config/portal.php`.

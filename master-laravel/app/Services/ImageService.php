@@ -20,6 +20,9 @@ class ImageService
      * The stored name has a random part, so the address of an image of a draft
      * cannot be guessed. The address does not change when the product is renamed.
      *
+     * Only the smaller versions are public. The original goes to a private disk, because
+     * its name follows from theirs and a photo can contain the location where it was taken.
+     *
      * @param  string  $label  name of the product or brand, used in the file name
      */
     public function add(HasMedia $owner, UploadedFile $file, string $collection, string $label): Media
@@ -29,7 +32,8 @@ class ImageService
         return $owner->addMedia($file)
             ->usingName(Str::limit($file->getClientOriginalName(), 250, ''))
             ->usingFileName(ltrim(Str::limit(Str::slug($label), 80, '').'-'.Str::lower(Str::random(12)), '-').".{$extension}")
-            ->toMediaCollection($collection);
+            ->storingConversionsOnDisk(config('media-library.disk_name'))
+            ->toMediaCollection($collection, config('portal.images.originals_disk'));
     }
 
     /**

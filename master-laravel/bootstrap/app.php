@@ -3,6 +3,7 @@
 use App\Exceptions\ApiErrorRenderer;
 use App\Http\Middleware\AuthenticateApiClient;
 use App\Http\Middleware\LogApiRequest;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn () => route('portal.login'));
         $middleware->redirectUsersTo(fn () => route('portal.dashboard'));
+
+        // Every response, also error pages.
+        $middleware->append(SecurityHeaders::class);
 
         // In this order: refused requests are logged too, and the limit is per website.
         $middleware->group('api', [LogApiRequest::class, AuthenticateApiClient::class, 'throttle:api']);

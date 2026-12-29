@@ -33,6 +33,7 @@ class ProductPageTest extends TestCase
         parent::setUp();
 
         Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
+        Storage::fake('local');
         $this->family = ProductFamily::factory()->create(['product_family_name' => 'Rye & Co', 'product_family_slug' => 'rye-and-co']);
         $pack = ['product_item_single_volume' => 12, 'product_item_single_volume_unit' => 'oz', 'product_item_volume_unit' => 'oz', 'product_item_web_title' => null];
         $this->large = ProductItem::factory()->for($this->family, 'family')->create(['product_item_pack_count' => 8, 'product_item_volume' => 96, 'product_item_sort_order' => 20] + $pack);

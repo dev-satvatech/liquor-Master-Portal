@@ -23,6 +23,7 @@ class CatalogApiTest extends ApiTestCase
     public function test_brand_response(): void
     {
         Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
+        Storage::fake('local');
         $brand = Brand::factory()->create([
             'brand_name' => 'Demo Brand', 'brand_slug' => 'demo-brand', 'brand_since' => 1950, 'brand_website' => 'https://example.com',
             'brand_short_description' => 'Short', 'brand_description' => 'Long', 'brand_license' => 'internal note', 'brand_logo_img' => '/old/logo.png',

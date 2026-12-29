@@ -8,6 +8,7 @@ use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\User;
 use App\Services\BrandService;
+use App\Services\ImageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,7 @@ class ImageManagementTest extends TestCase
         parent::setUp();
 
         Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
+        Storage::fake('local');
         $this->family = ProductFamily::factory()->create(['product_family_name' => 'Corona Extra']);
         $this->item = ProductItem::factory()->for($this->family, 'family')->create(['product_item_web_title' => 'Corona Extra 12 oz']);
     }
@@ -74,7 +76,7 @@ class ImageManagementTest extends TestCase
             ->assertSessionHasNoErrors()->assertRedirect($this->url($owner))->assertSessionHas('status', '3 images were added.');
         [$a, $b, $c] = $this->{$owner}->images()->get()->all();
         $this->assertSame(['a.jpg', 'b.png', 'c.webp'], [$a->name, $b->name, $c->name]);
-        $this->assertDatabaseHas('media', ['id' => $a->id, 'model_type' => $type, 'model_id' => $this->{$owner}->getKey(), 'disk' => 'public']);
+        $this->assertDatabaseHas('media', ['id' => $a->id, 'model_type' => $type, 'model_id' => $this->{$owner}->getKey(), 'disk' => 'local', 'conversions_disk' => 'public']);
         $this->assertMatchesRegularExpression("/\A{$slug}-[a-z0-9]{12}\.jpg\z/", $a->file_name);
         foreach ([$a, $b, $c] as $image) {
             $this->assertFilesExist($image);
@@ -140,6 +142,57 @@ class ImageManagementTest extends TestCase
         $this->post($this->url('family'))->assertSessionHasErrors(['images' => 'Choose at least one image.']);
         $this->assertDatabaseCount('media', 0);
         $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    /**
+     * A photo can contain the location where it was taken.
+     */
+    public function test_the_public_files_do_not_have_the_data_of_the_camera(): void
+    {
+        $this->actingAsAdmin();
+        // One EXIF field, the image description, right after the start of the file.
+        $text = "taken-at-home\0";
+        $exif = "Exif\0\0II*\0".pack('VvvvVVV', 8, 1, 0x010E, 2, strlen($text), 26, 0).$text;
+        $jpeg = substr_replace($this->image()->getContent(), "\xFF\xE1".pack('n', strlen($exif) + 2).$exif, 2, 0);
+        $file = $this->file('photo.jpg', $jpeg);
+        $this->assertSame('taken-at-home', exif_read_data($file->getPathname())['ImageDescription']);
+
+        $this->post($this->url('family'), ['images' => [$file]])->assertSessionHasNoErrors();
+        $image = $this->family->images()->sole();
+
+        $this->assertStringContainsString('taken-at-home', Storage::disk('local')->get($image->getPathRelativeToRoot()));
+        $this->assertCount(2, Storage::disk('public')->allFiles());
+        foreach (Storage::disk('public')->allFiles() as $path) {
+            $this->assertStringNotContainsString('taken-at-home', Storage::disk('public')->get($path));
+        }
+    }
+
+    public function test_the_command_moves_earlier_originals_to_the_private_disk(): void
+    {
+        $upload = fn (): Media => $this->family->addMedia($this->image())->toMediaCollection('images', 'public');
+        [$image, $halfway, $lost] = [$upload(), $upload(), $upload()];
+        $updatedAt = $image->fresh()->updated_at;
+        $path = $image->getPathRelativeToRoot();
+        $contents = Storage::disk('public')->get($path);
+        Storage::disk('local')->put($halfway->getPathRelativeToRoot(), 'x');
+        Storage::disk('public')->delete([$halfway->getPathRelativeToRoot(), $lost->getPathRelativeToRoot()]);
+        $this->travel(1)->hours();
+
+        $this->artisan('portal:protect-originals')->expectsOutputToContain('Originals moved: 2. Not moved: 1.')->assertFailed();
+
+        $this->assertSame($contents, Storage::disk('local')->get($path));
+        $this->assertFilesExist($image->refresh());
+        $this->assertSame(['local', 'public'], [$image->disk, $image->conversions_disk]);
+        $this->assertEquals($updatedAt, $image->updated_at);
+        $this->assertSame('local', $halfway->refresh()->disk);
+        $this->assertSame('public', $lost->refresh()->disk);
+
+        $lost->delete();
+        $this->artisan('portal:protect-originals')->expectsOutputToContain('Originals moved: 0. Not moved: 0.')->assertSuccessful();
+
+        config(['portal.images.originals_disk' => 'public']);
+        $this->artisan('portal:protect-originals')->assertFailed();
     }
 
     public function test_the_stored_file_type_follows_the_contents(): void
@@ -147,9 +200,10 @@ class ImageManagementTest extends TestCase
         $this->actingAsAdmin();
         $file = $this->file('photo.html', $this->image('x.png')->getContent());
         $this->post($this->url('family'), ['images' => [$file]])->assertSessionHasNoErrors();
-        $this->assertCount(3, Storage::disk('public')->allFiles());
+        $files = [...Storage::disk('public')->allFiles(), ...Storage::disk('local')->allFiles()];
+        $this->assertCount(3, $files);
 
-        foreach (Storage::disk('public')->allFiles() as $path) {
+        foreach ($files as $path) {
             $this->assertMatchesRegularExpression('/\.(png|webp)\z/', $path);
         }
     }
@@ -291,32 +345,37 @@ class ImageManagementTest extends TestCase
         $this->assertDatabaseCount('media', 1);
     }
 
+    /**
+     * The original is only on the private disk, and its smaller versions are public.
+     */
     private function assertFilesExist(Media $image): void
     {
-        Storage::disk('public')->assertExists($this->paths($image));
+        Storage::disk('local')->assertExists($image->getPathRelativeToRoot());
+        Storage::disk('public')->assertExists($this->versions($image))->assertMissing($image->getPathRelativeToRoot());
     }
 
     private function assertFilesMissing(Media $image): void
     {
-        Storage::disk('public')->assertMissing($this->paths($image));
+        Storage::disk('local')->assertMissing($image->getPathRelativeToRoot());
+        Storage::disk('public')->assertMissing($this->versions($image));
     }
 
     /**
      * @return list<string>
      */
-    private function paths(Media $image): array
+    private function versions(Media $image): array
     {
-        return array_map(fn (string $version): string => $image->getPathRelativeToRoot($version), ['', 'thumb', 'large']);
+        return array_map(fn (string $version): string => $image->getPathRelativeToRoot($version), ['thumb', 'large']);
     }
 
     private function add(string $owner): Media
     {
-        return $this->{$owner}->addMedia($this->image())->usingName('bottle.jpg')->toMediaCollection('images');
+        return app(ImageService::class)->add($this->{$owner}, $this->image(), 'images', 'bottle');
     }
 
     private function addLogo(Brand $brand): Media
     {
-        return $brand->addMedia($this->image('logo.png'))->toMediaCollection('logo');
+        return app(ImageService::class)->add($brand, $this->image('logo.png'), 'logo', 'logo');
     }
 
     private function image(string $name = 'bottle.jpg', int $width = 40, int $height = 60): UploadedFile

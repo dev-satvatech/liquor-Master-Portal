@@ -9,7 +9,8 @@ return [
 
     /*
     | One disk holds the images of every client website. It must be public,
-    | because the image addresses are sent to those websites.
+    | because the image addresses are sent to those websites. The uploaded
+    | originals are on a private disk, see "images" in config/portal.php.
     */
 
     'disk_name' => env('MEDIA_DISK', 'public'),

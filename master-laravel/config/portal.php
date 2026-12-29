@@ -37,9 +37,14 @@ return [
     | Limits for uploaded images. The PHP settings upload_max_filesize and
     | post_max_size of the server can be lower, and then those count.
     |
+    | "originals_disk" keeps the uploaded files. It must not be public, because
+    | a photo can contain the location where it was taken. The smaller versions
+    | that websites get are on the public disk in config/media-library.php.
+    |
     */
 
     'images' => [
+        'originals_disk' => env('MEDIA_ORIGINALS_DISK', 'local'),
         'max_kilobytes' => 10240,
         'max_dimension' => 5000,
         'max_per_upload' => 10,
