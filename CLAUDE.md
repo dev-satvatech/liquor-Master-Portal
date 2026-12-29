@@ -18,6 +18,8 @@ Build a centralized liquor catalog service that exposes product/catalog data to 
 - Laravel (confirm the installed version from the repository; do not assume).
 - Spatie Laravel Media Library for centralized media management.
 - Spatie Laravel Permission for roles and permissions.
+- Laravel Blade only for frontend and backend views. Do not use React, Vite, or Node.js. CSS and JavaScript are plain files in `public/css` and `public/js`.
+- The admin portal URL prefix is `/portal`.
 - MySQL using InnoDB.
 - Database timestamps are stored in UTC.
 - Portal-configurable display/application timezone is stored in the database; default is `America/Chicago`, supplied by config.

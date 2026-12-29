@@ -5,9 +5,10 @@ Centralized liquor catalog service for multiple client websites, with UPC/GTIN-b
 ## Project status and scope
 - Repository: `liquor-Master-Portal`
 - Current phase: backend/admin portal and API.
-- Frontend: not in current scope; directory and route separation should be prepared for later.
+- Frontend: a Coming Soon page at `/`. The full website is not in current scope.
+- Views: Laravel Blade only. No React, Vite, Node.js or asset build step.
 - Admin HTML template: `html template/Admin-panel` (inspect before integration).
-- Laravel application: `master-laravel/` (Laravel 13, PHP 8.3 or newer). Run all `composer`, `php artisan` and `npm` commands from that folder.
+- Laravel application: `master-laravel/` (Laravel 13, PHP 8.3 or newer). Run all `composer` and `php artisan` commands from that folder.
 - Task checklist and progress: [`TODO.md`](TODO.md).
 
 ## Claude project files
@@ -55,7 +56,7 @@ The supplied template source stays in `html template/Admin-panel/` at the reposi
 
 | File | URL prefix | Route names | Middleware |
 |---|---|---|---|
-| `routes/portal.php` | `/admin` | `portal.*` | `web` |
+| `routes/portal.php` | `/portal` | `portal.*` | `web` |
 | `routes/frontend.php` | none | `frontend.*` | `web` |
 | `routes/api.php` | `/api` | set with the API contract | `api` |
 
@@ -72,7 +73,7 @@ The supplied template source stays in `html template/Admin-panel/` at the reposi
 10. MySQL tables use InnoDB.
 
 ## Local setup
-Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions, Composer 2, Node.js 22, and MySQL 8. Tests use an in-memory SQLite database.
+Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions, Composer 2, and MySQL 8. Tests use an in-memory SQLite database.
 
 1. Create an empty MySQL database, for example:
 
@@ -87,8 +88,6 @@ Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions,
    composer install
    cp .env.example .env
    php artisan key:generate
-   npm install
-   npm run build
    ```
 
 3. Set `DB_USERNAME` and `DB_PASSWORD` in `master-laravel/.env`. Never commit this file.
@@ -101,25 +100,25 @@ Requirements: PHP 8.3 or newer with the `pdo_mysql` and `pdo_sqlite` extensions,
    php artisan serve
    ```
 
-   `db:seed` creates the roles. `portal:create-super-admin` asks for a name, email and password; there is no default account. Sign in at http://localhost:8000/admin. The health check is at `/up`.
+   `db:seed` creates the roles. `portal:create-super-admin` asks for a name, email and password; there is no default account. Sign in at http://localhost:8000/portal. The health check is at `/up`.
 5. Password reset emails are written to `storage/logs/laravel.log` until the `MAIL_*` values in `.env` point to a mail server. Reset links use `APP_URL`.
 
-Run `npm run build` again after changing files in `resources/css` or `resources/js`, or keep `npm run dev` running while you work.
+Styles and scripts are plain files in `public/css` and `public/js`. Changes show after a page reload. If you installed an earlier version, you can delete the leftover `node_modules/` and `public/build/` folders.
 
 ## Admin portal pages
 
 | URL | Page | Access |
 |---|---|---|
-| `/admin/login` | Sign-in page | Guests |
-| `/admin/forgot-password` | Request a password reset link | Guests |
-| `/admin` | Dashboard | Signed-in users |
-| `/admin/profile` | Own name and password | Signed-in users |
-| `/admin/users` | Users and roles | `users.manage` (Super Admin) |
-| `/admin/users/sign-ins` | Sign-in log | `users.manage` (Super Admin) |
-| `/admin/preview` | Component samples | `APP_ENV=local` only |
-| `/admin/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
+| `/portal/login` | Sign-in page | Guests |
+| `/portal/forgot-password` | Request a password reset link | Guests |
+| `/portal` | Dashboard | Signed-in users |
+| `/portal/profile` | Own name and password | Signed-in users |
+| `/portal/users` | Users and roles | `users.manage` (Super Admin) |
+| `/portal/users/sign-ins` | Sign-in log | `users.manage` (Super Admin) |
+| `/portal/preview` | Component samples | `APP_ENV=local` only |
+| `/portal/preview/dashboard` | Dashboard without signing in | `APP_ENV=local` only |
 
-- Styles and scripts: `resources/css/backend.css`, `resources/js/backend.js`.
+- Styles and scripts: `public/css/backend.css`, `public/js/backend.js`. The Coming Soon page uses `public/css/frontend.css`. Fonts are in `public/fonts/`.
 - Reusable Blade components: `resources/views/backend/components/`, used as `<x-backend::name>`.
 - Side menu and logo: `config/portal.php`. Set `PORTAL_LOGO` in `.env` to use another image from `public/`.
 

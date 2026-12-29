@@ -16,6 +16,13 @@ class RouteRegistrationTest extends TestCase
         $this->assertContains('web', $route->gatherMiddleware());
     }
 
+    public function test_portal_uses_the_portal_prefix_only(): void
+    {
+        $this->assertSame('/portal', route('portal.dashboard', absolute: false));
+        $this->get('/admin')->assertNotFound();
+        $this->get('/admin/login')->assertNotFound();
+    }
+
     public function test_unknown_api_urls_return_json(): void
     {
         $this->get('/api/unknown')

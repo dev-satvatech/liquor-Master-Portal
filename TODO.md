@@ -44,9 +44,12 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 2.3 | `[x]` | Verify boot, `about`, `route:list`, tests and code style | 2026-12-29 | `/` and `/up` return 200; 2 default tests pass; Pint passes |
 | 2.4 | `[x]` | Verify MySQL connection and default migrations | 2026-12-29 | Checked on a temporary MySQL 8.0.46 in the cloud workspace; all tables InnoDB |
 | 2.5 | `[ ]` | Connect the owner's own MySQL database | — | Needs credentials in the owner's local `.env` |
-| 2.6 | `[x]` | Add `routes/portal.php`, `routes/frontend.php`, `routes/api.php` | 2026-12-29 | Registered in `bootstrap/app.php`. Portal uses `/admin` and `portal.` route names, API uses `/api`. `routes/web.php` removed; its one route moved to `routes/frontend.php`. Test: `tests/Feature/RouteRegistrationTest.php` |
+| 2.6 | `[x]` | Add `routes/portal.php`, `routes/frontend.php`, `routes/api.php` | 2026-12-29 | Registered in `bootstrap/app.php`. Portal uses `/portal` and `portal.` route names, API uses `/api`. `routes/web.php` removed; its one route moved to `routes/frontend.php`. Test: `tests/Feature/RouteRegistrationTest.php` |
 | 2.7 | `[x]` | Create `Backend`/`Frontend` controller and view folders | 2026-12-29 | `app/Http/Controllers/{Backend,Frontend}`, `resources/views/{backend,frontend}`; empty, held by `.gitkeep` |
 | 2.8 | `[x]` | Set MySQL engine to InnoDB and connection timezone to UTC explicitly | 2026-12-29 | `config/database.php`, MySQL and MariaDB. Checked on a temporary MySQL 8.0.46 whose own defaults were MyISAM and UTC-6: tables were InnoDB and the session was UTC. Test: `tests/Unit/DatabaseConfigTest.php` |
+| 2.9 | `[x]` | Change the portal URL prefix from `admin` to `portal` | 2026-12-29 | `routes/portal.php`. Route names are unchanged. The old address returns 404. Test: `tests/Feature/RouteRegistrationTest.php` |
+| 2.10 | `[x]` | Remove Vite and Node.js; use Blade only | 2026-12-29 | Removed `package.json`, `vite.config.js`, `.npmrc`, `resources/css`, `resources/js`. Layouts load plain files from `public/css` and `public/js` |
+| 2.11 | `[x]` | Coming Soon page for the frontend | 2026-12-29 | `resources/views/frontend/coming-soon.blade.php`, `public/css/frontend.css`. Replaces the default Laravel page. Test: `tests/Feature/ComingSoonTest.php` |
 
 ## 3. Admin Template Integration
 
@@ -55,10 +58,10 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 3.1 | `[x]` | Inspect the supplied template | 2026-12-29 | 4 pages (login, dashboard, orders, order), one logo, `ADMIN-PANEL-HANDOFF.md` |
 | 3.2 | `[-]` | Agree how the template maps to this portal | — | Working version built, waiting for owner confirmation. Menu: Dashboard, Products, Departments, Categories, Brands, Client websites, Request log, Users & roles, Settings (`config/portal.php`). Store orders, POS sync, promotions and storefront pages are left out. Views are in `resources/views/backend/`, as the project rules require |
 | 3.3 | `[-]` | Confirm which logo to use | — | `satva-logo.png` is used for now, copied to `public/images/portal-logo.png`; waiting for owner confirmation. Change it with `PORTAL_LOGO` in `.env` or by replacing the file |
-| 3.4 | `[x]` | Move shared CSS into one stylesheet | 2026-12-29 | `resources/css/backend.css` and `resources/js/backend.js`, built with Vite. Inter and Instrument Sans now come from npm packages instead of an external font service. Template source not changed |
+| 3.4 | `[x]` | Move shared CSS into one stylesheet | 2026-12-29 | `public/css/backend.css` and `public/js/backend.js`. First built with Vite; plain files since 2.10. The Inter font is served from `public/fonts/`. Template source not changed |
 | 3.5 | `[x]` | Build the shared layout (sidebar, top bar, page head) | 2026-12-29 | `resources/views/backend/components/layouts/`, `sidebar`, `topbar`, `page-head`. Menu entries become links when their named route exists. Checked at 1440px and 390px |
-| 3.6 | `[x]` | Convert login and dashboard pages to Blade | 2026-12-29 | `resources/views/backend/auth/login.blade.php`, `resources/views/backend/dashboard.blade.php`. The sign-in button stays disabled until 4.1; dashboard numbers show "Not connected yet". `/admin` requires sign-in |
-| 3.7 | `[x]` | Design reusable list, form, alert and pagination components | 2026-12-29 | `<x-backend::...>` in `resources/views/backend/components/`: alert, button, input, select, textarea, checkbox, filters, status, empty, pagination, kpi. Sample page at `/admin/preview`, local only. Tests: `tests/Feature/PortalTemplateTest.php` |
+| 3.6 | `[x]` | Convert login and dashboard pages to Blade | 2026-12-29 | `resources/views/backend/auth/login.blade.php`, `resources/views/backend/dashboard.blade.php`. The sign-in button stays disabled until 4.1; dashboard numbers show "Not connected yet". `/portal` requires sign-in |
+| 3.7 | `[x]` | Design reusable list, form, alert and pagination components | 2026-12-29 | `<x-backend::...>` in `resources/views/backend/components/`: alert, button, input, select, textarea, checkbox, filters, status, empty, pagination, kpi. Sample page at `/portal/preview`, local only. Tests: `tests/Feature/PortalTemplateTest.php` |
 | 3.8 | `[ ]` | Connect dashboard numbers and lists | — | Depends on modules 9, 10, 11, 14 and 20 |
 | 3.9 | `[ ]` | Portal search in the top bar | — | Shown as unavailable until the `portal.search` route exists; see 12.3 |
 
@@ -67,10 +70,10 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | # | Status | Task | Completed | Notes, paths and dependencies |
 |---|---|---|---|---|
 | 4.1 | `[x]` | Portal login and logout | 2026-12-29 | `LoginController`, `LoginRequest`, `EnsurePortalAccess` middleware. Needs an active account with a portal role. No public sign-up. Tests: `tests/Feature/Portal/LoginTest.php` |
-| 4.2 | `[x]` | Login throttling and sign-in log | 2026-12-29 | 5 failed attempts per minute per account and address, 20 per address. Table `login_logs`, page `/admin/users/sign-ins`. Passwords are never logged. Attempts refused by the limit are not logged |
-| 4.3 | `[x]` | Forgot and reset password | 2026-12-29 | `/admin/forgot-password`. Links are built from `APP_URL` and last 60 minutes. Checked with the `log` mailer; real delivery needs 4.7. Tests: `tests/Feature/Portal/PasswordTest.php` |
-| 4.4 | `[x]` | User list, create, edit, deactivate | 2026-12-29 | `/admin/users`, `UserController`, `UserService`, `UserPolicy`. Users are deactivated, not deleted. Nobody can change their own role or deactivate themselves. Tests: `tests/Feature/Portal/UserManagementTest.php` |
-| 4.5 | `[x]` | Profile and password change | 2026-12-29 | `/admin/profile`. A password change signs out other devices. Email is changed by a user manager |
+| 4.2 | `[x]` | Login throttling and sign-in log | 2026-12-29 | 5 failed attempts per minute per account and address, 20 per address. Table `login_logs`, page `/portal/users/sign-ins`. Passwords are never logged. Attempts refused by the limit are not logged |
+| 4.3 | `[x]` | Forgot and reset password | 2026-12-29 | `/portal/forgot-password`. Links are built from `APP_URL` and last 60 minutes. Checked with the `log` mailer; real delivery needs 4.7. Tests: `tests/Feature/Portal/PasswordTest.php` |
+| 4.4 | `[x]` | User list, create, edit, deactivate | 2026-12-29 | `/portal/users`, `UserController`, `UserService`, `UserPolicy`. Users are deactivated, not deleted. Nobody can change their own role or deactivate themselves. Tests: `tests/Feature/Portal/UserManagementTest.php` |
+| 4.5 | `[x]` | Profile and password change | 2026-12-29 | `/portal/profile`. A password change signs out other devices. Email is changed by a user manager |
 | 4.6 | `[x]` | Create the first Super Admin securely | 2026-12-29 | `php artisan portal:create-super-admin`; the password is only read from a hidden prompt. The default test account was removed from `DatabaseSeeder` |
 | 4.7 | `[ ]` | Real mail delivery | — | Needs the owner's mail server settings in `.env`; until then reset emails go to `storage/logs/laravel.log` |
 | 4.8 | `[ ]` | Decide how long to keep the sign-in log | — | It holds emails and IP addresses; nothing is removed automatically yet |
@@ -303,3 +306,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Modules 5.2 to 5.4 are in progress; Admin and Staff can only open the dashboard and their own profile for now.
 - 34 tests pass on SQLite and on a temporary MySQL 8.0 server.
 - Next: module 6. Its first steps (6.1, 6.2) need owner decisions.
+
+### 2026-12-29 — Blade-only views
+- Completed 2.9 to 2.11: portal moved to `/portal`, Vite and Node.js removed, Coming Soon page added.
+- 35 tests pass on SQLite.
+- Next: module 6. Its first steps (6.1, 6.2) still need owner decisions.

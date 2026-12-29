@@ -5,7 +5,6 @@
  * reference and must not be edited. Store-order styles (order queue, POS sync,
  * delivery, sound alerts) are left out because this portal has no orders.
  */
-@import '@fontsource-variable/inter/wght.css';
 
 :root {
   --bg: #F6F7F9;
