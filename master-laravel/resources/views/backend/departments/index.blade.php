@@ -4,6 +4,9 @@
     <x-backend::page-head title="Departments">
         The top level of the catalog.
         @can('create', Department::class)
+            Drag a row by its handle to change the order.
+        @endcan
+        @can('create', Department::class)
             <x-slot:actions>
                 <x-backend::button :href="route('portal.departments.create')"><x-backend::icon name="plus" /> Add department</x-backend::button>
             </x-slot:actions>
@@ -20,10 +23,14 @@
                 {{ request()->anyFilled(['q', 'status']) ? 'Change the search or filters.' : 'Departments appear here after they are added.' }}
             </x-backend::empty>
         @else
+            <p class="list-message" data-list-message role="status" hidden></p>
             <div class="table-wrap">
                 <table class="table table--stack">
                     <thead>
                         <tr>
+                            @can('create', Department::class)
+                                <th scope="col" class="col-drag"><span class="sr-only">Move</span></th>
+                            @endcan
                             <th scope="col">Name</th>
                             <th scope="col">Slug</th>
                             <th scope="col">Categories</th>
@@ -33,9 +40,12 @@
                             <th scope="col" class="col-action"><span class="sr-only">Actions</span></th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody data-sortable>
                         @foreach ($departments as $department)
-                            <tr>
+                            <tr data-id="{{ $department->department_id }}" data-group="departments" data-branch="{{ $department->department_id }}/">
+                                @can('update', $department)
+                                    <x-backend::drag-handle :label="$department->department_name" :data-url="route('portal.departments.move', $department)" />
+                                @endcan
                                 <td data-label="Name">
                                     <span class="cell-stack">
                                         <span class="cell-strong">{{ $department->department_name }}</span>
@@ -45,7 +55,7 @@
                                 <td data-label="Slug">{{ $department->department_slug }}</td>
                                 <td data-label="Categories">{{ $department->categories_count }}</td>
                                 <td data-label="Product families">{{ $department->product_families_count }}</td>
-                                <td data-label="Sort order">{{ $department->department_sort_order }}</td>
+                                <td data-label="Sort order" data-sort-order>{{ $department->department_sort_order }}</td>
                                 <td data-label="Status"><x-backend::status :tone="$department->department_is_active ? 'success' : 'neutral'">{{ $department->department_is_active ? 'Active' : 'Inactive' }}</x-backend::status></td>
                                 <td class="col-action">
                                     @can('update', $department)
@@ -57,7 +67,7 @@
                     </tbody>
                 </table>
             </div>
-            <x-backend::pagination :paginator="$departments" />
+            <x-backend::pagination :paginator="$departments" per-page />
         @endif
     </section>
 </x-backend::layouts.app>

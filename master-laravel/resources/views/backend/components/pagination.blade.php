@@ -1,9 +1,12 @@
-{{-- Works with paginate(). --}}
-@props(['paginator'])
+{{-- Works with paginate(). "per-page" adds the choice of rows per page. --}}
+@props(['paginator', 'perPage' => false])
 
 @if ($paginator->total() > 0)
     <nav class="pager" aria-label="Pages">
         <span>Showing {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} of {{ number_format($paginator->total()) }}</span>
+        @if ($perPage)
+            <x-backend::per-page :value="$paginator->perPage()" />
+        @endif
         @if ($paginator->hasPages())
             <div class="pager__buttons">
                 @if ($paginator->onFirstPage())

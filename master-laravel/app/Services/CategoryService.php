@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Category;
 use App\Models\Department;
+use App\Support\SortOrder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -11,8 +12,6 @@ use Illuminate\Validation\ValidationException;
 
 class CategoryService
 {
-    private const MAX_SORT_ORDER = 65535;
-
     private const MAX_PATH_LENGTH = 255;
 
     /**
@@ -37,6 +36,29 @@ class CategoryService
     public function update(Category $category, array $attributes): Category
     {
         return $this->save($category, $attributes);
+    }
+
+    /**
+     * Places the category after or before another one under the same parent.
+     *
+     * @return array<int, int> category ID => sort order
+     *
+     * @throws ValidationException
+     */
+    public function move(Category $category, ?int $after, ?int $before): array
+    {
+        return DB::transaction(function () use ($category, $after, $before): array {
+            // Same lock as save(), before any other read.
+            Department::whereKey($category->department_id)->lockForUpdate()->get();
+            $category->refresh();
+
+            $siblings = Category::where('department_id', $category->department_id)
+                ->where('parent_category_id', $category->parent_category_id)
+                ->orderBy('category_sort_order')->orderBy('category_name')->orderBy('category_id')
+                ->get();
+
+            return SortOrder::move($siblings, 'category_sort_order', $category->category_id, $after, $before);
+        });
     }
 
     /**
@@ -176,7 +198,7 @@ class CategoryService
             ->whereKeyNot($category->category_id ?? 0)
             ->max('category_sort_order');
 
-        return min(self::MAX_SORT_ORDER, (int) $last + 10);
+        return min(SortOrder::MAX, (int) $last + 10);
     }
 
     private function fail(string $field, string $message): never

@@ -3,12 +3,13 @@
 namespace App\Services;
 
 use App\Models\Department;
+use App\Support\SortOrder;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class DepartmentService
 {
-    private const MAX_SORT_ORDER = 65535;
-
     /**
      * The key is the first slug and never changes, so seeders still find a department after its slug is edited.
      *
@@ -27,7 +28,26 @@ class DepartmentService
      */
     public function nextSortOrder(): int
     {
-        return min(self::MAX_SORT_ORDER, (int) Department::max('department_sort_order') + 10);
+        return min(SortOrder::MAX, (int) Department::max('department_sort_order') + 10);
+    }
+
+    /**
+     * Places the department after or before another one.
+     *
+     * @return array<int, int> department ID => sort order
+     *
+     * @throws ValidationException
+     */
+    public function move(Department $department, ?int $after, ?int $before): array
+    {
+        return DB::transaction(function () use ($department, $after, $before): array {
+            // Lock before any other read, so two moves at the same time follow each other.
+            Department::orderBy('department_id')->lockForUpdate()->pluck('department_id');
+
+            $departments = Department::orderBy('department_sort_order')->orderBy('department_name')->orderBy('department_id')->get();
+
+            return SortOrder::move($departments, 'department_sort_order', $department->department_id, $after, $before);
+        });
     }
 
     /**
