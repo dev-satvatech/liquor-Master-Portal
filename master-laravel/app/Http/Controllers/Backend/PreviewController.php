@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Backend;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -50,7 +51,16 @@ class PreviewController extends Controller
     {
         $this->usePreviewUser();
 
-        return view('backend.dashboard');
+        return view('backend.dashboard', [
+            'numbers' => [
+                ['label' => 'Sample families', 'value' => 1234, 'note' => '1,200 published, 34 draft', 'url' => null],
+                ['label' => 'Sample websites', 'value' => 5, 'note' => 'Of 6 in total', 'url' => null],
+            ],
+            'attention' => [
+                ['count' => 12, 'tone' => 'warning', 'title' => 'Sample entry', 'note' => 'Sample data, not from the database', 'url' => '#'],
+            ],
+            'requests' => new EloquentCollection,
+        ]);
     }
 
     /**

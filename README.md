@@ -114,7 +114,7 @@ Styles and scripts are plain files in `public/css` and `public/js`. Changes show
 |---|---|---|
 | `/portal/login` | Sign-in page | Guests |
 | `/portal/forgot-password` | Request a password reset link | Guests |
-| `/portal` | Dashboard | Signed-in users |
+| `/portal` | Dashboard: catalog numbers, what needs attention, active client websites and newest API requests | Signed-in users; catalog parts need `catalog.view`, website and request parts `clients.manage` (Admin) |
 | `/portal/profile` | Own name and password | Signed-in users |
 | `/portal/users` | Users and roles | `users.manage` (Super Admin) |
 | `/portal/users/sign-ins` | Sign-in log | `users.manage` (Super Admin) |

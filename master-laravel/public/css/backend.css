@@ -215,6 +215,7 @@ h1, h2, p { margin: 0; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .kpi { gap: 10px; }
 .kpi__label { font-size: 14px; font-weight: 500; color: var(--muted); }
+a.kpi__label:hover { color: var(--accent); }
 .kpi__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .kpi__value { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .kpi__note { font-size: 13px; color: var(--subtle); }
@@ -254,7 +255,7 @@ h1, h2, p { margin: 0; }
 .todo a { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--text); }
 .todo a:hover .todo__title { color: var(--accent); }
 .todo__count {
-  width: 34px; height: 34px; border-radius: var(--radius-sm); flex: none;
+  min-width: 34px; height: 34px; padding: 0 6px; border-radius: var(--radius-sm); flex: none;
   display: flex; align-items: center; justify-content: center;
   font-size: 13px; font-weight: 700;
 }
@@ -314,6 +315,9 @@ h1, h2, p { margin: 0; }
 .table--log time, .table--log small { white-space: nowrap; }
 .filters:has(.filter-date) .filters__search { flex-basis: 180px; }
 .table .col-address { min-width: 220px; overflow-wrap: anywhere; }
+.table--short { min-width: 0; }
+.table--short time { display: inline-block; min-width: 92px; white-space: normal; }
+.table--short .col-address { min-width: 110px; }
 
 .empty { padding: 56px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; color: var(--subtle); }
 .empty strong { font-size: 15px; color: var(--text); }

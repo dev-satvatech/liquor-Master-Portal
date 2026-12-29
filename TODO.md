@@ -60,9 +60,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 3.3 | `[-]` | Confirm which logo to use | — | `satva-logo.png` is used for now, copied to `public/images/portal-logo.png`; waiting for owner confirmation. Change it with `PORTAL_LOGO` in `.env` or by replacing the file |
 | 3.4 | `[x]` | Move shared CSS into one stylesheet | 2026-12-29 | `public/css/backend.css` and `public/js/backend.js`. First built with Vite; plain files since 2.10. The Inter font is served from `public/fonts/`. Template source not changed |
 | 3.5 | `[x]` | Build the shared layout (sidebar, top bar, page head) | 2026-12-29 | `resources/views/backend/components/layouts/`, `sidebar`, `topbar`, `page-head`. Menu entries become links when their named route exists. Checked at 1440px and 390px |
-| 3.6 | `[x]` | Convert login and dashboard pages to Blade | 2026-12-29 | `resources/views/backend/auth/login.blade.php`, `resources/views/backend/dashboard.blade.php`. The sign-in button stays disabled until 4.1; dashboard numbers show "Not connected yet". `/portal` requires sign-in |
+| 3.6 | `[x]` | Convert login and dashboard pages to Blade | 2026-12-29 | `resources/views/backend/auth/login.blade.php`, `resources/views/backend/dashboard.blade.php`. The sign-in button stays disabled until 4.1; the dashboard numbers were connected in 3.8. `/portal` requires sign-in |
 | 3.7 | `[x]` | Design reusable list, form, alert and pagination components | 2026-12-29 | `<x-backend::...>` in `resources/views/backend/components/`: alert, button, input, select, textarea, checkbox, filters, status, empty, pagination, kpi. Sample page at `/portal/preview`, local only. Tests: `tests/Feature/PortalTemplateTest.php` |
-| 3.8 | `[ ]` | Connect dashboard numbers and lists | — | Depends on modules 9, 10, 11, 14 and 20 |
+| 3.8 | `[x]` | Connect dashboard numbers and lists | 2026-12-29 | `app/Services/Dashboard.php`, `resources/views/backend/dashboard.blade.php`. Numbers: product families, items, brands and active client websites. The 8 newest API requests, and a "Needs attention" list: expired websites, websites ending within 30 days, product families without images or with an item without a barcode. Each links to the filtered list; new filters `missing` on products and `ending_soon` on client websites. Client websites and requests only for `clients.manage`, so not for Staff. The request log is not counted. Tests: `tests/Feature/Portal/DashboardTest.php` |
 | 3.9 | `[x]` | Portal search in the top bar | 2026-12-29 | See 12.3 |
 
 ## 4. Authentication & User Management
@@ -438,3 +438,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 - Completed 22.6: the timezone dropdown also takes a manual UTC offset. No migrations.
 - All 387 tests pass on a temporary MySQL 8.0 server; on SQLite 384 pass and the 3 MySQL-only tests are skipped. Checked in a browser on MySQL at 1440px and 390px.
 - Next: the dashboard numbers (3.8).
+
+### 2026-12-29 — Dashboard numbers
+- Completed 3.8: the dashboard shows real numbers, the newest API requests and what needs attention. No migrations and no new permissions.
+- All 395 tests pass on a temporary MySQL 8.0 server. Checked in a browser on MySQL at 1440px, 1200px, 800px and 390px, as Admin and Staff.

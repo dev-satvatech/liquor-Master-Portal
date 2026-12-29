@@ -88,6 +88,7 @@ class ProductFamilyController extends Controller
         $search = $request->string('q')->trim()->toString();
         $brand = $request->string('brand')->toString();
         $category = $request->string('category')->toString();
+        $missing = $request->string('missing')->toString();
         $status = ProductStatus::tryFrom($request->string('status')->toString());
 
         return ProductFamily::query()
@@ -97,6 +98,8 @@ class ProductFamilyController extends Controller
             ->when($category !== '' && $category !== 'none', fn ($query) => $query->whereIn('category_id', $this->withSubcategories((int) $category)))
             ->when($brand === 'none', fn ($query) => $query->whereNull('brand_id'))
             ->when($brand !== '' && $brand !== 'none', fn ($query) => $query->where('brand_id', (int) $brand))
+            ->when($missing === 'image', fn ($query) => $query->withoutImages())
+            ->when($missing === 'barcode', fn ($query) => $query->withItemWithoutBarcode())
             ->when($status !== null, fn ($query) => $query->where('product_family_status', $status));
     }
 

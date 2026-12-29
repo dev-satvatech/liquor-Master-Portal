@@ -1,4 +1,5 @@
 @use('App\Enums\ApiClientState')
+@use('App\Models\ApiClient')
 
 <x-backend::layouts.app title="Client websites">
     <x-backend::page-head title="Client websites">
@@ -10,7 +11,7 @@
 
     <section class="card card--table" aria-label="Client websites">
         <x-backend::filters :action="route('portal.api-clients.index')" placeholder="Search name, address or contact">
-            <x-backend::filter-select name="status" label="Status" :options="['' => 'All statuses'] + ApiClientState::options()" />
+            <x-backend::filter-select name="status" label="Status" :options="['' => 'All statuses'] + ApiClientState::options() + [ApiClient::ENDING_SOON => 'Ending within '.ApiClient::ENDING_SOON_DAYS.' days']" />
         </x-backend::filters>
 
         @if ($clients->isEmpty())
