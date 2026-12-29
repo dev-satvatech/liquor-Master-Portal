@@ -34,31 +34,31 @@ class UserManagementTest extends TestCase
         $this->actingAs(User::factory()->portal($role)->create());
         $id = $this->superAdmin->id;
 
-        $this->get('/admin')->assertOk()->assertDontSee('Users &amp; roles', false);
-        $this->get('/admin/users')->assertForbidden();
-        $this->get('/admin/users/sign-ins')->assertForbidden();
-        $this->get('/admin/users/create')->assertForbidden();
-        $this->post('/admin/users', $this->data())->assertForbidden();
-        $this->get("/admin/users/{$id}/edit")->assertForbidden();
-        $this->put("/admin/users/{$id}", $this->data())->assertForbidden();
+        $this->get('/portal')->assertOk()->assertDontSee('Users &amp; roles', false);
+        $this->get('/portal/users')->assertForbidden();
+        $this->get('/portal/users/sign-ins')->assertForbidden();
+        $this->get('/portal/users/create')->assertForbidden();
+        $this->post('/portal/users', $this->data())->assertForbidden();
+        $this->get("/portal/users/{$id}/edit")->assertForbidden();
+        $this->put("/portal/users/{$id}", $this->data())->assertForbidden();
     }
 
     public function test_super_admin_creates_a_user_who_can_sign_in(): void
     {
         $this->actingAs($this->superAdmin);
-        $this->get('/admin')->assertSee(route('portal.users.index'));
-        $this->get('/admin/users/create')->assertOk()->assertSee('Super Admin');
+        $this->get('/portal')->assertSee(route('portal.users.index'));
+        $this->get('/portal/users/create')->assertOk()->assertSee('Super Admin');
 
-        $this->post('/admin/users', $this->data(['email' => 'New@Example.com']))->assertRedirect('/admin/users');
+        $this->post('/portal/users', $this->data(['email' => 'New@Example.com']))->assertRedirect('/portal/users');
         $this->assertSame('Staff', User::firstWhere('email', 'new@example.com')->roleName());
 
-        $this->post('/admin/logout');
-        $this->post('/admin/login', ['email' => 'new@example.com', 'password' => 'a long password'])->assertRedirect('/admin');
+        $this->post('/portal/logout');
+        $this->post('/portal/login', ['email' => 'new@example.com', 'password' => 'a long password'])->assertRedirect('/portal');
     }
 
     public function test_user_data_is_validated(): void
     {
-        $this->actingAs($this->superAdmin)->post('/admin/users', [
+        $this->actingAs($this->superAdmin)->post('/portal/users', [
             'name' => '', 'email' => 'SAM@example.com', 'role' => 'Owner', 'is_active' => 'x', 'password' => 'short', 'password_confirmation' => 'short',
         ])->assertSessionHasErrors(['name', 'email', 'role', 'is_active', 'password']);
 
@@ -68,10 +68,10 @@ class UserManagementTest extends TestCase
     public function test_super_admin_edits_a_user_and_an_empty_password_keeps_the_old_one(): void
     {
         $user = User::factory()->portal()->create();
-        $this->actingAs($this->superAdmin)->get("/admin/users/{$user->id}/edit")->assertOk()->assertSee($user->email);
+        $this->actingAs($this->superAdmin)->get("/portal/users/{$user->id}/edit")->assertOk()->assertSee($user->email);
 
         $data = ['name' => 'Changed', 'email' => $user->email, 'role' => 'Admin', 'is_active' => 0, 'password' => '', 'password_confirmation' => ''];
-        $this->put("/admin/users/{$user->id}", $data)->assertRedirect('/admin/users');
+        $this->put("/portal/users/{$user->id}", $data)->assertRedirect('/portal/users');
 
         $user = $user->fresh();
         $this->assertSame(['Changed', 'Admin', false], [$user->name, $user->roleName(), $user->is_active]);
@@ -80,7 +80,7 @@ class UserManagementTest extends TestCase
 
     public function test_super_admin_cannot_lock_themselves_out(): void
     {
-        $url = "/admin/users/{$this->superAdmin->id}";
+        $url = "/portal/users/{$this->superAdmin->id}";
         $data = ['name' => 'Sam', 'email' => 'sam@example.com', 'role' => 'Super Admin', 'is_active' => 1];
         $this->actingAs($this->superAdmin);
 
@@ -97,13 +97,13 @@ class UserManagementTest extends TestCase
         $staff = User::factory()->portal()->create();
         $this->actingAs($manager);
 
-        $this->get('/admin/users')->assertOk();
-        $this->get("/admin/users/{$staff->id}/edit")->assertOk();
-        $this->get("/admin/users/{$this->superAdmin->id}/edit")->assertForbidden();
-        $this->put("/admin/users/{$this->superAdmin->id}", $this->data())->assertForbidden();
-        $this->post('/admin/users', $this->data(['role' => 'Super Admin']))->assertSessionHasErrors('role');
-        $this->put("/admin/users/{$staff->id}", $this->data(['role' => 'Super Admin']))->assertSessionHasErrors('role');
-        $this->post('/admin/users', $this->data())->assertSessionHasNoErrors();
+        $this->get('/portal/users')->assertOk();
+        $this->get("/portal/users/{$staff->id}/edit")->assertOk();
+        $this->get("/portal/users/{$this->superAdmin->id}/edit")->assertForbidden();
+        $this->put("/portal/users/{$this->superAdmin->id}", $this->data())->assertForbidden();
+        $this->post('/portal/users', $this->data(['role' => 'Super Admin']))->assertSessionHasErrors('role');
+        $this->put("/portal/users/{$staff->id}", $this->data(['role' => 'Super Admin']))->assertSessionHasErrors('role');
+        $this->post('/portal/users', $this->data())->assertSessionHasNoErrors();
     }
 
     public function test_list_filters_and_sign_in_log(): void
@@ -112,18 +112,18 @@ class UserManagementTest extends TestCase
         User::factory()->portal(PortalRole::Admin)->create(['name' => 'Ada Min']);
         $this->actingAs($this->superAdmin);
 
-        $this->get('/admin/users?status=inactive')->assertSee('Ina Active')->assertDontSee('Ada Min');
-        $this->get('/admin/users?role=Admin')->assertSee('Ada Min')->assertDontSee('Ina Active');
-        $this->get('/admin/users?q=ada')->assertSee('Ada Min')->assertDontSee('Ina Active');
-        $this->get('/admin/users?q=nothing')->assertSee('No users found');
+        $this->get('/portal/users?status=inactive')->assertSee('Ina Active')->assertDontSee('Ada Min');
+        $this->get('/portal/users?role=Admin')->assertSee('Ada Min')->assertDontSee('Ina Active');
+        $this->get('/portal/users?q=ada')->assertSee('Ada Min')->assertDontSee('Ina Active');
+        $this->get('/portal/users?q=nothing')->assertSee('No users found');
 
         $this->travelTo('2026-07-01 02:00:00');
         LoginLog::create(['email' => 'one@example.com', 'result' => LoginResult::Failed]);
         LoginLog::create(['email' => 'two@example.com', 'result' => LoginResult::Success]);
 
         // Stored in UTC, shown in the portal timezone.
-        $this->get('/admin/users/sign-ins?result=failed')->assertSee('one@example.com')->assertSee('Jun 30, 2026 9:00 PM CDT')->assertDontSee('two@example.com');
-        $this->get('/admin/users/sign-ins?q=two')->assertSee('two@example.com')->assertDontSee('one@example.com');
+        $this->get('/portal/users/sign-ins?result=failed')->assertSee('one@example.com')->assertSee('Jun 30, 2026 9:00 PM CDT')->assertDontSee('two@example.com');
+        $this->get('/portal/users/sign-ins?q=two')->assertSee('two@example.com')->assertDontSee('one@example.com');
     }
 
     public function test_command_creates_a_super_admin(): void

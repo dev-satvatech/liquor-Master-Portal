@@ -7,7 +7,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $title }} · {{ config('app.name') }}</title>
-    @vite(['resources/css/backend.css', 'resources/js/backend.js'])
+    <link rel="stylesheet" href="{{ asset('css/fonts.css') }}?v={{ filemtime(public_path('css/fonts.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/backend.css') }}?v={{ filemtime(public_path('css/backend.css')) }}">
+    <script src="{{ asset('js/backend.js') }}?v={{ filemtime(public_path('js/backend.js')) }}" defer></script>
 </head>
 <body>
     {{ $slot }}

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 | Portal routes
 |--------------------------------------------------------------------------
 |
-| Admin portal routes. Uses the "web" middleware group, the "/admin" URL
+| Admin portal routes. Uses the "web" middleware group, the "/portal" URL
 | prefix and the "portal." route name prefix. Every route except sign-in and
 | password reset must require authentication and a permission check.
 |
@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::prefix('admin')->name('portal.')->group(function (): void {
+Route::prefix('portal')->name('portal.')->group(function (): void {
     Route::middleware('guest')->group(function (): void {
         Route::get('login', [LoginController::class, 'create'])->name('login');
         Route::post('login', [LoginController::class, 'store'])->name('login.store');

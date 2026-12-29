@@ -23,16 +23,16 @@ class LoginTest extends TestCase
     {
         $user = User::factory()->portal($role)->create(['email' => 'dana@example.com']);
 
-        $this->get('/admin')->assertRedirect('/admin/login');
-        $this->post('/admin/login', ['email' => ' Dana@Example.com ', 'password' => 'password'])->assertRedirect('/admin');
+        $this->get('/portal')->assertRedirect('/portal/login');
+        $this->post('/portal/login', ['email' => ' Dana@Example.com ', 'password' => 'password'])->assertRedirect('/portal');
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->fresh()->last_login_at);
         $this->assertDatabaseCount('login_logs', 1);
         $this->assertDatabaseHas('login_logs', ['user_id' => $user->id, 'result' => 'success', 'ip_address' => '127.0.0.1']);
 
-        $this->get('/admin')->assertOk();
-        $this->post('/admin/logout')->assertRedirect('/admin/login');
+        $this->get('/portal')->assertOk();
+        $this->post('/portal/logout')->assertRedirect('/portal/login');
         $this->assertGuest();
     }
 
@@ -40,8 +40,8 @@ class LoginTest extends TestCase
     {
         $user = User::factory()->portal()->create();
 
-        $this->post('/admin/login', ['email' => $user->email, 'password' => 'my-secret-guess'])->assertSessionHasErrors(['email' => __('auth.failed')]);
-        $this->post('/admin/login', ['email' => 'nobody@example.com', 'password' => 'my-secret-guess'])->assertSessionHasErrors(['email' => __('auth.failed')]);
+        $this->post('/portal/login', ['email' => $user->email, 'password' => 'my-secret-guess'])->assertSessionHasErrors(['email' => __('auth.failed')]);
+        $this->post('/portal/login', ['email' => 'nobody@example.com', 'password' => 'my-secret-guess'])->assertSessionHasErrors(['email' => __('auth.failed')]);
 
         $this->assertGuest();
         $this->assertSame([$user->id, null], LoginLog::orderBy('id')->pluck('user_id')->all());
@@ -55,27 +55,27 @@ class LoginTest extends TestCase
         $noRole = User::factory()->create();
 
         foreach ([$inactive, $noRole] as $user) {
-            $this->post('/admin/login', ['email' => $user->email, 'password' => 'password'])
+            $this->post('/portal/login', ['email' => $user->email, 'password' => 'password'])
                 ->assertSessionHasErrors(['email' => EnsurePortalAccess::MESSAGE]);
             $this->assertGuest();
             $this->assertDatabaseHas('login_logs', ['user_id' => $user->id, 'result' => 'blocked']);
         }
 
         // A guesser with a wrong password must not learn that the account exists.
-        $this->post('/admin/login', ['email' => $inactive->email, 'password' => 'wrong'])
+        $this->post('/portal/login', ['email' => $inactive->email, 'password' => 'wrong'])
             ->assertSessionHasErrors(['email' => __('auth.failed')]);
     }
 
     public function test_deactivation_ends_an_open_session(): void
     {
         $user = User::factory()->portal()->create();
-        $this->post('/admin/login', ['email' => $user->email, 'password' => 'password']);
-        $this->get('/admin')->assertOk();
+        $this->post('/portal/login', ['email' => $user->email, 'password' => 'password']);
+        $this->get('/portal')->assertOk();
 
         $user->update(['is_active' => false]);
         Auth::forgetGuards();
 
-        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->get('/portal')->assertRedirect('/portal/login');
         $this->assertGuest();
     }
 
@@ -84,24 +84,24 @@ class LoginTest extends TestCase
         $user = User::factory()->portal()->create();
 
         foreach (range(1, 5) as $_) {
-            $this->post('/admin/login', ['email' => $user->email, 'password' => 'wrong']);
+            $this->post('/portal/login', ['email' => $user->email, 'password' => 'wrong']);
         }
 
-        $this->post('/admin/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->post('/portal/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
         $this->assertGuest();
 
         $this->travel(61)->seconds();
-        $this->post('/admin/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/admin');
+        $this->post('/portal/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/portal');
     }
 
     public function test_attempts_are_limited_per_address_across_accounts(): void
     {
         foreach (range(1, 20) as $number) {
-            $this->post('/admin/login', ['email' => "guess{$number}@example.com", 'password' => 'wrong']);
+            $this->post('/portal/login', ['email' => "guess{$number}@example.com", 'password' => 'wrong']);
         }
 
         $user = User::factory()->portal()->create();
-        $this->post('/admin/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->post('/portal/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
         $this->assertGuest();
     }
 }
