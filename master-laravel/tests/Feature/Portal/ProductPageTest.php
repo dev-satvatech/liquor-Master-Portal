@@ -131,6 +131,44 @@ class ProductPageTest extends TestCase
         $this->get($this->url())->assertSee('serving_suggestion')->assertDontSee('data-row-add', false)->assertDontSee('data-row-remove', false);
     }
 
+    public function test_the_country_is_chosen_by_name_and_stored_as_a_code(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->get($this->url())->assertSee('data-searchable', false)->assertSee('<option value="GB" >United Kingdom</option>', false);
+        $this->putJson($this->url(), $this->familyData(['product_family_country' => 'IN']))->assertOk()->assertJsonPath('values.product_family_country', 'IN');
+        $this->assertDatabaseHas('product_families', ['product_family_id' => $this->family->product_family_id, 'product_family_country' => 'IN']);
+        $this->get($this->url())->assertSee('<option value="IN" selected>India</option>', false);
+
+        foreach (['India', 'in', 'XX', ['US', 'IN']] as $wrong) {
+            $this->putJson($this->url(), $this->familyData(['product_family_country' => $wrong]))->assertJsonValidationErrors('product_family_country');
+        }
+
+        $this->putJson($this->url(), $this->familyData(['product_family_country' => '']))->assertOk();
+        $this->assertDatabaseHas('product_families', ['product_family_id' => $this->family->product_family_id, 'product_family_country' => null]);
+    }
+
+    public function test_an_older_country_that_is_not_in_the_list_is_kept_until_it_is_changed(): void
+    {
+        $this->actingAsAdmin();
+        $this->family->update(['product_family_country' => 'Scotland']);
+
+        $this->get($this->url())->assertSee('<option value="Scotland" selected>Scotland (not in the list)</option>', false);
+        $this->putJson($this->url(), $this->familyData())->assertOk();
+        $this->assertSame('Scotland', $this->family->refresh()->product_family_country);
+    }
+
+    public function test_the_migration_changes_known_names_to_codes(): void
+    {
+        $expected = ['United States' => 'US', 'us' => 'US', 'US' => 'US', 'mexico' => 'MX', 'UK' => 'GB', 'Scotland' => 'Scotland', 'Curaçao' => 'CW'];
+        $ids = array_map(fn (string $country): int => ProductFamily::factory()->create(['product_family_country' => $country])->product_family_id, array_keys($expected));
+
+        (require database_path('migrations/2026_12_31_000200_store_country_codes_in_product_families_table.php'))->up();
+
+        $this->assertSame(array_values($expected), ProductFamily::orderBy('product_family_id')->findMany($ids)->pluck('product_family_country')->all());
+        $this->assertNull($this->family->refresh()->product_family_country);
+    }
+
     public function test_a_formatted_description_is_cleaned_and_also_kept_as_plain_text(): void
     {
         $this->actingAsAdmin();

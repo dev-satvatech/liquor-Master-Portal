@@ -150,6 +150,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 10.7 | `[x]` | Single product page with sizes | 2026-12-29 | `/portal/products/{family}`, `resources/views/backend/products/show.blade.php` and `show/`, `app/Support/ProductPage.php`, `public/js/product-page.js`. Follows the owner's screenshot. Replaces the earlier edit page; `/edit` redirects to it. The product, each size and the images are saved without a page reload, through the existing routes. Staff see it read-only. Not in the database and left out: reviews, "View on website", and the blurred parts of the screenshot. Add to cart belongs to a customer page, which is not in scope. Tests: `tests/Feature/Portal/ProductPageTest.php` |
 | 10.8 | `[x]` | Text editor for descriptions | 2026-12-29 | Owner decided: add it. `<x-backend::editor>`, `public/js/editor.js` (no library), on the product page and the add page. `app/Support/RichText.php` cleans the HTML with `symfony/html-sanitizer`. Migration `2026_12_29_000700_add_formatted_description_to_product_families_table.php`. The API has a new field `description_html`; `description` stays plain text. Save through `ProductFamilyService`, which keeps both the same |
 | 10.9 | `[x]` | Product details and extra details on the product page and the add page | 2026-12-31 | Moved from the item pages, see 6.8. `resources/views/backend/products/_details.blade.php` and `_meta*.blade.php`, `ProductFamilyRequest`, `ProductFamilyService`. Up to 100 extra details per product |
+| 10.10 | `[x]` | Country dropdown with search | 2026-12-31 | Owner request. Shows full country names, saves the two-letter code in `product_family_country`. `app/Support/Countries.php`, `<x-backend::searchable-select>` with Select2 4.2.0, on the product page and the add page. Migration `2026_12_31_000200_store_country_codes_in_product_families_table.php` changes known names to codes; other values stay and are shown with "(not in the list)". The API still sends the code. Tests: `tests/Feature/Portal/ProductPageTest.php` |
 
 ## 11. Product Item Management
 
@@ -506,4 +507,9 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 ### 2026-12-31 — Product details moved to the families
 - Completed 6.8, 10.9 and 11.7. Existing databases need `php artisan migrate`; make a backup first and run `php artisan portal:list-changed-details` after it. No new permissions. Going back to an earlier version needs the backup.
 - All 536 tests pass on a temporary MySQL 8.0 server; on SQLite 532 pass and the 4 MySQL-only tests are skipped. The sample catalog was added with the earlier version on MySQL and then migrated: the API sends exactly the same for all 216 products. Checked in a browser at 1440px and 390px.
+- Next: the owner's choice 6.9.
+
+### 2026-12-31 — Country dropdown
+- Completed 10.10. Existing databases need `php artisan migrate`. No new permissions or routes.
+- All 539 tests pass on a temporary MySQL 8.0 server; on SQLite 535 pass and the 4 MySQL-only tests are skipped. Checked in a browser at 1440px and 390px: search, save, reload, clear, errors, an older value and the read-only page for Staff.
 - Next: the owner's choice 6.9.
