@@ -233,7 +233,7 @@ document.addEventListener('drop', (event) => {
 document.querySelectorAll('form[data-track]').forEach((form) => {
     ['input', 'change'].forEach((type) => form.addEventListener(type, (event) => {
         changed.add(form);
-        clearError(event.target);
+        clearError(visible(event.target));
     }));
 });
 window.addEventListener('beforeunload', (event) => {

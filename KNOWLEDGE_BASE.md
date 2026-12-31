@@ -158,7 +158,7 @@ Use this for portal-managed options such as cache enablement and configured time
 | `product_family_abv` | `DECIMAL(5,2) NULL` |
 | `product_family_ibu` | `DECIMAL(5,1) NULL` |
 | `product_family_thc_mg` | `DECIMAL(7,2) NULL` |
-| `product_family_country` | `VARCHAR(100) NULL` |
+| `product_family_country` | `VARCHAR(100) NULL`. Two-letter country code (ISO 3166-1, and `XK` for Kosovo), such as `US`. `App\Support\Countries` has the names. An older value that is no known country stays until another country is chosen |
 | `product_family_state` | `VARCHAR(100) NULL` |
 | `product_family_region` | `VARCHAR(100) NULL` |
 | `product_family_varietal` | `VARCHAR(100) NULL` |

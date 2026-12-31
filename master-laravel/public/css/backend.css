@@ -442,6 +442,33 @@ tr:not(:first-child) .main-image { display: none; }
 .form__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 20px; }
 .form__grid--pairs { grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); }
 .form__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+/* Select2, made to look like .input. The .field in front is there to win from its own style sheet. */
+.field .select2-container { font-size: 15px; }
+.field .select2-container .select2-selection--single {
+  display: flex; align-items: center; height: auto; min-height: 44px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface);
+}
+/* A long name takes a second line, so that it can always be read */
+.field .select2-container .select2-selection--single .select2-selection__rendered { flex: 1; order: -1; min-width: 0; padding: 4px 0 4px 14px; white-space: normal; line-height: 1.4; color: var(--text); }
+.field .select2-container .select2-selection--single .select2-selection__placeholder { color: var(--text); }
+.field .select2-container .select2-selection--single .select2-selection__clear { float: none; flex: none; width: 24px; height: 24px; margin: 0 0 0 -4px; font-size: 18px; font-weight: 400; line-height: 22px; color: var(--subtle); }
+.field .select2-container .select2-selection--single .select2-selection__arrow { position: static; flex: none; width: 22px; height: auto; }
+.field .select2-container.select2-container--default .select2-selection--single .select2-selection__arrow b {
+  position: static; display: block; width: 7px; height: 7px; margin: -4px auto 0;
+  border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.field .select2-container .select2-selection--single:focus, .field .select2-container--open .select2-selection--single { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.field .select2-container .select2-selection--single[aria-invalid="true"] { border-color: var(--danger); }
+.field .select2-container--disabled .select2-selection--single { background: var(--surface-2); cursor: not-allowed; }
+.field .select2-container--disabled .select2-selection__rendered { color: var(--subtle); }
+.field .select2-dropdown { min-width: 220px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: 0 12px 24px rgba(16, 24, 40, .12); overflow: hidden; }
+.field .select2-search--dropdown { padding: 8px; }
+.field .select2-search--dropdown .select2-search__field { height: 38px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; color: var(--text); }
+.field .select2-search--dropdown .select2-search__field:focus { outline: none; border-color: var(--accent); }
+.field .select2-results__option { padding: 8px 12px; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.field .select2-results .select2-results__option--selected { background: var(--accent-soft); color: var(--accent-hover); }
+.field .select2-results .select2-results__option--highlighted.select2-results__option--selectable { background: var(--accent); color: #fff; }
+
 .form__section { display: flex; flex-direction: column; gap: 16px; min-width: 0; margin: 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--border); }
 .form__section:first-of-type { padding-top: 0; border-top: 0; }
 .form__section legend { float: left; padding: 0; font-size: 16px; font-weight: 600; }
@@ -531,6 +558,9 @@ textarea.input { height: auto; min-height: 112px; padding: 11px 14px; line-heigh
 .fields__wide { grid-column: 1 / -1; }
 .product .label { font-size: 13px; line-height: 16px; }
 .product .input { font-size: 14px; padding: 0 12px; border-radius: var(--radius-sm); }
+.product .field .select2-container { font-size: 14px; }
+.product .field .select2-container .select2-selection--single { border-radius: var(--radius-sm); }
+.product .field .select2-container .select2-selection--single .select2-selection__rendered { padding-left: 12px; }
 .product textarea.input { padding: 11px 12px; min-height: 84px; }
 .product .field__hint { line-height: 1.35; }
 
@@ -727,7 +757,7 @@ textarea.input { height: auto; min-height: 112px; padding: 11px 14px; line-heigh
   .page-head__title { font-size: 22px; }
   .product-head { gap: 14px; }
   .product .card:not(.card--table), .size__body { padding-left: 16px; padding-right: 16px; }
-  .product .input { font-size: 16px; }
+  .product .input, .product .field .select2-container, .field .select2-search--dropdown .select2-search__field { font-size: 16px; }
   .fields--content { grid-template-columns: minmax(0, 1fr); }
   .fields--size { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
   .switch { max-width: none; padding: 0 10px; }

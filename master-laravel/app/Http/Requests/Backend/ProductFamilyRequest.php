@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Department;
 use App\Models\ProductFamily;
 use App\Support\CatalogSlug;
+use App\Support\Countries;
 use App\Support\RichText;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -53,6 +54,8 @@ class ProductFamilyRequest extends FormRequest
             'product_family_thc_mg' => ['present', 'nullable', 'numeric', 'decimal:0,2', 'between:0,99999.99'],
             'product_family_age_years' => ['present', 'nullable', 'integer', 'between:0,65535'],
             ...array_fill_keys(array_map(fn (string $field): string => "product_family_{$field}", array_keys(self::TEXT_DETAILS)), ['present', 'nullable', 'string', 'max:100']),
+            // Replaces the rule above.
+            'product_family_country' => ['present', 'nullable', 'string', Rule::in(array_keys(Countries::options($this->route('family')?->product_family_country)))],
             'meta' => ['array', 'max:'.self::MAX_META],
             'meta.*' => ['array'],
             'meta.*.key' => ['required', 'string', 'max:100', 'regex:/\A[a-z0-9]+(_[a-z0-9]+)*\z/'],
@@ -85,6 +88,7 @@ class ProductFamilyRequest extends FormRequest
         return [
             'product_family_slug.regex' => 'Use only lowercase letters, numbers and single hyphens, such as corona-extra.',
             'product_family_slug.unique' => 'Another product family already uses this slug. Enter a different one.',
+            'product_family_country.in' => 'Choose a country from the list.',
             'meta.max' => 'A product can have up to '.self::MAX_META.' extra details.',
             'meta.*.key.regex' => 'Use letters and numbers, such as serving_suggestion.',
         ];
