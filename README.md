@@ -63,7 +63,7 @@ The supplied template source stays in `html template/Admin-panel/` at the reposi
 | `routes/api.php` | `/api/v1` | `api.v1.*` | `api` (request log, key check, limits of the key) |
 
 ## Main requirements
-1. Catalog resources: departments, categories, brands, product families, product items, barcodes, and product item metadata.
+1. Catalog resources: departments, categories, brands, product families, product items, barcodes, and product family metadata.
 2. API retrieval: product, brand, department, and category, each supporting single, multiple, and all retrieval modes.
 3. Product API data includes family/item details, department, category, brand, and relevant images.
 4. Multiple client/site API accounts with validity and expiry enforcement.
@@ -129,7 +129,7 @@ Keep `APP_KEY` in `.env` the same. It encrypts the API keys that the portal can 
 | `/portal/categories` | Categories | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/brands` | Brands and their logos | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/products` | Product families | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
-| `/portal/products/{family}` | Product page: content, images and sizes of a product family, saved without a page reload | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
+| `/portal/products/{family}` | Product page: content, details such as ABV and country, images and sizes of a product family, saved without a page reload | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/products/{family}/images` | Images of a product family | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/products/{family}/items` | Items (sizes and packs) of a product family | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |
 | `/portal/products/{family}/items/{item}/barcodes` | Barcodes of an item | `catalog.view` to see (Staff), `catalog.manage` to change (Admin) |

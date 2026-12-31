@@ -1,5 +1,6 @@
 @use('App\Enums\ProductStatus')
 @use('App\Models\ProductItem')
+@use('App\Support\ProductPage')
 
 @php($canEdit = auth()->user()->can('update', $family))
 
@@ -32,6 +33,17 @@
                     <div class="fields__wide"><x-backend::select scope="content" name="brand_id" label="Brand" :value="$family->brand_id" :options="$brands" placeholder="No brand" /></div>
                     <div class="fields__wide"><x-backend::editor scope="content" name="product_family_description" label="Description" :value="$family->product_family_description" :html="$family->descriptionHtml()" maxlength="10000" optional /></div>
                     <div class="fields__wide"><x-backend::textarea scope="content" name="product_family_tasting_notes" label="Tasting notes" :value="$family->product_family_tasting_notes" maxlength="10000" rows="3" optional /></div>
+                </fieldset>
+                <section class="size__section" aria-labelledby="details-title">
+                    <h3 class="size__title" id="details-title">Product details</h3>
+                    <p class="card__sub">The same for every size of this product.</p>
+                    <fieldset class="fields fields--size" aria-labelledby="details-title" @disabled(! $canEdit)>
+                        @include('backend.products._details', ['scope' => 'content'])
+                    </fieldset>
+                </section>
+                <fieldset class="fields" aria-labelledby="meta-title" data-rows="{{ $family->meta->count() }}" @disabled(! $canEdit)>
+                    <h3 class="size__title" id="meta-title">Extra details</h3>
+                    @include('backend.products._meta', ['metaRows' => ProductPage::metaRows($family), 'scope' => 'content'])
                 </fieldset>
                 @if ($canEdit)
                     <p class="alert alert--error" data-form-message role="alert" hidden></p>

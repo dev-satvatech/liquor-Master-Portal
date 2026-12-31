@@ -10,6 +10,7 @@ use App\Models\Department;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\User;
+use App\Support\ProductPage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Role;
@@ -99,7 +100,7 @@ class ProductFamilyManagementTest extends TestCase
     {
         $this->actingAsSuperAdmin();
         $family = ProductFamily::factory()->inCategory($this->whiskey)->create(['brand_id' => $this->brand->brand_id, 'product_family_description' => 'Long']);
-        $empty = array_fill_keys(['category_id', 'brand_id', 'product_family_description', 'product_family_tasting_notes'], '');
+        $empty = array_fill_keys(array_diff(array_keys($this->data()), ['department_id', 'product_family_name', 'product_family_slug', 'product_family_status']), '');
 
         $this->put($this->url($family), $this->data($empty))->assertSessionHasNoErrors();
 
@@ -130,12 +131,86 @@ class ProductFamilyManagementTest extends TestCase
         $this->post('/portal/products', [
             'department_id' => 999, 'category_id' => 999, 'brand_id' => 999, 'product_family_name' => '', 'product_family_slug' => 'Not a slug',
             'product_family_description' => $long, 'product_family_tasting_notes' => $long, 'product_family_status' => 'x',
-        ])->assertSessionHasErrors(array_keys($this->data()));
+        ] + array_fill_keys(array_keys($this->data()), ['x']))->assertSessionHasErrors(array_keys($this->data()));
         $this->post('/portal/products', $this->data(['product_family_slug' => 'corona-extra']))->assertSessionHasErrors('product_family_slug');
         $this->post('/portal/products', $this->data(['product_family_name' => 'Corona Extra', 'product_family_slug' => '']))->assertSessionHasErrors('product_family_slug');
         $this->post('/portal/products', $this->data(['product_family_name' => ['x'], 'product_family_slug' => ['x']]))->assertSessionHasErrors(['product_family_name', 'product_family_slug']);
 
         $this->assertDatabaseCount('product_families', 1);
+    }
+
+    public function test_extra_details_are_saved_shown_and_removed(): void
+    {
+        $this->actingAsSuperAdmin();
+        $rows = [
+            3 => ['key' => 'Serving suggestion', 'type' => 'text', 'value' => "Café\r\nwith lime"],
+            4 => ['key' => '', 'type' => 'text', 'value' => ''],
+            5 => ['key' => 'flavor', 'type' => 'text', 'value' => 'Oak'],
+            6 => ['key' => 'flavor', 'type' => 'text', 'value' => '5'],
+            7 => ['key' => 'ingredients', 'type' => 'list', 'value' => "Water\r\n\r\n Malt "],
+            8 => ['key' => 'abv', 'type' => 'json', 'value' => '4.5'],
+            9 => ['key' => 'empty', 'type' => 'json', 'value' => '{}'],
+        ];
+
+        $this->post('/portal/products', $this->data(['meta' => $rows]))->assertSessionHasNoErrors();
+
+        $family = ProductFamily::sole();
+        $stored = [
+            ['serving_suggestion', '"Café\nwith lime"'], ['flavor', '"Oak"'], ['flavor', '"5"'],
+            ['ingredients', '["Water","Malt"]'], ['abv', '4.5'], ['empty', '{}'],
+        ];
+        $this->assertSame($stored, $this->storedMeta($family));
+
+        // Saving what the edit page shows changes nothing, not even the record IDs.
+        $ids = $family->meta()->pluck('product_family_meta_id')->all();
+        $shown = ProductPage::metaRows($this->get($this->url($family))->assertOk()->viewData('family'));
+        $this->assertSame(['text', 'text', 'text', 'list', 'json', 'json'], array_column($shown, 'type'));
+        $this->put($this->url($family), $this->data(['meta' => $shown]))->assertSessionHasNoErrors();
+        $this->assertSame($stored, $this->storedMeta($family));
+        $this->assertSame($ids, $family->meta()->pluck('product_family_meta_id')->all());
+
+        $this->put($this->url($family), $this->data(['meta' => [$shown[4]]]))->assertSessionHasNoErrors();
+        $this->assertSame([['abv', '4.5']], $this->storedMeta($family));
+
+        // The form sends no rows at all when every row was removed.
+        $this->put($this->url($family), $this->data())->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('product_family_meta', 0);
+    }
+
+    public function test_extra_details_are_validated_and_shown_again(): void
+    {
+        $this->actingAsSuperAdmin();
+        $rows = [
+            2 => ['key' => '', 'type' => 'text', 'value' => 'No name'],
+            5 => ['key' => 'broken', 'type' => 'json', 'value' => '{oops'],
+            6 => ['key' => 'no_value', 'type' => 'text', 'value' => ''],
+            7 => ['key' => 'wrong_type', 'type' => 'x', 'value' => 'x'],
+            8 => ['key' => '!!!', 'type' => 'text', 'value' => 'x'],
+        ];
+
+        $this->from('/portal/products/create')->followingRedirects()->post('/portal/products', $this->data(['meta' => $rows]))
+            ->assertSee('name="meta[5][value]"', false)->assertSee('{oops')->assertSee('Enter valid JSON')
+            ->assertSee('data-rows="9"', false);
+        $this->post('/portal/products', $this->data(['meta' => $rows]))
+            ->assertSessionHasErrors(['meta.2.key', 'meta.5.value', 'meta.6.value', 'meta.7.type', 'meta.8.key']);
+        $this->post('/portal/products', $this->data(['meta' => ['x']]))->assertSessionHasErrors('meta.0');
+        $this->post('/portal/products', $this->data(['meta' => array_fill(0, 101, $rows[6])]))->assertSessionHasErrors('meta');
+
+        $this->assertDatabaseCount('product_families', 0);
+    }
+
+    public function test_details_are_validated(): void
+    {
+        $this->actingAsSuperAdmin();
+        $limits = ['abv' => ['-1', '100.01', '4.555'], 'ibu' => ['10000', '4.55'], 'thc_mg' => ['-1', '100000'], 'age_years' => ['-1', '1.5'], 'country' => [str_repeat('a', 101), ['x']]];
+
+        foreach ($limits as $field => $values) {
+            foreach ($values as $value) {
+                $this->post('/portal/products', $this->data(["product_family_{$field}" => $value]))->assertSessionHasErrors("product_family_{$field}");
+            }
+        }
+
+        $this->assertDatabaseCount('product_families', 0);
     }
 
     public function test_a_product_family_with_items_cannot_be_deleted(): void
@@ -173,6 +248,15 @@ class ProductFamilyManagementTest extends TestCase
         ProductFamily::factory()->count(25)->for($apple->department)->create();
         $this->get('/portal/products')->assertSee('Showing 1–25 of 28');
         $this->get('/portal/products?per_page=10&status=draft')->assertSee('Showing 1–10 of 27')->assertSee('per_page=10&amp;status=draft&amp;page=2', false);
+    }
+
+    /**
+     * @return list<array{string, string}>
+     */
+    private function storedMeta(ProductFamily $family): array
+    {
+        return $family->meta()->orderBy('product_family_meta_id')->get()
+            ->map(fn ($meta): array => [$meta->product_family_meta_key, $meta->getRawOriginal('product_family_meta_value')])->all();
     }
 
     /**
@@ -214,6 +298,9 @@ class ProductFamilyManagementTest extends TestCase
             'department_id' => $this->whiskey->department_id, 'category_id' => $this->whiskey->category_id, 'brand_id' => $this->brand->brand_id,
             'product_family_name' => 'Rye & Co', 'product_family_slug' => 'rye-and-company', 'product_family_description' => 'Long',
             'product_family_tasting_notes' => 'Oak', 'product_family_status' => 'draft',
+            'product_family_abv' => 4.5, 'product_family_ibu' => 18, 'product_family_thc_mg' => 5, 'product_family_age_years' => 3,
+            'product_family_country' => 'MX', 'product_family_state' => 'Jalisco', 'product_family_region' => 'West', 'product_family_varietal' => 'Agave',
+            'product_family_style' => 'Lager', 'product_family_origin' => 'Imported', 'product_family_brewery' => 'Test Brewery', 'product_family_subtype' => 'Pale',
         ];
     }
 }

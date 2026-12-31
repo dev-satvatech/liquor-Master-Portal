@@ -19,7 +19,12 @@
             <div>
                 <h2 class="card__title" id="delete-title">Delete item</h2>
                 <p class="card__sub">
-                    This also deletes {{ collect(['its extra details', $item->images_count > 0 ? $item->images_count.' '.Str::plural('image', $item->images_count) : null, $item->barcodes_count > 0 ? $item->barcodes_count.' '.Str::plural('barcode', $item->barcodes_count) : null])->filter()->join(', ', ' and ') }}, and cannot be undone. To hide it from client websites, make it a draft instead.
+                    @if ($also = collect([$item->images_count > 0 ? $item->images_count.' '.Str::plural('image', $item->images_count) : null, $item->barcodes_count > 0 ? $item->barcodes_count.' '.Str::plural('barcode', $item->barcodes_count) : null])->filter()->join(' and '))
+                        This also deletes {{ $also }}, and cannot be undone.
+                    @else
+                        This cannot be undone.
+                    @endif
+                    To hide it from client websites, make it a draft instead.
                 </p>
             </div>
             <form method="post" action="{{ route('portal.products.items.destroy', [$family, $item]) }}" data-confirm="Delete {{ $item->title() }}? This cannot be undone.">

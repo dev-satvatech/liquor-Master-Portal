@@ -155,6 +155,19 @@ Use this for portal-managed options such as cache enablement and configured time
 | `product_family_description` | `TEXT NULL`; plain text |
 | `product_family_description_html` | `MEDIUMTEXT NULL`; the same text with formatting. Not in the supplied baseline, approved by the owner on 2026-12-29 |
 | `product_family_tasting_notes` | `TEXT NULL` |
+| `product_family_abv` | `DECIMAL(5,2) NULL` |
+| `product_family_ibu` | `DECIMAL(5,1) NULL` |
+| `product_family_thc_mg` | `DECIMAL(7,2) NULL` |
+| `product_family_country` | `VARCHAR(100) NULL` |
+| `product_family_state` | `VARCHAR(100) NULL` |
+| `product_family_region` | `VARCHAR(100) NULL` |
+| `product_family_varietal` | `VARCHAR(100) NULL` |
+| `product_family_style` | `VARCHAR(100) NULL` |
+| `product_family_origin` | `VARCHAR(100) NULL` |
+| `product_family_brewery` | `VARCHAR(100) NULL` |
+| `product_family_subtype` | `VARCHAR(100) NULL` |
+| `product_family_age_years` | `SMALLINT UNSIGNED NULL` |
+| `product_family_locked_fields` | `JSON NULL`; list of field names. Added on owner request, 2026-12-31. Nothing uses it yet |
 | `product_family_status` | `VARCHAR(20) NOT NULL DEFAULT 'draft'` |
 | `product_family_created_at` | `TIMESTAMP NULL` |
 | `product_family_updated_at` | `TIMESTAMP NULL` |
@@ -166,7 +179,6 @@ Use this for portal-managed options such as cache enablement and configured time
 | `product_item_id` | `BIGINT UNSIGNED NOT NULL` |
 | `product_family_id` | `BIGINT UNSIGNED NOT NULL` |
 | `product_item_gtin` | `VARCHAR(14) NULL` |
-| `product_item_web_title` | `VARCHAR(255) NULL` |
 | `product_item_volume` | `DECIMAL(10,2) NULL` |
 | `product_item_volume_unit` | `VARCHAR(5) NULL` |
 | `product_item_single_volume` | `DECIMAL(10,2) NULL` |
@@ -174,31 +186,24 @@ Use this for portal-managed options such as cache enablement and configured time
 | `product_item_pack_count` | `SMALLINT UNSIGNED NOT NULL DEFAULT 1` |
 | `product_item_pack_note` | `VARCHAR(100) NULL` |
 | `product_item_container` | `VARCHAR(30) NULL` |
-| `product_item_abv` | `DECIMAL(5,2) NULL` |
-| `product_item_ibu` | `DECIMAL(5,1) NULL` |
-| `product_item_thc_mg` | `DECIMAL(7,2) NULL` |
-| `product_item_country` | `VARCHAR(100) NULL` |
-| `product_item_state` | `VARCHAR(100) NULL` |
-| `product_item_region` | `VARCHAR(100) NULL` |
-| `product_item_varietal` | `VARCHAR(100) NULL` |
-| `product_item_style` | `VARCHAR(100) NULL` |
-| `product_item_origin` | `VARCHAR(100) NULL` |
-| `product_item_brewery` | `VARCHAR(100) NULL` |
-| `product_item_subtype` | `VARCHAR(100) NULL` |
-| `product_item_age_years` | `SMALLINT UNSIGNED NULL` |
 | `product_item_status` | `VARCHAR(20) NOT NULL DEFAULT 'draft'` |
 | `product_item_sort_order` | `SMALLINT UNSIGNED NOT NULL DEFAULT 0` |
 | `product_item_created_at` | `TIMESTAMP NULL` |
 | `product_item_updated_at` | `TIMESTAMP NULL` |
 
-### 5.8 `product_item_meta`
+### 5.8 `product_family_meta`
 
 | Column | Type / rule |
 |---|---|
-| `product_item_meta_id` | `BIGINT UNSIGNED NOT NULL` |
-| `product_item_id` | `BIGINT UNSIGNED NOT NULL` |
-| `product_item_meta_key` | `VARCHAR(100) NOT NULL` |
-| `product_item_meta_value` | `LONGTEXT NULL`, `utf8mb4_bin`, JSON validity check |
+| `product_family_meta_id` | `BIGINT UNSIGNED NOT NULL` |
+| `product_family_id` | `BIGINT UNSIGNED NOT NULL` |
+| `product_family_meta_key` | `VARCHAR(100) NOT NULL` |
+| `product_family_meta_value` | `LONGTEXT NULL`, `utf8mb4_bin`, JSON validity check |
+
+Until 2026-12-31 the details from `abv` to `age_years` and this table (as `product_item_meta`) belonged to the items, and items had a `product_item_web_title`. The owner asked to move them to the families and to remove the web title. How existing data was moved:
+- A family got the first value found in its items: published items before drafts, then in the order of the list.
+- A family got the extra details of all its items. One that several items shared is there once.
+- `product_item_details_archive` keeps what a family does not show: `product_item_id`, `product_family_id` and `product_item_details` (JSON with the web title, every value that differed, and the extra details of an item when they were not those of the family). The application does not use it, except `php artisan portal:list-changed-details`, which lists the differences. Drop the table when it is no longer needed.
 
 ### 5.9 Relationship interpretation
 
@@ -208,7 +213,7 @@ The supplied columns indicate these intended relationships:
 - A product family belongs to a department and may belong to a brand and category.
 - A product item belongs to a product family.
 - A barcode belongs to a product item.
-- Product item metadata belongs to a product item.
+- Product family metadata belongs to a product family (owner request, 2026-12-31).
 
 Unique rules (2026-12-29):
 - `product_items.product_item_gtin` and `product_barcodes.product_barcode_gtin14` are unique: one product per UPC/GTIN (owner decision). Both may be empty.
@@ -216,7 +221,7 @@ Unique rules (2026-12-29):
 - A GTIN is stored with 14 digits, including leading zeros.
 - `product_barcode_code_raw` is indexed but not unique, because store codes without a GTIN can repeat.
 - `department_slug`, `brand_slug`, `product_family_slug` and `option_key` are unique. `category_path` is unique within a department.
-- Metadata keys may repeat on an item.
+- Metadata keys may repeat on a product family.
 
 Brands have no direct link to departments (owner decision, 2026-12-29). A brand is connected to a product family, and the product family is connected to a department. The department grouping of brands in section 7.3 is therefore reference only and is not stored.
 
@@ -452,6 +457,7 @@ All are `GET` and start with `/api/v1`.
 ### 12.4 Responses
 - One record: `{"data": {...}}`. A list: `{"data": [...], "meta": {"page", "per_page", "total", "last_page"}}`. With `ids` or `codes`, `meta` also has `not_found`.
 - Product: `id`, `title`, `gtin`, `barcodes` (`code`, `gtin`, `kind`), `matched` (`code`, `kind`; only when codes were used), `volume` and `single_volume` (`value`, `unit`), `pack_count`, `pack_note`, `container`, `abv`, `ibu`, `thc_mg`, `age_years`, `country`, `state`, `region`, `origin`, `varietal`, `style`, `brewery`, `subtype`, `details` (`name`, `value`), `images`, `family` (`id`, `name`, `slug`, `description`, `description_html`, `tasting_notes`, `images`), `department`, `category` and `brand` (`id`, `name`, `slug`; the brand also `logo`), `updated_at`.
+- `abv` to `subtype` and `details` are the same for every item of a family since 2026-12-31, because they are stored in the family. They stay at the same place in the response. `title` is the family name and the size.
 - `updated_at` is in UTC and is the last change of the item's or family's own fields. A change to only images, barcodes or extra details does not change it.
 - `description` is plain text. `description_html` is the same text as HTML, added on 2026-12-29. It has only `h2`, `h3`, `p`, `br`, `strong`, `em`, `u`, `s`, `ul`, `ol`, `li`, `blockquote` and `a` with `href` (http, https or mailto). It is null when there is no description.
 - Brand: `id`, `name`, `slug`, `founded`, `website`, `short_description`, `description`, `logo`.

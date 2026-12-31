@@ -36,7 +36,7 @@ class ImageManagementTest extends TestCase
         Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
         Storage::fake('local');
         $this->family = ProductFamily::factory()->create(['product_family_name' => 'Corona Extra']);
-        $this->item = ProductItem::factory()->for($this->family, 'family')->create(['product_item_web_title' => 'Corona Extra 12 oz']);
+        $this->item = ProductItem::factory()->for($this->family, 'family')->create();
     }
 
     public function test_guests_are_sent_to_login(): void
@@ -66,7 +66,7 @@ class ImageManagementTest extends TestCase
     }
 
     #[TestWith(['family', 'product_family', 'corona-extra'])]
-    #[TestWith(['item', 'product_item', 'corona-extra-12-oz'])]
+    #[TestWith(['item', 'product_item', 'corona-extra-750-ml'])]
     public function test_admin_can_add_order_and_delete_images(string $owner, string $type, string $slug): void
     {
         $this->actingAsAdmin();

@@ -64,16 +64,16 @@ class ProductItemManagementTest extends TestCase
 
         $this->get($this->url())->assertOk()->assertSee('No items yet')->assertSee('Add item');
         $this->get($this->url().'/create')->assertOk()->assertSee('<option value="draft" selected>', false);
-        $this->post($this->url(), $this->data())->assertSessionHasNoErrors()->assertRedirect($this->url())->assertSessionHas('status', 'Corona & Co was added.');
+        $this->post($this->url(), $this->data())->assertSessionHasNoErrors()->assertRedirect($this->url())->assertSessionHas('status', 'Corona Extra, 6 × 12 oz was added.');
         $this->assertDatabaseHas('product_items', ['product_family_id' => $this->family->product_family_id] + $this->data());
 
         $item = ProductItem::sole();
-        $this->get($this->url($item).'/edit')->assertOk()->assertSee('Corona &amp; Co', false);
-        $changed = $this->data(['product_item_web_title' => 'Renamed', 'product_item_status' => 'published']);
+        $this->get($this->url($item).'/edit')->assertOk()->assertSee('Corona Extra, 6 × 12 oz');
+        $changed = $this->data(['product_item_volume' => 144, 'product_item_pack_count' => 12, 'product_item_status' => 'published']);
         $this->put($this->url($item), $changed)->assertSessionHasNoErrors()->assertRedirect($this->url());
         $this->assertDatabaseHas('product_items', $changed);
 
-        $this->delete($this->url($item))->assertRedirect($this->url())->assertSessionHas('status', 'Renamed was deleted.');
+        $this->delete($this->url($item))->assertRedirect($this->url())->assertSessionHas('status', 'Corona Extra, 12 × 12 oz was deleted.');
         $this->assertDatabaseCount('product_items', 0);
     }
 
@@ -144,14 +144,11 @@ class ProductItemManagementTest extends TestCase
         $long = str_repeat('a', 101);
         $fields = array_keys($this->data());
 
-        $invalid = array_fill_keys($fields, $long) + ['meta' => 'x'];
-        $invalid['product_item_web_title'] = str_repeat('a', 256);
-        $this->post($this->url(), $invalid)->assertSessionHasErrors([...$fields, 'meta']);
+        $this->post($this->url(), array_fill_keys($fields, $long))->assertSessionHasErrors($fields);
         $this->post($this->url(), array_fill_keys($fields, ['x']))->assertSessionHasErrors($fields);
         $this->post($this->url(), [])->assertSessionHasErrors($fields);
 
-        $limits = ['pack_count' => ['0', '65536', '1.5'], 'sort_order' => ['-1', '65536'], 'abv' => ['-1', '100.01', '4.555'], 'ibu' => ['10000', '4.55'],
-            'thc_mg' => ['-1', '100000'], 'age_years' => ['-1', '1.5'], 'single_volume' => ['0', '-1', '1.234']];
+        $limits = ['pack_count' => ['0', '65536', '1.5'], 'sort_order' => ['-1', '65536'], 'single_volume' => ['0', '-1', '1.234']];
         foreach ($limits as $field => $values) {
             foreach ($values as $value) {
                 $this->post($this->url(), $this->data(["product_item_{$field}" => $value]))->assertSessionHasErrors("product_item_{$field}");
@@ -161,78 +158,16 @@ class ProductItemManagementTest extends TestCase
         $this->assertDatabaseCount('product_items', 0);
     }
 
-    public function test_extra_details_are_saved_shown_and_removed(): void
-    {
-        $this->actingAsAdmin();
-        $rows = [
-            3 => ['key' => 'Serving suggestion', 'type' => 'text', 'value' => "Café\r\nwith lime"],
-            4 => ['key' => '', 'type' => 'text', 'value' => ''],
-            5 => ['key' => 'flavor', 'type' => 'text', 'value' => 'Oak'],
-            6 => ['key' => 'flavor', 'type' => 'text', 'value' => '5'],
-            7 => ['key' => 'ingredients', 'type' => 'list', 'value' => "Water\r\n\r\n Malt "],
-            8 => ['key' => 'abv', 'type' => 'json', 'value' => '4.5'],
-            9 => ['key' => 'empty', 'type' => 'json', 'value' => '{}'],
-        ];
-
-        $this->post($this->url(), $this->data(['meta' => $rows]))->assertSessionHasNoErrors();
-
-        $item = ProductItem::sole();
-        $stored = [
-            ['serving_suggestion', '"Café\nwith lime"'], ['flavor', '"Oak"'], ['flavor', '"5"'],
-            ['ingredients', '["Water","Malt"]'], ['abv', '4.5'], ['empty', '{}'],
-        ];
-        $this->assertSame($stored, $this->storedMeta($item));
-
-        // Saving what the edit page shows changes nothing, not even the record IDs.
-        $ids = $item->meta()->pluck('product_item_meta_id')->all();
-        $shown = $this->get($this->url($item).'/edit')->assertOk()->viewData('metaRows');
-        $this->assertSame(['text', 'text', 'text', 'list', 'json', 'json'], array_column($shown, 'type'));
-        $this->put($this->url($item), $this->data(['meta' => $shown]))->assertSessionHasNoErrors();
-        $this->assertSame($stored, $this->storedMeta($item));
-        $this->assertSame($ids, $item->meta()->pluck('product_item_meta_id')->all());
-
-        $this->put($this->url($item), $this->data(['meta' => [$shown[4]]]))->assertSessionHasNoErrors();
-        $this->assertSame([['abv', '4.5']], $this->storedMeta($item));
-
-        // The form sends no rows at all when every row was removed.
-        $this->put($this->url($item), $this->data())->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('product_item_meta', 0);
-    }
-
-    public function test_extra_details_are_validated_and_shown_again(): void
-    {
-        $this->actingAsAdmin();
-        $rows = [
-            2 => ['key' => '', 'type' => 'text', 'value' => 'No name'],
-            5 => ['key' => 'broken', 'type' => 'json', 'value' => '{oops'],
-            6 => ['key' => 'no_value', 'type' => 'text', 'value' => ''],
-            7 => ['key' => 'wrong_type', 'type' => 'x', 'value' => 'x'],
-            8 => ['key' => '!!!', 'type' => 'text', 'value' => 'x'],
-        ];
-
-        $this->from($this->url().'/create')->followingRedirects()->post($this->url(), $this->data(['meta' => $rows]))
-            ->assertSee('name="meta[5][value]"', false)->assertSee('{oops')->assertSee('Enter valid JSON')
-            ->assertSee('data-rows="9"', false);
-        $this->post($this->url(), $this->data(['meta' => $rows]))
-            ->assertSessionHasErrors(['meta.2.key', 'meta.5.value', 'meta.6.value', 'meta.7.type', 'meta.8.key']);
-        $this->post($this->url(), $this->data(['meta' => ['x']]))->assertSessionHasErrors('meta.0');
-        $this->post($this->url(), $this->data(['meta' => array_fill(0, 51, $rows[6])]))->assertSessionHasErrors('meta');
-
-        $this->assertDatabaseCount('product_items', 0);
-    }
-
-    public function test_deleting_an_item_deletes_its_barcodes_and_details(): void
+    public function test_deleting_an_item_deletes_its_barcodes(): void
     {
         $this->actingAsAdmin();
         $item = $this->item();
-        $item->addMeta('flavor', 'Oak');
         ProductBarcode::factory()->for($item, 'item')->create();
 
-        $this->get($this->url($item).'/edit')->assertSee('and 1 barcode');
+        $this->get($this->url($item).'/edit')->assertSee('This also deletes 1 barcode, and cannot be undone.');
         $this->delete($this->url($item))->assertRedirect($this->url());
 
         $this->assertDatabaseCount('product_barcodes', 0);
-        $this->assertDatabaseCount('product_item_meta', 0);
     }
 
     public function test_items_are_sorted_paginated_and_moved_within_the_family(): void
@@ -261,15 +196,6 @@ class ProductItemManagementTest extends TestCase
         $this->get($this->url())->assertSee('This product family is a draft');
         $this->family->update(['product_family_status' => 'published']);
         $this->get($this->url())->assertDontSee('This product family is a draft');
-    }
-
-    /**
-     * @return list<array{string, string}>
-     */
-    private function storedMeta(ProductItem $item): array
-    {
-        return $item->meta()->orderBy('product_item_meta_id')->get()
-            ->map(fn ($meta): array => [$meta->product_item_meta_key, $meta->getRawOriginal('product_item_meta_value')])->all();
     }
 
     /**
@@ -307,7 +233,7 @@ class ProductItemManagementTest extends TestCase
         $this->putJson($this->url($item).'/position', ['after' => $item->product_item_id])->assertForbidden();
         $this->delete($this->url($item))->assertForbidden();
         $this->assertDatabaseCount('product_items', 1);
-        $this->assertDatabaseHas('product_items', ['product_item_volume' => 750, 'product_item_web_title' => null]);
+        $this->assertDatabaseHas('product_items', ['product_item_volume' => 750]);
     }
 
     /**
@@ -317,12 +243,9 @@ class ProductItemManagementTest extends TestCase
     private function data(array $overrides = []): array
     {
         return $overrides + [
-            'product_item_web_title' => 'Corona & Co', 'product_item_status' => 'draft', 'product_item_sort_order' => 10,
+            'product_item_status' => 'draft', 'product_item_sort_order' => 10,
             'product_item_pack_count' => 6, 'product_item_container' => 'can', 'product_item_pack_note' => '6-pack',
             'product_item_single_volume' => 12, 'product_item_single_volume_unit' => 'oz', 'product_item_volume' => 72, 'product_item_volume_unit' => 'oz',
-            'product_item_abv' => 4.5, 'product_item_ibu' => 18, 'product_item_thc_mg' => 5, 'product_item_age_years' => 3,
-            'product_item_country' => 'MX', 'product_item_state' => 'Jalisco', 'product_item_region' => 'West', 'product_item_varietal' => 'Agave',
-            'product_item_style' => 'Lager', 'product_item_origin' => 'Imported', 'product_item_brewery' => 'Test Brewery', 'product_item_subtype' => 'Pale',
         ];
     }
 }

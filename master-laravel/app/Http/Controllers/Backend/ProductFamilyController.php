@@ -53,12 +53,16 @@ class ProductFamilyController extends Controller
 
     public function create(): View
     {
-        return view('backend.products.create', $this->choices());
+        return view('backend.products.create', [
+            ...$this->choices(),
+            // What was entered before a validation error.
+            'metaRows' => array_filter((array) old('meta'), is_array(...)),
+        ]);
     }
 
     public function store(ProductFamilyRequest $request): RedirectResponse
     {
-        $family = $this->families->save(new ProductFamily, $request->validated());
+        $family = $this->families->save(new ProductFamily, $request->familyAttributes(), $request->meta());
 
         return redirect()->route('portal.products.index')->with('status', "{$family->product_family_name} was added.");
     }
@@ -76,10 +80,10 @@ class ProductFamilyController extends Controller
      */
     public function update(ProductFamilyRequest $request, ProductFamily $family): JsonResponse|RedirectResponse
     {
-        $this->families->save($family, $request->validated());
+        $this->families->save($family, $request->familyAttributes(), $request->meta());
 
         if ($request->expectsJson()) {
-            return response()->json(ProductPage::familySaved($family, array_keys($request->validated())));
+            return response()->json(ProductPage::familySaved($family, array_keys($request->familyAttributes())));
         }
 
         return redirect()->route('portal.products.index')->with('status', "{$family->product_family_name} was saved.");

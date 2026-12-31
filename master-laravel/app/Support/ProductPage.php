@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Enums\MetaValueType;
 use App\Models\ProductFamily;
+use App\Models\ProductFamilyMeta;
 use App\Models\ProductItem;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -19,6 +21,7 @@ class ProductPage
     {
         return $family->load([
             'images',
+            'meta' => fn ($query) => $query->orderBy('product_family_meta_id'),
             'items' => fn ($query) => $query->chaperone('family')->orderBy('product_item_sort_order')->orderBy('product_item_id'),
             'items.images',
             'items.barcodes' => fn ($query) => $query->orderBy('product_barcode_id'),
@@ -44,6 +47,7 @@ class ProductPage
         $answer = self::answer("{$family->product_family_name} was saved.", $family, $fields, [
             'head' => self::render('head', $family),
             'about' => self::render('about', $family),
+            'meta' => self::render('meta', $family),
             // The name of a size can contain the name of the product.
             ...$family->items->mapWithKeys(fn (ProductItem $item): array => [
                 self::key($item).'-summary' => self::render('size-summary', $family, $item),
@@ -88,6 +92,19 @@ class ProductPage
                 ],
             ],
         ];
+    }
+
+    /**
+     * Form rows of the stored extra details.
+     *
+     * @return array<int, array{key: string, type: string, value: string}>
+     */
+    public static function metaRows(ProductFamily $family): array
+    {
+        return $family->meta->map(fn (ProductFamilyMeta $meta): array => [
+            'key' => $meta->product_family_meta_key,
+            ...MetaValueType::toForm($meta->getRawOriginal('product_family_meta_value')),
+        ])->all();
     }
 
     public static function key(ProductItem $item): string

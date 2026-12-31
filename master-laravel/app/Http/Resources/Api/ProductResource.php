@@ -4,8 +4,8 @@ namespace App\Http\Resources\Api;
 
 use App\Models\Brand;
 use App\Models\ProductBarcode;
+use App\Models\ProductFamilyMeta;
 use App\Models\ProductItem;
-use App\Models\ProductItemMeta;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,21 +35,22 @@ class ProductResource extends JsonResource
             'pack_count' => $this->product_item_pack_count,
             'pack_note' => $this->product_item_pack_note,
             'container' => $this->product_item_container,
-            'abv' => $this->number($this->product_item_abv),
-            'ibu' => $this->number($this->product_item_ibu),
-            'thc_mg' => $this->number($this->product_item_thc_mg),
-            'age_years' => $this->product_item_age_years,
-            'country' => $this->product_item_country,
-            'state' => $this->product_item_state,
-            'region' => $this->product_item_region,
-            'origin' => $this->product_item_origin,
-            'varietal' => $this->product_item_varietal,
-            'style' => $this->product_item_style,
-            'brewery' => $this->product_item_brewery,
-            'subtype' => $this->product_item_subtype,
-            'details' => $this->meta->sortBy('product_item_meta_id')->values()->map(fn (ProductItemMeta $meta): array => [
-                'name' => $meta->product_item_meta_key,
-                'value' => $meta->product_item_meta_value,
+            // Kept in the family, and sent here because client websites read them here.
+            'abv' => $this->number($family->product_family_abv),
+            'ibu' => $this->number($family->product_family_ibu),
+            'thc_mg' => $this->number($family->product_family_thc_mg),
+            'age_years' => $family->product_family_age_years,
+            'country' => $family->product_family_country,
+            'state' => $family->product_family_state,
+            'region' => $family->product_family_region,
+            'origin' => $family->product_family_origin,
+            'varietal' => $family->product_family_varietal,
+            'style' => $family->product_family_style,
+            'brewery' => $family->product_family_brewery,
+            'subtype' => $family->product_family_subtype,
+            'details' => $family->meta->sortBy('product_family_meta_id')->values()->map(fn (ProductFamilyMeta $meta): array => [
+                'name' => $meta->product_family_meta_key,
+                'value' => $meta->product_family_meta_value,
             ]),
             'images' => ImageResource::collection($this->images),
             'family' => [

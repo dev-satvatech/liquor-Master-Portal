@@ -7,8 +7,8 @@ use App\Models\Category;
 use App\Models\Department;
 use App\Models\ProductBarcode;
 use App\Models\ProductFamily;
+use App\Models\ProductFamilyMeta;
 use App\Models\ProductItem;
-use App\Models\ProductItemMeta;
 use App\Services\Catalog\GtinNormalizer;
 use App\Services\Catalog\PublishedCatalog;
 use Database\Seeders\ProductSeeder;
@@ -40,8 +40,8 @@ class ProductSeederTest extends TestCase
     {
         $this->seed(ProductSeeder::class);
 
-        foreach (ProductItem::with(['family.category', 'barcodes', 'meta'])->get() as $item) {
-            $title = $item->product_item_web_title;
+        foreach (ProductItem::with(['family.category', 'family.meta', 'barcodes'])->get() as $item) {
+            $title = $item->title();
             $family = $item->family;
             $barcode = $item->barcodes->sole();
 
@@ -65,13 +65,13 @@ class ProductSeederTest extends TestCase
 
             // Nothing is guessed about a real product.
             if ($family->brand_id !== null) {
-                $this->assertSame([null, null, null], [$item->product_item_abv, $item->product_item_country, $item->product_item_thc_mg], $title);
+                $this->assertSame([null, null, null], [$family->product_family_abv, $family->product_family_country, $family->product_family_thc_mg], $title);
             }
         }
 
-        $this->assertSame(216, ProductItem::distinct()->count('product_item_web_title'));
-        $this->assertSame(['Cinnamon', 'Vanilla'], ProductItemMeta::where('product_item_meta_key', 'flavor')
-            ->whereRelation('item', 'product_item_web_title', 'Sample Spiced Rum, 750 ml')->orderBy('product_item_meta_id')->pluck('product_item_meta_value')->all());
+        $this->assertSame(216, ProductItem::with('family')->get()->map->title()->unique()->count());
+        $this->assertSame(['Cinnamon', 'Vanilla'], ProductFamilyMeta::where('product_family_meta_key', 'flavor')
+            ->whereRelation('family', 'product_family_name', 'Sample Spiced Rum')->orderBy('product_family_meta_id')->pluck('product_family_meta_value')->all());
     }
 
     public function test_running_it_again_adds_nothing_and_keeps_portal_edits(): void
@@ -83,14 +83,14 @@ class ProductSeederTest extends TestCase
         $this->assertNotNull($changed);
         $changed->item->update(['product_item_gtin' => null, 'product_item_status' => ProductStatus::Draft]);
         $changed->delete();
-        $meta = ProductItemMeta::count();
+        $meta = ProductFamilyMeta::count();
 
         $this->seed(ProductSeeder::class);
 
         $this->assertDatabaseCount('product_families', 162);
         $this->assertDatabaseCount('product_items', 216);
         $this->assertDatabaseCount('product_barcodes', 215);
-        $this->assertDatabaseCount('product_item_meta', $meta);
+        $this->assertDatabaseCount('product_family_meta', $meta);
         $this->assertSame('My Hazy IPA', $renamed->refresh()->product_family_name);
         $this->assertSame(ProductStatus::Draft, $changed->item->refresh()->product_item_status);
     }

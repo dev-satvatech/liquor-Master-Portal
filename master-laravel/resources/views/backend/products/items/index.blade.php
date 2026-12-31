@@ -37,8 +37,6 @@
                             <th scope="col">Size</th>
                             <th scope="col">Container</th>
                             <th scope="col">Barcodes</th>
-                            <th scope="col">ABV</th>
-                            <th scope="col">Country</th>
                             <th scope="col">Sort order</th>
                             <th scope="col">Status</th>
                             <th scope="col" class="col-action"><span class="sr-only">Actions</span></th>
@@ -55,8 +53,6 @@
                                 <td data-label="Size">{{ $item->sizeLabel() ?? '—' }}</td>
                                 <td data-label="Container">{{ $item->product_item_container ?? '—' }}</td>
                                 <td data-label="Barcodes"><a class="cell-link" href="{{ route('portal.products.items.barcodes.index', [$family, $item]) }}" aria-label="Barcodes of {{ $item->title() }}">{{ $item->barcodes_count }} {{ Str::plural('barcode', $item->barcodes_count) }}</a></td>
-                                <td data-label="ABV">{{ $item->product_item_abv === null ? '—' : (float) $item->product_item_abv.'%' }}</td>
-                                <td data-label="Country">{{ $item->product_item_country ?? '—' }}</td>
                                 <td data-label="Sort order" data-sort-order>{{ $item->product_item_sort_order }}</td>
                                 <td data-label="Status"><x-backend::status :tone="$item->product_item_status === ProductStatus::Published ? 'success' : 'neutral'">{{ $item->product_item_status->name }}</x-backend::status></td>
                                 <td class="col-action">

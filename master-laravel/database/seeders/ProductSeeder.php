@@ -94,7 +94,7 @@ class ProductSeeder extends Seeder
 
     /**
      * Made-up products that fill each group up to 6. "Sample" is put before the name.
-     * Keys are product_item columns without their prefix; "flavor" becomes extra details.
+     * Keys are columns without their prefix, all of the family except "container"; "flavor" becomes extra details.
      *
      * @var array<string, array<string, array<string, mixed>>> group => [product name => details]
      */
@@ -426,17 +426,39 @@ class ProductSeeder extends Seeder
     private function addFamily(array $group, string $slug, string $name, array $details, ?int $brandId): ProductFamily
     {
         $flavors = $details['flavor'] ?? [];
+        $isSample = ! isset($details['brand']);
+        $isBeer = $isSample && isset($details['ibu']);
 
-        return ProductFamily::create([
+        $family = ProductFamily::create([
             'department_id' => $group['department']->department_id,
             'category_id' => $group['category']?->category_id,
             'brand_id' => $brandId,
-            'product_family_name' => isset($details['brand']) ? $name : "Sample {$name}",
+            'product_family_name' => $isSample ? "Sample {$name}" : $name,
             'product_family_slug' => $slug,
             'product_family_description' => self::NOTE.' Sample product for development and testing. Not a real listing.',
             'product_family_tasting_notes' => $flavors ? self::NOTE.' Notes of '.mb_strtolower(implode(' and ', $flavors)).'.' : null,
+            'product_family_abv' => $details['abv'] ?? null,
+            'product_family_ibu' => $details['ibu'] ?? null,
+            'product_family_thc_mg' => $details['thc_mg'] ?? null,
+            'product_family_country' => $isSample ? $details['country'] ?? self::PACKING[$group['packing']]['country'] : null,
+            'product_family_state' => $details['state'] ?? null,
+            'product_family_region' => $details['region'] ?? null,
+            'product_family_origin' => $isBeer ? 'Craft' : null,
+            'product_family_brewery' => $isBeer ? 'Sample Brewery' : null,
+            'product_family_style' => $details['style'] ?? ($isBeer ? $name : null),
+            'product_family_varietal' => $details['varietal'] ?? null,
+            'product_family_subtype' => $details['subtype'] ?? null,
+            'product_family_age_years' => $details['age_years'] ?? null,
             'product_family_status' => ProductStatus::Published,
         ]);
+
+        $family->addMeta('short_description', self::NOTE." Sample product in {$group['label']}.");
+
+        foreach ($flavors as $flavor) {
+            $family->addMeta('flavor', $flavor);
+        }
+
+        return $family;
     }
 
     /**
@@ -447,11 +469,9 @@ class ProductSeeder extends Seeder
     private function addItem(ProductFamily $family, array $group, array $details, array $size, string $code, int $sortOrder): void
     {
         [$volume, $unit, $pack, $note] = $size;
-        $isSample = ! isset($details['brand']);
-        $isBeer = $isSample && isset($details['ibu']);
         $gtin = $this->gtin->normalize($code);
 
-        $item = $family->items()->make([
+        $item = $family->items()->create([
             'product_item_gtin' => $gtin,
             'product_item_volume' => $volume === null ? null : $volume * $pack,
             'product_item_volume_unit' => $unit,
@@ -460,23 +480,9 @@ class ProductSeeder extends Seeder
             'product_item_pack_count' => $pack,
             'product_item_pack_note' => $note,
             'product_item_container' => $details['container'] ?? self::PACKING[$group['packing']]['container'],
-            'product_item_abv' => $details['abv'] ?? null,
-            'product_item_ibu' => $details['ibu'] ?? null,
-            'product_item_thc_mg' => $details['thc_mg'] ?? null,
-            'product_item_country' => $isSample ? $details['country'] ?? self::PACKING[$group['packing']]['country'] : null,
-            'product_item_state' => $details['state'] ?? null,
-            'product_item_region' => $details['region'] ?? null,
-            'product_item_origin' => $isBeer ? 'Craft' : null,
-            'product_item_brewery' => $isBeer ? 'Sample Brewery' : null,
-            'product_item_style' => $details['style'] ?? ($isBeer ? substr($family->product_family_name, strlen('Sample ')) : null),
-            'product_item_varietal' => $details['varietal'] ?? null,
-            'product_item_subtype' => $details['subtype'] ?? null,
-            'product_item_age_years' => $details['age_years'] ?? null,
             'product_item_status' => ProductStatus::Published,
             'product_item_sort_order' => $sortOrder,
         ]);
-        $item->product_item_web_title = "{$family->product_family_name}, {$item->sizeLabel()}";
-        $item->save();
 
         $item->barcodes()->create([
             'product_barcode_code_raw' => $code,
@@ -484,12 +490,6 @@ class ProductSeeder extends Seeder
             'product_barcode_kind' => BarcodeKind::Unit->value,
             'product_barcode_source' => self::SOURCE,
         ]);
-
-        $item->addMeta('short_description', self::NOTE." Sample product in {$group['label']}.");
-
-        foreach ($details['flavor'] ?? [] as $flavor) {
-            $item->addMeta('flavor', $flavor);
-        }
     }
 
     /**
