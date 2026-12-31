@@ -48,14 +48,16 @@ class ProductApiTest extends ApiTestCase
         Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
         Storage::fake('local');
         $this->travelTo('2026-12-01 10:00:00');
-        $this->family->update(['product_family_tasting_notes' => 'Crisp']);
+        $this->family->update([
+            'product_family_tasting_notes' => 'Crisp', 'product_family_abv' => 4.6, 'product_family_country' => 'United States', 'product_family_style' => 'Lager',
+        ]);
         $this->travelTo('2026-12-02 10:00:00');
         $this->item->update([
             'product_item_volume' => 72, 'product_item_volume_unit' => 'oz', 'product_item_single_volume' => 12.5, 'product_item_single_volume_unit' => 'oz',
-            'product_item_pack_count' => 6, 'product_item_container' => 'can', 'product_item_abv' => 4.6, 'product_item_country' => 'United States', 'product_item_style' => 'Lager',
+            'product_item_pack_count' => 6, 'product_item_container' => 'can',
         ]);
-        $this->item->addMeta('flavor', 'Lime');
-        $this->item->addMeta('flavor', ['a', 'b']);
+        $this->family->addMeta('flavor', 'Lime');
+        $this->family->addMeta('flavor', ['a', 'b']);
         ProductBarcode::factory()->for($this->item, 'item')->create(['product_barcode_code_raw' => 'STORE-1', 'product_barcode_gtin14' => null]);
         $logo = $this->brand->addMedia(UploadedFile::fake()->image('logo.png', 40, 40))->toMediaCollection('logo');
         $second = $this->item->addMedia(UploadedFile::fake()->image('second.jpg', 40, 40))->toMediaCollection('images');

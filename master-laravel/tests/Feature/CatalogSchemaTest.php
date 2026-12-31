@@ -9,8 +9,8 @@ use App\Models\Department;
 use App\Models\Option;
 use App\Models\ProductBarcode;
 use App\Models\ProductFamily;
+use App\Models\ProductFamilyMeta;
 use App\Models\ProductItem;
-use App\Models\ProductItemMeta;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -26,7 +26,7 @@ class CatalogSchemaTest extends TestCase
 
     private const TABLES = [
         'departments', 'categories', 'brands', 'product_families', 'product_items',
-        'product_barcodes', 'product_item_meta', 'options',
+        'product_barcodes', 'product_family_meta', 'options',
     ];
 
     public function test_product_relationships_work_in_both_directions(): void
@@ -36,10 +36,10 @@ class CatalogSchemaTest extends TestCase
         $family = ProductFamily::factory()->inCategory($category)->for($brand)->create();
         $item = ProductItem::factory()->for($family, 'family')->create();
         $barcode = ProductBarcode::factory()->for($item, 'item')->create();
-        $meta = ProductItemMeta::factory()->for($item, 'item')->create();
+        $meta = ProductFamilyMeta::factory()->for($family, 'family')->create();
 
         $this->assertTrue($barcode->fresh()->item->is($item));
-        $this->assertTrue($meta->fresh()->item->is($item));
+        $this->assertTrue($meta->fresh()->family->is($family));
         $this->assertTrue($item->fresh()->family->is($family));
         $this->assertTrue($family->fresh()->category->is($category));
         $this->assertTrue($family->fresh()->brand->is($brand));
@@ -52,7 +52,7 @@ class CatalogSchemaTest extends TestCase
         $this->assertTrue($brand->productFamilies->contains($family));
         $this->assertTrue($family->items->contains($item));
         $this->assertTrue($item->barcodes->contains($barcode));
-        $this->assertTrue($item->meta->contains($meta));
+        $this->assertTrue($family->meta->contains($meta));
     }
 
     public function test_categories_can_be_nested(): void
@@ -137,18 +137,18 @@ class CatalogSchemaTest extends TestCase
         $this->assertSame(2, ProductBarcode::where('product_barcode_code_raw', '1234')->count());
     }
 
-    public function test_item_meta_keeps_repeated_keys_and_value_types(): void
+    public function test_family_meta_keeps_repeated_keys_and_value_types(): void
     {
-        $item = ProductItem::factory()->create();
-        $item->addMeta('flavor', 'Añejo');
-        $item->addMeta('flavor', 'Oak');
-        $item->addMeta('ingredients', ['A', 'B']);
-        $item->addMeta('empty', null);
+        $family = ProductFamily::factory()->create();
+        $family->addMeta('flavor', 'Añejo');
+        $family->addMeta('flavor', 'Oak');
+        $family->addMeta('ingredients', ['A', 'B']);
+        $family->addMeta('empty', null);
 
-        $this->assertSame(['Añejo', 'Oak'], $item->meta()->where('product_item_meta_key', 'flavor')->orderBy('product_item_meta_id')->get()->pluck('product_item_meta_value')->all());
-        $this->assertSame(['A', 'B'], $item->meta()->where('product_item_meta_key', 'ingredients')->sole()->product_item_meta_value);
-        $this->assertNull($item->meta()->where('product_item_meta_key', 'empty')->sole()->product_item_meta_value);
-        $this->assertDatabaseHas('product_item_meta', ['product_item_meta_value' => '"Añejo"']);
+        $this->assertSame(['Añejo', 'Oak'], $family->meta()->where('product_family_meta_key', 'flavor')->orderBy('product_family_meta_id')->get()->pluck('product_family_meta_value')->all());
+        $this->assertSame(['A', 'B'], $family->meta()->where('product_family_meta_key', 'ingredients')->sole()->product_family_meta_value);
+        $this->assertNull($family->meta()->where('product_family_meta_key', 'empty')->sole()->product_family_meta_value);
+        $this->assertDatabaseHas('product_family_meta', ['product_family_meta_value' => '"Añejo"']);
     }
 
     #[DataProvider('recordsInUse')]
@@ -172,15 +172,17 @@ class CatalogSchemaTest extends TestCase
         ];
     }
 
-    public function test_deleting_an_item_removes_its_barcodes_and_meta(): void
+    public function test_deleting_an_item_removes_its_barcodes_and_keeps_the_details_of_the_family(): void
     {
         $item = ProductItem::factory()->has(ProductBarcode::factory(), 'barcodes')->create();
-        $item->addMeta('flavor', 'Oak');
+        $item->family->addMeta('flavor', 'Oak');
 
         $item->delete();
-
         $this->assertDatabaseEmpty('product_barcodes');
-        $this->assertDatabaseEmpty('product_item_meta');
+        $this->assertDatabaseCount('product_family_meta', 1);
+
+        $item->family->delete();
+        $this->assertDatabaseEmpty('product_family_meta');
     }
 
     public function test_mysql_tables_use_innodb_and_the_required_collation(): void
@@ -194,7 +196,7 @@ class CatalogSchemaTest extends TestCase
             $this->assertSame('utf8mb4_unicode_ci', $tables[$name]['collation'], $name);
         }
 
-        $value = collect(Schema::getColumns('product_item_meta'))->firstWhere('name', 'product_item_meta_value');
+        $value = collect(Schema::getColumns('product_family_meta'))->firstWhere('name', 'product_family_meta_value');
         $this->assertSame('longtext', $value['type_name']);
         $this->assertSame('utf8mb4_bin', $value['collation']);
     }
@@ -202,14 +204,14 @@ class CatalogSchemaTest extends TestCase
     public function test_mysql_refuses_meta_that_is_not_json(): void
     {
         $this->requireMySql();
-        $item = ProductItem::factory()->create();
+        $family = ProductFamily::factory()->create();
 
         $this->expectException(QueryException::class);
-        $this->expectExceptionMessage('product_item_meta_value_json');
-        DB::table('product_item_meta')->insert([
-            'product_item_id' => $item->getKey(),
-            'product_item_meta_key' => 'bad',
-            'product_item_meta_value' => 'not json',
+        $this->expectExceptionMessage('product_family_meta_value_json');
+        DB::table('product_family_meta')->insert([
+            'product_family_id' => $family->getKey(),
+            'product_family_meta_key' => 'bad',
+            'product_family_meta_value' => 'not json',
         ]);
     }
 

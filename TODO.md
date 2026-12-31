@@ -1,6 +1,6 @@
 # Liquor Master Portal — TODO
 
-Central development checklist for the whole project. Last updated: 2026-12-29.
+Central development checklist for the whole project. Last updated: 2026-12-31.
 
 ## Status key
 - `[ ]` Pending
@@ -102,6 +102,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 6.5 | `[x]` | Migration for `options` | 2026-12-29 | `2026_12_29_000480_create_options_table.php` |
 | 6.6 | `[x]` | Models with custom keys, timestamps and relationships | 2026-12-29 | `app/Models/`: Department, Category, Brand, ProductFamily, ProductItem, ProductBarcode, ProductItemMeta, Option. `app/Enums/ProductStatus.php`: draft, published |
 | 6.7 | `[x]` | Model factories and relationship tests | 2026-12-29 | `database/factories/`, `tests/Feature/CatalogSchemaTest.php` |
+| 6.8 | `[x]` | Move product details and metadata from items to families | 2026-12-31 | Owner request. Migrations `2026_12_31_000100` to `000120`: 12 columns and `product_item_meta` (now `product_family_meta`) move, `product_item_web_title` is removed. The copy is checked before anything is removed. Values that differ between the items of a family are kept in `product_item_details_archive`; `php artisan portal:list-changed-details` lists them. See `KNOWLEDGE_BASE.md` 5.8. Tests: `tests/Feature/MoveProductDetailsTest.php` |
+| 6.9 | `[ ]` | Decide what `product_family_locked_fields` is for | — | Waiting for the owner. Items never had this column, so it was added empty to the families as JSON. Nothing reads or fills it |
 
 ## 7. Department Management
 
@@ -147,6 +149,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 10.6 | `[x]` | Safe delete rules | 2026-12-29 | `ProductFamilyService`. Refused when items exist; the database refuses it too |
 | 10.7 | `[x]` | Single product page with sizes | 2026-12-29 | `/portal/products/{family}`, `resources/views/backend/products/show.blade.php` and `show/`, `app/Support/ProductPage.php`, `public/js/product-page.js`. Follows the owner's screenshot. Replaces the earlier edit page; `/edit` redirects to it. The product, each size and the images are saved without a page reload, through the existing routes. Staff see it read-only. Not in the database and left out: reviews, "View on website", and the blurred parts of the screenshot. Add to cart belongs to a customer page, which is not in scope. Tests: `tests/Feature/Portal/ProductPageTest.php` |
 | 10.8 | `[x]` | Text editor for descriptions | 2026-12-29 | Owner decided: add it. `<x-backend::editor>`, `public/js/editor.js` (no library), on the product page and the add page. `app/Support/RichText.php` cleans the HTML with `symfony/html-sanitizer`. Migration `2026_12_29_000700_add_formatted_description_to_product_families_table.php`. The API has a new field `description_html`; `description` stays plain text. Save through `ProductFamilyService`, which keeps both the same |
+| 10.9 | `[x]` | Product details and extra details on the product page and the add page | 2026-12-31 | Moved from the item pages, see 6.8. `resources/views/backend/products/_details.blade.php` and `_meta*.blade.php`, `ProductFamilyRequest`, `ProductFamilyService`. Up to 100 extra details per product |
 
 ## 11. Product Item Management
 
@@ -158,7 +161,7 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 | 11.4 | `[x]` | Multiple images per item | 2026-12-29 | `/portal/products/{family}/items/{item}/images`, see 13.5 |
 | 11.5 | `[x]` | Feature tests | 2026-12-29 | `tests/Feature/Portal/ProductItemManagementTest.php` |
 | 11.6 | `[x]` | Delete rules | 2026-12-29 | Deleting an item also deletes its barcodes and extra details; the page says so first |
-| 11.7 | `[-]` | Read-only item page for Staff | — | Staff see every field on the product page (10.7), except the extra details, which are on the item edit page and need `catalog.manage` |
+| 11.7 | `[x]` | Read-only item page for Staff | 2026-12-31 | Staff see every field on the product page (10.7), since 10.9 also the extra details |
 
 ## 12. Barcode / UPC Management
 
@@ -499,3 +502,8 @@ Application paths are relative to `master-laravel/` unless they start at the rep
 ### 2026-12-29 — Deployment preparation
 - Completed 25.4 and 25.5. 25.1 to 25.3 wait for the owner to run `php artisan portal:check-server` on the live server. No migrations and no new permissions.
 - All 531 tests pass on a temporary MySQL 8.0 server; on SQLite 527 pass and the 4 MySQL-only tests are skipped. Restore, maintenance mode and the server check were tried with a running copy on MySQL.
+
+### 2026-12-31 — Product details moved to the families
+- Completed 6.8, 10.9 and 11.7. Existing databases need `php artisan migrate`; make a backup first and run `php artisan portal:list-changed-details` after it. No new permissions. Going back to an earlier version needs the backup.
+- All 536 tests pass on a temporary MySQL 8.0 server; on SQLite 532 pass and the 4 MySQL-only tests are skipped. The sample catalog was added with the earlier version on MySQL and then migrated: the API sends exactly the same for all 216 products. Checked in a browser at 1440px and 390px.
+- Next: the owner's choice 6.9.

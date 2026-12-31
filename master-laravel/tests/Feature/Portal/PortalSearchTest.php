@@ -67,11 +67,11 @@ class PortalSearchTest extends TestCase
         $this->actingAs(User::factory()->portal()->create());
         $brand = Brand::factory()->create(['brand_name' => 'Corona']);
         $family = ProductFamily::factory()->for($brand, 'brand')->create(['product_family_name' => 'Corona Extra']);
-        ProductItem::factory()->for($family, 'family')->create(['product_item_web_title' => 'Corona Extra Can']);
+        ProductItem::factory()->for($family, 'family')->create();
         ProductFamily::factory()->create(['product_family_name' => 'Unrelated']);
 
         $this->get('/portal/search?q=corona')->assertOk()
-            ->assertSee('Corona Extra Can')->assertSee(route('portal.products.items.index', $family))->assertDontSee('Unrelated');
+            ->assertSee('Corona Extra, 750 ml')->assertSee(route('portal.products.items.index', $family))->assertDontSee('Unrelated');
         $this->get('/portal/search?q='.urlencode('<b>none'))->assertSee('Nothing found')->assertDontSee('<b>none', false);
     }
 }

@@ -12,7 +12,7 @@ use App\Models\ProductBarcode;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Services\Catalog\CatalogCache;
-use App\Services\ProductItemService;
+use App\Services\ProductFamilyService;
 use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -45,7 +45,7 @@ class CatalogCacheTest extends ApiTestCase
         $this->family = ProductFamily::factory()->published()->inCategory($this->category)->create(['brand_id' => $this->brand->brand_id]);
         $this->item = ProductItem::factory()->published()->for($this->family, 'family')->create(['product_item_gtin' => '00'.self::UPC]);
         ProductBarcode::factory()->for($this->item, 'item')->create(['product_barcode_code_raw' => self::UPC, 'product_barcode_gtin14' => '00'.self::UPC]);
-        $this->item->addMeta('flavor', 'Lime');
+        $this->family->addMeta('flavor', 'Lime');
     }
 
     public function test_the_cache_is_off_until_it_is_turned_on(): void
@@ -200,8 +200,8 @@ class CatalogCacheTest extends ApiTestCase
             'barcode' => [fn (self $test) => $test->item->barcodes()->first()->delete()],
             'new image' => [fn (self $test) => $test->family->addMedia(UploadedFile::fake()->image('b.jpg', 40, 40))->toMediaCollection('images')],
             'deleted image' => [fn (self $test) => $test->item->images()->first()->delete()],
-            'new detail' => [fn (self $test) => $test->item->addMeta('flavor', 'Cherry')],
-            'only details removed' => [fn (self $test) => app(ProductItemService::class)->save($test->item, [], [])],
+            'new detail' => [fn (self $test) => $test->family->addMeta('flavor', 'Cherry')],
+            'only details removed' => [fn (self $test) => app(ProductFamilyService::class)->save($test->family, ['department_id' => $test->family->department_id], [])],
         ];
     }
 

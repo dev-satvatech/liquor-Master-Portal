@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Search in the top bar of the portal: products and brands by name, items by barcode.
+ * Search in the top bar of the portal: products and brands by name, items by product name or barcode.
  */
 class PortalSearch
 {
@@ -30,7 +30,7 @@ class PortalSearch
         return ProductItem::query()
             ->with(['family', 'barcodes' => fn ($query) => $query->orderBy('product_barcode_id')])
             ->where(fn (Builder $query) => $query
-                ->where('product_item_web_title', 'like', $this->contains($search))
+                ->whereHas('family', fn (Builder $query) => $query->where('product_family_name', 'like', $this->contains($search)))
                 ->orWhereIn('product_item_id', $this->matchingBarcodes($search)->select('product_item_id'))
                 ->orWhere(fn (Builder $query) => $this->whereCode($query, 'product_item_gtin', $search)))
             ->orderBy('product_family_id')->orderBy('product_item_sort_order')->orderBy('product_item_id')

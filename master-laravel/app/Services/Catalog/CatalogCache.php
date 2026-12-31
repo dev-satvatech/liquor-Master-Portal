@@ -8,8 +8,8 @@ use App\Models\Department;
 use App\Models\Option;
 use App\Models\ProductBarcode;
 use App\Models\ProductFamily;
+use App\Models\ProductFamilyMeta;
 use App\Models\ProductItem;
-use App\Models\ProductItemMeta;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -43,7 +43,7 @@ class CatalogCache
         ProductBarcode::class,
         ProductFamily::class,
         ProductItem::class,
-        ProductItemMeta::class,
+        ProductFamilyMeta::class,
     ];
 
     private bool $changed = false;

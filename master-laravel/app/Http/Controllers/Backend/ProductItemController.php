@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers\Backend;
 
-use App\Enums\MetaValueType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\MoveRequest;
 use App\Http\Requests\Backend\ProductItemRequest;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
-use App\Models\ProductItemMeta;
 use App\Services\ProductItemService;
 use App\Support\PerPage;
 use App\Support\ProductPage;
@@ -40,13 +38,12 @@ class ProductItemController extends Controller
         return view('backend.products.items.create', [
             'family' => $family,
             'nextSortOrder' => $this->items->nextSortOrder($family),
-            'metaRows' => $this->metaRows(),
         ]);
     }
 
     public function store(ProductItemRequest $request, ProductFamily $family): RedirectResponse
     {
-        $item = $this->items->save($family->items()->make(), $request->itemAttributes(), $request->meta());
+        $item = $family->items()->create($request->validated());
 
         return $this->toList($family, "{$item->title()} was added.");
     }
@@ -56,7 +53,6 @@ class ProductItemController extends Controller
         return view('backend.products.items.edit', [
             'family' => $family,
             'item' => $item->loadCount(['barcodes', 'images']),
-            'metaRows' => $this->metaRows($item),
         ]);
     }
 
@@ -65,10 +61,10 @@ class ProductItemController extends Controller
      */
     public function update(ProductItemRequest $request, ProductFamily $family, ProductItem $item): JsonResponse|RedirectResponse
     {
-        $this->items->save($item, $request->itemAttributes(), $request->meta());
+        $item->update($request->validated());
 
         if ($request->expectsJson()) {
-            return response()->json(ProductPage::itemSaved($family, $item, array_keys($request->itemAttributes())));
+            return response()->json(ProductPage::itemSaved($family, $item, array_keys($request->validated())));
         }
 
         return $this->toList($family, "{$item->title()} was saved.");
@@ -94,23 +90,5 @@ class ProductItemController extends Controller
     private function toList(ProductFamily $family, string $status): RedirectResponse
     {
         return redirect()->route('portal.products.items.index', $family)->with('status', $status);
-    }
-
-    /**
-     * Rows of the extra details: what was entered before a validation error, or what is stored.
-     *
-     * @return array<int, array{key?: string, type?: string, value?: string}>
-     */
-    private function metaRows(?ProductItem $item = null): array
-    {
-        if (session()->hasOldInput()) {
-            return array_filter((array) old('meta'), is_array(...));
-        }
-
-        return $item?->meta()->orderBy('product_item_meta_id')->get()
-            ->map(fn (ProductItemMeta $meta): array => [
-                'key' => $meta->product_item_meta_key,
-                ...MetaValueType::toForm($meta->getRawOriginal('product_item_meta_value')),
-            ])->all() ?? [];
     }
 }

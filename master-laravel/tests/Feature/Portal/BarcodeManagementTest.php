@@ -146,9 +146,9 @@ class BarcodeManagementTest extends TestCase
     {
         $this->actingAsAdmin();
         $this->add(self::UPC);
-        $other = ProductItem::factory()->create(['product_item_web_title' => 'Other item', 'product_item_gtin' => '04006381333931']);
+        $other = ProductItem::factory()->for(ProductFamily::factory()->state(['product_family_name' => 'Other item']), 'family')->create(['product_item_gtin' => '04006381333931']);
         ProductBarcode::factory()->for($other, 'item')->create(['product_barcode_code_raw' => '96385074', 'product_barcode_gtin14' => '00000096385074']);
-        $message = 'This barcode already belongs to Other item. A UPC or GTIN can be used for one item only.';
+        $message = 'This barcode already belongs to Other item, 750 ml. A UPC or GTIN can be used for one item only.';
 
         $this->assertRefused($this->data(['product_barcode_code_raw' => '96385074']), $message);
         // Only the main barcode of the other item, without a barcode record.

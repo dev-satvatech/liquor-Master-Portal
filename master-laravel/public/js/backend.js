@@ -78,6 +78,8 @@ document.querySelectorAll('[data-rows]').forEach((section) => {
     const add = section.querySelector('[data-row-add]');
     let next = Number(section.dataset.rows);
 
+    // Users who may only look have no button
+    if (!add) return;
     add.hidden = false;
     add.addEventListener('click', () => {
         list.insertAdjacentHTML('beforeend', section.querySelector('template').innerHTML.replaceAll('__INDEX__', next++));
@@ -87,6 +89,8 @@ document.querySelectorAll('[data-rows]').forEach((section) => {
         const button = event.target.closest('[data-row-remove]');
         if (!button) return;
         button.closest('[data-row]').remove();
+        // The product page then knows that there is something to save
+        list.dispatchEvent(new Event('change', { bubbles: true }));
         add.focus();
     });
 });

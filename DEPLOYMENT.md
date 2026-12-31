@@ -122,11 +122,12 @@ php artisan portal:check-server
 - While the application is down, visitors and client websites get the status 503.
 - `optimize:clear` must come before `migrate`: with a configuration saved before the update, new settings are missing. It also clears the cache of the API.
 - Run other commands that an update asks for just before `optimize`.
+- The update of 2026-12-31 moves ABV, country, style and the other product details from the sizes to the product, and removes the web title of a size. After it, run `php artisan portal:list-changed-details`. It lists the sizes that had another value or title than their product has now, so you can correct the product in the portal.
 - Without Git on the server, upload the new files instead of `git pull`. Never replace `.env` or `storage/`.
 
 ## Go back to the earlier version
 
-First try this. It keeps everything that was changed since the update. Updates normally only add to the database, and the earlier version ignores what was added.
+First try this. It keeps everything that was changed since the update. Updates normally only add to the database, and the earlier version ignores what was added. The exception is the update of 2026-12-31, which moves columns: to go back to a version from before it, also restore the backup.
 
 ```bash
 php artisan down --retry=60

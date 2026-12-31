@@ -88,8 +88,10 @@ const showErrors = (form, error) => {
     const other = [];
     let first = null;
 
-    Object.entries(error.errors ?? {}).forEach(([name, messages]) => {
-        const sent = control(form, name);
+    Object.entries(error.errors ?? {}).forEach(([key, messages]) => {
+        // "meta.2.key" is the field meta[2][key]
+        const [name, ...parts] = key.split('.');
+        const sent = control(form, name + parts.map((part) => `[${part}]`).join(''));
         if (!sent) {
             other.push(...messages);
             return;

@@ -62,7 +62,7 @@ class PublishedCatalog
     public function products(array $filters = []): Builder
     {
         return ProductItem::query()
-            ->with(['family.department', 'family.category', 'family.brand.logo', 'family.images', 'images', 'barcodes', 'meta'])
+            ->with(['family.department', 'family.category', 'family.brand.logo', 'family.images', 'family.meta', 'images', 'barcodes'])
             ->where('product_item_status', ProductStatus::Published)
             ->whereHas('family', function (Builder $query) use ($filters): void {
                 $query->where('product_family_status', ProductStatus::Published)

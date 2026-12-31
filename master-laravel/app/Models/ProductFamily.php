@@ -24,6 +24,19 @@ use Spatie\MediaLibrary\HasMedia;
     'product_family_description',
     'product_family_description_html',
     'product_family_tasting_notes',
+    'product_family_abv',
+    'product_family_ibu',
+    'product_family_thc_mg',
+    'product_family_country',
+    'product_family_state',
+    'product_family_region',
+    'product_family_varietal',
+    'product_family_style',
+    'product_family_origin',
+    'product_family_brewery',
+    'product_family_subtype',
+    'product_family_age_years',
+    'product_family_locked_fields',
     'product_family_status',
 ])]
 class ProductFamily extends Model implements HasMedia
@@ -81,6 +94,25 @@ class ProductFamily extends Model implements HasMedia
     }
 
     /**
+     * @return HasMany<ProductFamilyMeta, $this>
+     */
+    public function meta(): HasMany
+    {
+        return $this->hasMany(ProductFamilyMeta::class, 'product_family_id', 'product_family_id');
+    }
+
+    /**
+     * Adds a value and keeps the existing ones, because a key can have several values.
+     */
+    public function addMeta(string $key, mixed $value): ProductFamilyMeta
+    {
+        return $this->meta()->create([
+            'product_family_meta_key' => $key,
+            'product_family_meta_value' => $value,
+        ]);
+    }
+
+    /**
      * Product families without an image of their own. Images of their items do not count.
      *
      * @param  Builder<self>  $query
@@ -122,6 +154,11 @@ class ProductFamily extends Model implements HasMedia
     protected function casts(): array
     {
         return [
+            'product_family_abv' => 'decimal:2',
+            'product_family_ibu' => 'decimal:1',
+            'product_family_thc_mg' => 'decimal:2',
+            'product_family_age_years' => 'integer',
+            'product_family_locked_fields' => 'array',
             'product_family_status' => ProductStatus::class,
         ];
     }
